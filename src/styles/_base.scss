@@ -390,17 +390,6 @@ ul {
   }
 }
 
-// Route enter
-.route-frame {
-  @include motion {
-    animation: route-in var(--dur-3) var(--ease-out) both;
-  }
-}
-
-@keyframes route-in {
-  from { opacity: 0; }
-}
-
 // Scroll progress — pure CSS, scroll-driven where supported
 .scroll-progress {
   position: fixed;

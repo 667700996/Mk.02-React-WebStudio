@@ -99,8 +99,27 @@
     white-space: nowrap;
     transition: color var(--dur-2) linear;
 
+    &::before {
+      content: '';
+      display: inline-block;
+      width: 4px;
+      height: 4px;
+      margin-right: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      vertical-align: 2px;
+      opacity: 0;
+      transition: opacity var(--dur-2) linear;
+    }
+
     &[data-peak] {
-      color: var(--accent);
+      color: var(--fg);
+
+      &::before { opacity: 1; }
+    }
+
+    @container (max-width: 520px) {
+      display: none;
     }
   }
 
@@ -219,7 +238,7 @@
     margin-left: -0.05em;
 
     @include motion {
-      animation: fade-up 1.2s var(--ease-out) both;
+      animation: lift 1.2s var(--ease-out) both;
     }
   }
 

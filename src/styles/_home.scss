@@ -19,6 +19,12 @@
       gap: var(--s-2);
     }
 
+    // On narrow screens the coordinates are ornamental; status leads on its own line.
+    @include down($bp-sm) {
+      > div:first-child { grid-column: 1 / -1; }
+      > div:nth-child(3) { display: none; }
+    }
+
     @include up($bp-md) {
       > div { grid-column: span 3; }
     }
@@ -114,8 +120,9 @@
   }
 }
 
+// Starts partly inside the mask so the headline paints on the first frame (LCP-safe).
 @keyframes rise {
-  from { transform: translate3d(0, 105%, 0); }
+  from { transform: translate3d(0, 55%, 0); }
 }
 
 @keyframes fade-up {
@@ -123,6 +130,11 @@
     opacity: 0;
     transform: translate3d(0, 16px, 0);
   }
+}
+
+// Transform-only entrance for headline text: never transparent, so it stays an LCP candidate.
+@keyframes lift {
+  from { transform: translate3d(0, 0.18em, 0); }
 }
 
 // ── Statement ───────────────────────────────────────────────
@@ -440,6 +452,11 @@
   }
 
   @include down($bp-sm) {
+    table,
+    tbody {
+      display: block;
+    }
+
     tr {
       display: grid;
       grid-template-columns: 2.5rem 1fr;

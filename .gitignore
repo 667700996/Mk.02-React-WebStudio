@@ -27,3 +27,6 @@ Thumbs.db
 .turbo/
 .swc/
 .vercel/
+
+# TypeScript
+*.tsbuildinfo

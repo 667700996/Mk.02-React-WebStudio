@@ -339,6 +339,7 @@ kbd,
 // Segmented theme switch
 .theme-switch {
   display: inline-flex;
+  justify-self: start;
   padding: 3px;
   border-radius: 999px;
   box-shadow: inset 0 0 0 1px var(--line);
