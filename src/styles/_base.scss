@@ -323,9 +323,19 @@ ul {
   grid-template-columns: subgrid;
   grid-column: 1 / -1;
   align-items: baseline;
+  position: relative;
   padding-top: var(--s-4);
-  border-top: 1px solid var(--line);
   margin-bottom: clamp(var(--s-7), 6vw, var(--s-9));
+
+  // The rule draws itself in when the section arrives.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: var(--line-strong);
+    transform-origin: 0 50%;
+  }
 
   &__index {
     grid-column: 1 / span 1;
@@ -364,6 +374,19 @@ ul {
   .js [data-reveal].is-visible {
     opacity: 1;
     transform: none;
+  }
+
+  .js .section-head[data-reveal] {
+    transform: none;
+
+    &::before {
+      transform: scaleX(0);
+      transition: transform 1.4s var(--ease-out);
+    }
+
+    &.is-visible::before {
+      transform: none;
+    }
   }
 }
 

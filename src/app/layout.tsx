@@ -11,7 +11,7 @@ import ScrollProgressBar from '@/components/ScrollProgressBar';
 import Toaster from '@/components/Toaster';
 import { getSortedPostsData } from '@/lib/posts';
 import { siteConfig } from '@/lib/siteConfig';
-import { themeInitScript } from '@/lib/theme';
+import { themeInitScript } from '@/lib/themeScript';
 
 const sans = Geist({
   subsets: ['latin'],

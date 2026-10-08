@@ -1,85 +1,96 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { MDXRemote } from 'next-mdx-remote/rsc';
-import { getAllPostIds, getPostData } from '@/lib/posts';
+import { MDXRemote, type MDXRemoteProps } from 'next-mdx-remote/rsc';
+import rehypePrettyCode, { type Options as PrettyCodeOptions } from 'rehype-pretty-code';
+import Icon from '@/components/Icon';
 import { formatDate } from '@/lib/format';
-import { siteConfig } from '@/lib/siteConfig';
+import { findPost, getSortedPostsData } from '@/lib/posts';
+
+type Params = { params: Promise<{ slug: string }> };
+
+export const dynamicParams = false;
 
 export function generateStaticParams() {
-  const paths = getAllPostIds();
-  return paths.map((path) => ({
-    slug: path.params.slug,
-  }));
+  return getSortedPostsData().map((post) => ({ slug: post.id }));
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  try {
-    const { slug } = await params;
-    const postData = getPostData(slug);
-    const description = postData.excerpt;
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const { slug } = await params;
+  const post = findPost(slug);
+  if (!post) return { title: 'Article not found' };
 
-    return {
-      title: postData.title,
-      description,
-      openGraph: {
-        title: postData.title,
-        description,
-        url: `${siteConfig.url}/blog/${postData.id}`,
-        type: 'article',
-        publishedTime: postData.date,
-      },
-      twitter: {
-        card: 'summary_large_image',
-        title: postData.title,
-        description,
-      },
-    };
-  } catch {
-    return {
-      title: 'Article not found',
-      description: `${siteConfig.name} article could not be located.`,
-    };
-  }
+  return {
+    title: post.title,
+    description: post.excerpt,
+    alternates: { canonical: `/blog/${post.id}` },
+    openGraph: {
+      title: post.title,
+      description: post.excerpt,
+      url: `/blog/${post.id}`,
+      type: 'article',
+      publishedTime: post.date,
+      tags: post.tags,
+    },
+  };
 }
 
-export default async function Post({ params }: { params: Promise<{ slug:string }> }) {
-  try {
-    const { slug } = await params;
-    const postData = getPostData(slug);
+const prettyCode: PrettyCodeOptions = { theme: { light: 'github-light', dark: 'github-dark' }, keepBackground: false };
+const mdxOptions: MDXRemoteProps['options'] = { mdxOptions: { rehypePlugins: [[rehypePrettyCode, prettyCode]] } };
 
-    return (
-      <main className="py-5">
-        <div className="article-container">
-          <article>
-            <header className="mb-5">
-              <span className="badge-pill bg-opacity-10 bg-primary text-primary text-uppercase letter-spacing-1">
-                {postData.category ?? 'Insight'}
-              </span>
-              <h1 className="display-5 fw-bold text-white mt-3" style={{ fontFamily: 'var(--font-display)' }}>
-                {postData.title}
-              </h1>
-              <div className="d-flex flex-wrap gap-3 text-muted mt-3">
-                <span>{formatDate(postData.date)}</span>
-                <span>{postData.readingTimeMinutes} min read</span>
-              </div>
-              {postData.tags.length > 0 && (
-                <div className="d-flex flex-wrap gap-2 mt-3">
-                  {postData.tags.map((tag) => (
-                    <span key={tag} className="badge bg-opacity-10 bg-primary text-primary">
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </header>
-            <div className="prose" data-article>
-              <MDXRemote source={postData.content} />
-            </div>
-          </article>
+export default async function PostPage({ params }: Params) {
+  const { slug } = await params;
+  const post = findPost(slug);
+  if (!post) notFound();
+
+  const posts = getSortedPostsData();
+  const index = posts.findIndex((item) => item.id === post.id);
+  const newer = posts[index - 1];
+  const older = posts[index + 1];
+
+  return (
+    <article className="container article">
+      <header className="grid article__header">
+        <div className="article__crumbs t-meta">
+          <Link href="/blog" className="case__back">
+            <Icon name="arrow-left" /> Insights
+          </Link>
+          <span>
+            {post.category ?? 'Insight'} · <time dateTime={post.date}>{formatDate(post.date)}</time> ·{' '}
+            {post.readingTimeMinutes} min read
+          </span>
         </div>
-      </main>
-    );
-  } catch {
-    return notFound();
-  }
+        <h1 className="t-h1 article__title">{post.title}</h1>
+        <p className="t-lead article__lead">{post.excerpt}</p>
+        {post.tags.length > 0 && (
+          <ul className="article__tags t-meta" aria-label="Tags">
+            {post.tags.map((tag) => (
+              <li key={tag}>{tag}</li>
+            ))}
+          </ul>
+        )}
+      </header>
+
+      <div className="grid">
+        <div className="prose">
+          <MDXRemote source={post.content} options={mdxOptions} />
+        </div>
+      </div>
+
+      <nav className="grid article__pager" aria-label="More insights">
+        {older ? (
+          <Link href={`/blog/${older.id}`} className="article__pager-link">
+            <span className="t-meta">Previous</span>
+            <span className="t-h3">{older.title}</span>
+          </Link>
+        ) : <span />}
+        {newer && (
+          <Link href={`/blog/${newer.id}`} className="article__pager-link article__pager-link--next">
+            <span className="t-meta">Next</span>
+            <span className="t-h3">{newer.title}</span>
+          </Link>
+        )}
+      </nav>
+    </article>
+  );
 }

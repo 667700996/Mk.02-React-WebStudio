@@ -1,23 +1,19 @@
 import { NextResponse } from 'next/server';
+import { validateContact, type ContactFields } from '@/lib/contact';
 
 export async function POST(request: Request) {
+  let body: Partial<ContactFields>;
   try {
-    const body = await request.json();
-    const { name, email, company, budget, timeline, services, message } = body;
-
-    // In a real app, you'd send an email or save to a database here.
-    console.log('Contact form submission:');
-    console.log('Name:', name);
-    console.log('Email:', email);
-    console.log('Company:', company);
-    console.log('Budget:', budget);
-    console.log('Timeline:', timeline);
-    console.log('Services:', services);
-    console.log('Message:', message);
-
-    return NextResponse.json({ message: 'Form submitted successfully.' }, { status: 200 });
-  } catch (error) {
-    console.error('Error processing contact form:', error);
-    return NextResponse.json({ message: 'Error submitting form.' }, { status: 500 });
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ message: 'Request body must be JSON.' }, { status: 400 });
   }
+
+  const errors = validateContact(body);
+  if (Object.keys(errors).length) {
+    return NextResponse.json({ message: 'Validation failed.', errors }, { status: 422 });
+  }
+
+  // Delivery hook: connect an email provider or CRM here. Personal data is deliberately not logged.
+  return NextResponse.json({ message: 'Received.' }, { status: 202 });
 }

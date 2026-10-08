@@ -1,0 +1,509 @@
+@use 'tokens' as *;
+
+// ── Hero ────────────────────────────────────────────────────
+.hero {
+  padding-top: clamp(var(--s-6), 6vh, var(--s-8));
+
+  &__spec {
+    row-gap: var(--s-4);
+
+    > div {
+      grid-column: span 2;
+      padding-top: var(--s-3);
+      border-top: 1px solid var(--line);
+    }
+
+    dd {
+      display: flex;
+      align-items: center;
+      gap: var(--s-2);
+    }
+
+    @include up($bp-md) {
+      > div { grid-column: span 3; }
+    }
+  }
+
+  &__title {
+    margin-top: clamp(72px, 14vh, 168px);
+    margin-left: -0.05em;
+  }
+
+  &__line {
+    display: block;
+    overflow: hidden;
+    // Keep descenders inside the mask without shifting the baseline grid.
+    padding-bottom: 0.08em;
+    margin-bottom: -0.08em;
+
+    > span {
+      display: inline-block;
+    }
+
+    @include motion {
+      > span {
+        animation: rise 1.3s var(--ease-out) both;
+      }
+
+      &:nth-child(2) > span {
+        animation-delay: 90ms;
+      }
+    }
+  }
+
+  &__body {
+    margin-top: clamp(var(--s-6), 5vw, var(--s-8));
+    row-gap: var(--s-6);
+  }
+
+  &__intro {
+    grid-column: 1 / -1;
+    max-width: 34ch;
+  }
+
+  &__actions {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+  }
+
+  @include motion {
+    &__spec,
+    &__body,
+    &__rail {
+      animation: fade-up 1.2s var(--ease-out) both;
+    }
+
+    &__spec { animation-delay: 0ms; }
+    &__body { animation-delay: 220ms; }
+    &__rail { animation-delay: 360ms; }
+  }
+
+  &__rail {
+    margin-top: clamp(var(--s-9), 14vh, 176px);
+    row-gap: var(--s-5);
+
+    li {
+      grid-column: span 2;
+      display: flex;
+      align-items: baseline;
+      gap: var(--s-3);
+      padding-top: var(--s-3);
+      border-top: 1px solid var(--line-strong);
+      font-size: 0.9375rem;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+    }
+  }
+
+  @include up($bp-md) {
+    &__intro { grid-column: 1 / span 6; }
+
+    &__actions {
+      grid-column: 8 / -1;
+      justify-content: flex-end;
+      align-self: end;
+    }
+
+    &__rail li { grid-column: span 3; }
+  }
+
+  @include up($bp-lg) {
+    &__intro { grid-column: 1 / span 5; }
+  }
+}
+
+@keyframes rise {
+  from { transform: translate3d(0, 105%, 0); }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+}
+
+// ── Statement ───────────────────────────────────────────────
+.statement {
+  &__title {
+    grid-column: 1 / -1;
+  }
+
+  &__aside {
+    grid-column: 1 / -1;
+    margin-top: var(--s-7);
+    max-width: 40ch;
+  }
+
+  @include up($bp-md) {
+    &__title { grid-column: 1 / span 11; }
+    &__aside { grid-column: 7 / span 5; margin-top: var(--s-8); }
+  }
+}
+
+// ── Work ────────────────────────────────────────────────────
+.work {
+  &__title {
+    grid-column: 1 / -1;
+  }
+
+  &__intro {
+    grid-column: 1 / -1;
+    margin-top: var(--s-5);
+    max-width: 44ch;
+  }
+
+  &__list {
+    margin-top: clamp(var(--s-8), 8vw, var(--s-10));
+    display: grid;
+    gap: clamp(var(--s-9), 10vw, 160px);
+  }
+
+  @include up($bp-md) {
+    &__title { grid-column: 1 / span 7; }
+
+    &__intro {
+      grid-column: 9 / -1;
+      align-self: end;
+      margin-top: 0;
+    }
+  }
+}
+
+.project {
+  row-gap: var(--s-6);
+  align-items: start;
+
+  &__visual {
+    position: relative;
+    grid-column: 1 / -1;
+    display: block;
+    border-radius: var(--radius-m);
+    overflow: hidden;
+    isolation: isolate;
+
+    .art {
+      transition: transform 1.2s var(--ease-out);
+    }
+  }
+
+  &__view {
+    position: absolute;
+    right: var(--s-4);
+    bottom: var(--s-4);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding-inline: 14px;
+    border-radius: 999px;
+    background: var(--fg);
+    color: var(--bg);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity var(--dur-2) var(--ease-standard), transform var(--dur-3) var(--ease-out);
+  }
+
+  @include hover {
+    &:has(a:hover) {
+      .art { transform: scale(1.012); }
+      .project__view { opacity: 1; transform: none; }
+      .project__title a { color: var(--fg); }
+    }
+  }
+
+  &__content {
+    grid-column: 1 / -1;
+  }
+
+  &__meta {
+    display: flex;
+    gap: var(--s-5);
+
+    > :last-child { margin-left: auto; }
+  }
+
+  &__title {
+    margin-top: var(--s-5);
+    font-size: clamp(2.75rem, 1.9rem + 3.4vw, 5rem);
+    line-height: 0.95;
+    letter-spacing: -0.055em;
+
+    a {
+      transition: color var(--dur-2) var(--ease-standard);
+    }
+  }
+
+  &__summary {
+    margin-top: var(--s-4);
+  }
+
+  &__facts {
+    margin-top: var(--s-6);
+    font-size: 0.9375rem;
+
+    > div {
+      display: grid;
+      grid-template-columns: 7.5rem 1fr;
+      gap: var(--s-4);
+      padding-block: var(--s-3);
+      border-top: 1px solid var(--line);
+    }
+
+    dt { padding-top: 2px; }
+  }
+
+  &__metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--col-gap);
+    margin-block: var(--s-6) var(--s-6);
+
+    > div {
+      padding-top: var(--s-3);
+      border-top: 1px solid var(--line-strong);
+    }
+
+    dd {
+      margin-top: var(--s-2);
+      font-size: 2.25rem;
+      font-weight: 600;
+      letter-spacing: -0.045em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  @include up($bp-md) {
+    &__visual { grid-column: 1 / span 7; }
+
+    &__content {
+      grid-column: 9 / -1;
+      position: sticky;
+      top: calc(var(--nav-h) + var(--s-6));
+    }
+
+    &__title { margin-top: var(--s-6); }
+  }
+}
+
+// ── Practice ────────────────────────────────────────────────
+.practice {
+  &__title { grid-column: 1 / -1; }
+
+  &__intro {
+    grid-column: 1 / -1;
+    margin-top: var(--s-5);
+    max-width: 44ch;
+  }
+
+  &__steps {
+    margin-top: clamp(var(--s-8), 8vw, var(--s-10));
+    row-gap: var(--s-7);
+  }
+
+  &__step {
+    position: relative;
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+    padding-top: var(--s-4);
+    border-top: 1px solid var(--line-strong);
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: -1px;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: var(--fg);
+      transform: scaleX(0);
+      transform-origin: 0 50%;
+      transition: transform var(--dur-4) var(--ease-out);
+    }
+
+    @include hover {
+      &:hover::before { transform: scaleX(1); }
+    }
+
+    h3 { margin-top: var(--s-6); }
+
+    .t-body { max-width: 36ch; }
+
+    .t-meta:last-child { margin-top: auto; padding-top: var(--s-4); }
+  }
+
+  @include up($bp-md) {
+    &__title { grid-column: 1 / span 7; }
+
+    &__intro {
+      grid-column: 9 / -1;
+      align-self: end;
+      margin-top: 0;
+    }
+
+    &__step { grid-column: span 4; }
+  }
+}
+
+// ── System / delivery contract ──────────────────────────────
+.system {
+  &__kicker { margin-bottom: var(--s-5); }
+}
+
+.system__copy {
+  grid-column: 1 / -1;
+
+  .t-body {
+    margin-top: var(--s-5);
+    max-width: 40ch;
+  }
+
+  @include up($bp-md) {
+    grid-column: 1 / span 5;
+    position: sticky;
+    top: calc(var(--nav-h) + var(--s-6));
+    align-self: start;
+  }
+}
+
+.contract {
+  grid-column: 1 / -1;
+  margin-top: var(--s-7);
+
+  @include up($bp-md) {
+    grid-column: 7 / -1;
+    margin-top: 0;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+
+  &__col-index { width: 3rem; }
+  &__col-label { width: 9.5rem; }
+
+  &__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: var(--s-3);
+    border-bottom: 1px solid var(--line-strong);
+    text-align: left;
+
+    > span:last-child {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--s-2);
+    }
+  }
+
+  tr {
+    border-bottom: 1px solid var(--line);
+    transition: background-color var(--dur-2) var(--ease-standard);
+
+    @include hover {
+      &:hover { background: var(--bg-sunken); }
+    }
+  }
+
+  th,
+  td {
+    padding: var(--s-4) var(--s-3) var(--s-4) 0;
+    text-align: left;
+    vertical-align: baseline;
+  }
+
+  th {
+    font-weight: 500;
+  }
+
+  td:nth-child(3) {
+    color: var(--fg-2);
+  }
+
+  td:first-child {
+    padding-left: var(--s-2);
+  }
+
+  td:last-child {
+    text-align: right;
+    padding-right: var(--s-2);
+  }
+
+  @include down($bp-sm) {
+    tr {
+      display: grid;
+      grid-template-columns: 2.5rem 1fr;
+      padding-block: var(--s-3);
+    }
+
+    th,
+    td {
+      padding: 0;
+      grid-column: 2;
+    }
+
+    td:first-child {
+      grid-column: 1;
+      grid-row: 1 / span 3;
+      padding: 0;
+    }
+
+    td:last-child {
+      text-align: left;
+      padding: var(--s-1) 0 0;
+    }
+  }
+
+  &__foot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-5);
+    margin-top: var(--s-4);
+  }
+}
+
+.capabilities {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-5) var(--col-gap);
+  margin-top: clamp(var(--s-8), 8vw, var(--s-10));
+
+  li {
+    padding-top: var(--s-3);
+    border-top: 1px solid var(--line);
+    font-size: 0.9375rem;
+    color: var(--fg-2);
+  }
+
+  @include up($bp-md) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+// ── Closing CTA ─────────────────────────────────────────────
+.cta {
+  grid-column: 1 / -1;
+
+  h2 {
+    margin-block: var(--s-5) var(--s-7);
+    margin-left: -0.05em;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-5) var(--s-6);
+  }
+}

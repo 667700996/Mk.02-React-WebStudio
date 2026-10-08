@@ -5,9 +5,8 @@ import SectionHead from '@/components/SectionHead';
 import ProjectArtwork from '@/components/work/ProjectArtwork';
 import { deliveryContract, practice, practiceAreas, stack } from '@/lib/homeContent';
 import { portfolioProjects, type PortfolioProject } from '@/lib/portfolioProjects';
+import { reveal } from '@/lib/reveal';
 import { siteConfig } from '@/lib/siteConfig';
-
-const reveal = (index = 0) => ({ 'data-reveal': '', style: { '--reveal-i': index } as React.CSSProperties });
 
 function Hero() {
   return (
@@ -204,11 +203,18 @@ export default function Home() {
           </div>
 
           <div className="contract" {...reveal(1)}>
+            <div className="contract__head t-meta" aria-hidden="true">
+              <span>{siteConfig.shortName} / Quality model</span>
+              <span><span className="status-dot" /> Active</span>
+            </div>
             <table>
-              <caption className="contract__head t-meta">
-                <span>{siteConfig.shortName} / Quality model</span>
-                <span><span className="status-dot" /> Active</span>
-              </caption>
+              <caption className="visually-hidden">{siteConfig.shortName} quality model — active</caption>
+              <colgroup>
+                <col className="contract__col-index" />
+                <col className="contract__col-label" />
+                <col />
+                <col />
+              </colgroup>
               <thead className="visually-hidden">
                 <tr>
                   <th scope="col">#</th>

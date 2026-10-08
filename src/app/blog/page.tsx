@@ -1,55 +1,60 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { getSortedPostsData } from '@/lib/posts';
+import Icon from '@/components/Icon';
 import { formatDate } from '@/lib/format';
+import { getSortedPostsData } from '@/lib/posts';
+import { reveal } from '@/lib/reveal';
 
 export const metadata: Metadata = {
   title: 'Insights',
   description: 'Thought leadership on design engineering, performance systems, and launch operations.',
+  alternates: { canonical: '/blog' },
 };
 
 export default function BlogPage() {
   const posts = getSortedPostsData();
-  const featured = posts.filter((post) => post.featured);
-  const primaryPosts = featured.length ? featured : posts;
 
   return (
-    <main className="py-5">
-      <div className="studio-container">
-        <section className="page-hero">
-          <span className="badge-pill bg-opacity-10 bg-primary text-primary">Insights</span>
-          <h1 className="display-5 fw-bold mt-3">Executive summary — insights.</h1>
-          <p className="lead mt-3">
-            Field notes on enterprise web systems: performance architecture, motion policy, content operations, and launch governance.
+    <>
+      <header className="container page-hero">
+        <p className="t-meta page-hero__kicker">Insights</p>
+        <h1 className="t-display page-hero__title">
+          Field notes<span className="accent-dot">.</span>
+        </h1>
+        <div className="grid page-hero__body">
+          <p className="t-lead page-hero__lead">
+            Notes on enterprise web systems: performance architecture, motion policy, content operations, and
+            launch governance.
           </p>
-        </section>
+          <p className="t-meta page-hero__aside">{posts.length} entries</p>
+        </div>
+      </header>
 
-        {primaryPosts.length === 0 ? (
-          <div className="glass-card p-4 p-lg-5 text-center">
-            <h2 className="h4 text-white mb-2">No posts published yet</h2>
-            <p className="text-muted mb-0">Add MDX files in `content/posts` to start publishing.</p>
-          </div>
+      <section className="section container" aria-label="All insights">
+        {posts.length === 0 ? (
+          <p className="t-body">No posts published yet. Add MDX files in content/posts to start publishing.</p>
         ) : (
-          <div className="post-grid">
-            {primaryPosts.map((post) => (
-              <article key={post.id} className="post-card">
-                <div className="post-meta">
-                  <span>{post.category ?? 'Insight'}</span>
-                  <span>{formatDate(post.date)}</span>
-                </div>
-                <h2 className="post-title h4">{post.title}</h2>
-                <p className="post-excerpt">{post.excerpt}</p>
-                <div className="post-footer">
-                  <Link href={`/blog/${post.id}`} className="text-decoration-none text-primary fw-semibold">
-                    Read insight →
-                  </Link>
-                  <span className="text-muted small">{post.readingTimeMinutes} min read</span>
-                </div>
-              </article>
+          <ol className="post-list">
+            {posts.map((post, index) => (
+              <li key={post.id} {...reveal(index)}>
+                <Link href={`/blog/${post.id}`} className="grid post-row">
+                  <time className="t-meta post-row__date" dateTime={post.date}>
+                    {formatDate(post.date)}
+                  </time>
+                  <span className="post-row__body">
+                    <span className="post-row__title t-h3">{post.title}</span>
+                    <span className="post-row__excerpt t-body">{post.excerpt}</span>
+                  </span>
+                  <span className="t-meta post-row__meta">
+                    {post.category ?? 'Insight'} · {post.readingTimeMinutes} min
+                  </span>
+                  <Icon name="arrow-right" className="post-row__arrow" />
+                </Link>
+              </li>
             ))}
-          </div>
+          </ol>
         )}
-      </div>
-    </main>
+      </section>
+    </>
   );
 }

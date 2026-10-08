@@ -1,15 +1,11 @@
+'use client';
+
 import { useSyncExternalStore } from 'react';
+import { THEME_STORAGE_KEY as STORAGE_KEY } from '@/lib/themeScript';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 
-const STORAGE_KEY = 'theme';
 const listeners = new Set<() => void>();
-
-/**
- * Runs before first paint (inlined in <head>) so the stored theme never flashes,
- * and marks the document as JS-capable so reveal styles only apply when they can resolve.
- */
-export const themeInitScript = `(function(){var d=document.documentElement;d.classList.add('js');try{var t=localStorage.getItem('${STORAGE_KEY}');if(t==='light'||t==='dark')d.dataset.theme=t}catch(e){}})()`;
 
 function read(): ThemePreference {
   try {
