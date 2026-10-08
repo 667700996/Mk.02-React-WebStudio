@@ -28,7 +28,8 @@ export default function LiveVitals() {
     {
       label: 'Interaction',
       metric: 'INP',
-      value: vitals.inp === null ? 'Try clicking' : formatMs(vitals.inp),
+      value: formatMs(vitals.inp),
+      pending: vitals.inp === null ? 'Awaiting input' : null,
       rating: vitals.inp === null ? null : rate('inp', vitals.inp),
     },
     {
@@ -43,7 +44,7 @@ export default function LiveVitals() {
     <section className="vitals" aria-labelledby="vitals-title">
       <div className="vitals__head t-meta">
         <h3 id="vitals-title">Measured on your visit — not a claim</h3>
-        <span>
+        <span className="kbd-hint">
           Press <kbd>P</kbd> for the live monitor
         </span>
       </div>
@@ -56,6 +57,7 @@ export default function LiveVitals() {
             <dd>
               <span className="vitals__value">{cell.value}</span>
               {cell.rating && <span className="vitals__rating t-meta">{ratingLabel[cell.rating]}</span>}
+              {'pending' in cell && cell.pending && <span className="t-meta">{cell.pending}</span>}
             </dd>
           </div>
         ))}

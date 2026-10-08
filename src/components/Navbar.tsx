@@ -101,7 +101,13 @@ export default function Navbar() {
           </nav>
 
           <div className="nav__actions">
-            <button type="button" className="kbd-trigger" onClick={openCommandMenu} aria-label="Search and commands">
+            <button
+              type="button"
+              className="kbd-trigger"
+              onClick={openCommandMenu}
+              aria-keyshortcuts="Meta+K Control+K /"
+              aria-haspopup="dialog"
+            >
               <Icon name="search" />
               <span className="kbd-trigger__label">Search</span>
               <kbd aria-hidden="true">⌘K</kbd>

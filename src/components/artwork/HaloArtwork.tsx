@@ -1,6 +1,6 @@
 'use client';
 
-import { PointerEvent, useId, useRef } from 'react';
+import { PointerEvent, useEffect, useId, useRef } from 'react';
 import { useAnimationFrame } from '@/hooks/useAnimationFrame';
 import { useInView } from '@/hooks/useInView';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -35,24 +35,34 @@ function project(rx: number, angle: number, tiltDeg: number, inclination: number
   };
 }
 
-export default function HaloArtwork() {
+export type HaloParams = { inclination: number; timeScale: number };
+export const haloDefaults: HaloParams = { inclination: BASE_INCLINATION, timeScale: 1 };
+
+export default function HaloArtwork({ params = haloDefaults }: { params?: HaloParams }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const planeRef = useRef<SVGGElement>(null);
   const ellipseRefs = useRef<Array<SVGEllipseElement | null>>([]);
   const satelliteRefs = useRef<Array<SVGGElement | null>>([]);
   const readoutRef = useRef<SVGTextElement>(null);
   const pointer = useRef<{ x: number; y: number } | null>(null);
-  const state = useRef({ tilt: BASE_TILT, inclination: BASE_INCLINATION });
+  const state = useRef({ tilt: BASE_TILT, inclination: params.inclination, clock: 0 });
+  const paramsRef = useRef(params);
 
   const gridId = `halo-grid${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const inView = useInView(rootRef);
   const reducedMotion = useReducedMotion();
 
-  useAnimationFrame((time, delta) => {
+  const animating = inView && !reducedMotion;
+
+  // One step of the scene. `delta` drives easing; `advance` moves orbital time.
+  const step = (delta: number, advance = true) => {
     const s = state.current;
+    const { inclination, timeScale } = paramsRef.current;
+    if (advance) s.clock += delta * timeScale;
+    const time = s.clock;
     const target = pointer.current;
     const targetTilt = target ? BASE_TILT + (target.x - 0.5) * 14 : BASE_TILT;
-    const targetInclination = target ? BASE_INCLINATION + (0.5 - target.y) * 0.22 : BASE_INCLINATION;
+    const targetInclination = target ? inclination + (0.5 - target.y) * 0.22 : inclination;
     const ease = 1 - Math.exp(-delta * 4);
     s.tilt += (targetTilt - s.tilt) * ease;
     s.inclination += (targetInclination - s.inclination) * ease;
@@ -74,7 +84,15 @@ export default function HaloArtwork() {
         readoutRef.current.textContent = `OBJ-07 · ${deg.toFixed(1).padStart(5, '0')}°`;
       }
     });
-  }, inView && !reducedMotion);
+  };
+
+  useAnimationFrame((_, delta) => step(delta), animating);
+
+  // Keep parameters live; when the loop is paused (reduced motion), settle the scene once.
+  useEffect(() => {
+    paramsRef.current = params;
+    if (!animating) step(10, false);
+  }, [params, animating]);
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'touch') return;

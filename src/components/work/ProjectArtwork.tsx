@@ -3,7 +3,7 @@ import FluxArtwork from '@/components/artwork/FluxArtwork';
 import HaloArtwork from '@/components/artwork/HaloArtwork';
 import type { PortfolioProject } from '@/lib/portfolioProjects';
 
-const artworks: Record<string, () => React.JSX.Element> = {
+const artworks: Record<string, React.ComponentType> = {
   halo: HaloArtwork,
   flux: FluxArtwork,
   axiom: AxiomArtwork,

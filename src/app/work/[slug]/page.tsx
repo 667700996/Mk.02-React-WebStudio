@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import Icon from '@/components/Icon';
-import ProjectArtwork from '@/components/work/ProjectArtwork';
+import { TransitionLink } from '@/components/ViewTransitions';
+import ArtworkPlayground from '@/components/work/ArtworkPlayground';
+import CaseKeyboard from '@/components/work/CaseKeyboard';
 import { getPortfolioProject, portfolioProjects } from '@/lib/portfolioProjects';
 import { reveal } from '@/lib/reveal';
 
@@ -48,6 +50,7 @@ export default async function WorkPage({ params }: Params) {
 
   const position = portfolioProjects.findIndex((item) => item.slug === project.slug);
   const next = portfolioProjects[(position + 1) % portfolioProjects.length];
+  const previous = portfolioProjects[(position - 1 + portfolioProjects.length) % portfolioProjects.length];
   const total = String(portfolioProjects.length).padStart(2, '0');
 
   return (
@@ -61,7 +64,11 @@ export default async function WorkPage({ params }: Params) {
         </div>
 
         <p className="t-meta case__index">{project.index} / {total}</p>
-        <h1 className="t-display case__title">{project.title}</h1>
+        <h1 className="t-display case__title">
+          <span className="vt-title" style={{ viewTransitionName: `title-${project.slug}` }}>
+            {project.title}
+          </span>
+        </h1>
 
         <div className="grid case__intro">
           <p className="t-h3 case__type">{project.type}</p>
@@ -70,8 +77,11 @@ export default async function WorkPage({ params }: Params) {
       </header>
 
       <div className="container case__art">
-        <ProjectArtwork slug={project.slug} />
+        <div className="vt-art" style={{ '--vt-art': `art-${project.slug}` } as React.CSSProperties}>
+          <ArtworkPlayground slug={project.slug} />
+        </div>
       </div>
+      <CaseKeyboard previous={`/work/${previous.slug}`} next={`/work/${next.slug}`} />
 
       <div className="container">
         <dl className="grid case__brief">
@@ -138,14 +148,20 @@ export default async function WorkPage({ params }: Params) {
       </Chapter>
 
       <nav className="container case__next" aria-label="Next case study">
-        <Link href={`/work/${next.slug}`}>
-          <span className="t-meta">Next case study · {next.index} / {total}</span>
+        <TransitionLink href={`/work/${next.slug}`}>
+          <span className="case__next-meta t-meta">
+            <span>Next case study · {next.index} / {total}</span>
+            <span className="case__next-keys" aria-hidden="true">
+              <kbd>←</kbd>
+              <kbd>→</kbd>
+            </span>
+          </span>
           <span className="case__next-title t-display">
-            {next.title}
+            <span className="vt-title" style={{ viewTransitionName: `title-${next.slug}` }}>{next.title}</span>
             <Icon name="arrow-right" />
           </span>
           <span className="t-body">{next.type}</span>
-        </Link>
+        </TransitionLink>
       </nav>
     </article>
   );

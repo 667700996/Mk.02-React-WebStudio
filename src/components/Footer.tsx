@@ -11,6 +11,7 @@ const sitemap = [
   { label: 'About', href: '/about' },
   { label: 'Insights', href: '/blog' },
   { label: 'Contact', href: '/contact' },
+  { label: 'Colophon', href: '/colophon' },
 ];
 
 export default function Footer() {

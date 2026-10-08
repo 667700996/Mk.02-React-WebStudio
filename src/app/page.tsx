@@ -3,6 +3,7 @@ import Icon from '@/components/Icon';
 import LiveVitals from '@/components/LiveVitals';
 import LocalTime from '@/components/LocalTime';
 import SectionHead from '@/components/SectionHead';
+import { TransitionLink } from '@/components/ViewTransitions';
 import ProjectArtwork from '@/components/work/ProjectArtwork';
 import { deliveryContract, practice, practiceAreas, stack } from '@/lib/homeContent';
 import { portfolioProjects, type PortfolioProject } from '@/lib/portfolioProjects';
@@ -70,12 +71,14 @@ function ProjectRow({ project }: { project: PortfolioProject }) {
 
   return (
     <article className="grid project" aria-labelledby={`project-${project.slug}`}>
-      <Link href={href} className="project__visual" tabIndex={-1} aria-hidden="true" {...reveal()}>
-        <ProjectArtwork slug={project.slug} />
+      <TransitionLink href={href} className="project__visual" tabIndex={-1} aria-hidden="true" {...reveal()}>
+        <div className="vt-art" style={{ '--vt-art': `art-${project.slug}` } as React.CSSProperties}>
+          <ProjectArtwork slug={project.slug} />
+        </div>
         <span className="project__view">
           View case <Icon name="arrow-up-right" />
         </span>
-      </Link>
+      </TransitionLink>
 
       <div className="project__content" {...reveal(1)}>
         <div className="project__meta t-meta">
@@ -85,7 +88,9 @@ function ProjectRow({ project }: { project: PortfolioProject }) {
         </div>
 
         <h3 id={`project-${project.slug}`} className="project__title">
-          <Link href={href}>{project.title}</Link>
+          <TransitionLink href={href} className="vt-title" style={{ viewTransitionName: `title-${project.slug}` }}>
+            {project.title}
+          </TransitionLink>
         </h3>
         <p className="project__summary t-lead">{project.description}</p>
 
@@ -113,9 +118,9 @@ function ProjectRow({ project }: { project: PortfolioProject }) {
           ))}
         </dl>
 
-        <Link href={href} className="text-link">
+        <TransitionLink href={href} className="text-link">
           Read the system story <Icon name="arrow-right" />
-        </Link>
+        </TransitionLink>
       </div>
     </article>
   );
@@ -190,56 +195,58 @@ export default function Home() {
         <div className="grid">
           <SectionHead index="04" label="Engineering standard" aside="Designed for the real device, not the perfect demo" />
 
-          <div className="system__copy" {...reveal()}>
-            <p className="t-meta system__kicker">Delivery contract</p>
-            <h2 id="system-title" className="t-h2">
-              Beauty should
-              <br />
-              survive production.
-            </h2>
-            <p className="t-body">
-              Every experience is designed against a delivery contract: resilient rendering, inclusive inputs,
-              intentional motion, and a system another team can understand.
-            </p>
-          </div>
-
-          <div className="contract" {...reveal(1)}>
-            <div className="contract__head t-meta" aria-hidden="true">
-              <span>{siteConfig.shortName} / Quality model</span>
-              <span><span className="status-dot" /> Active</span>
+          <div className="system__main">
+            <div className="system__copy" {...reveal()}>
+              <p className="t-meta system__kicker">Delivery contract</p>
+              <h2 id="system-title" className="t-h2">
+                Beauty should
+                <br />
+                survive production.
+              </h2>
+              <p className="t-body">
+                Every experience is designed against a delivery contract: resilient rendering, inclusive inputs,
+                intentional motion, and a system another team can understand.
+              </p>
             </div>
-            <table>
-              <caption className="visually-hidden">{siteConfig.shortName} quality model — active</caption>
-              <colgroup>
-                <col className="contract__col-index" />
-                <col className="contract__col-label" />
-                <col />
-                <col />
-              </colgroup>
-              <thead className="visually-hidden">
-                <tr>
-                  <th scope="col">#</th>
-                  <th scope="col">Dimension</th>
-                  <th scope="col">Standard</th>
-                  <th scope="col">In practice</th>
-                </tr>
-              </thead>
-              <tbody>
-                {deliveryContract.map((row, index) => (
-                  <tr key={row.label}>
-                    <td className="t-meta">{String(index + 1).padStart(2, '0')}</td>
-                    <th scope="row">{row.label}</th>
-                    <td>{row.value}</td>
-                    <td className="t-meta">{row.detail}</td>
+
+            <div className="contract" {...reveal(1)}>
+              <div className="contract__head t-meta" aria-hidden="true">
+                <span>{siteConfig.shortName} / Quality model</span>
+                <span><span className="status-dot" /> Active</span>
+              </div>
+              <table>
+                <caption className="visually-hidden">{siteConfig.shortName} quality model — active</caption>
+                <colgroup>
+                  <col className="contract__col-index" />
+                  <col className="contract__col-label" />
+                  <col />
+                  <col />
+                </colgroup>
+                <thead className="visually-hidden">
+                  <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Dimension</th>
+                    <th scope="col">Standard</th>
+                    <th scope="col">In practice</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-            <p className="contract__foot t-meta">
-              <span>Graceful degradation</span>
-              <span>Reduced motion</span>
-              <span>Semantic core</span>
-            </p>
+                </thead>
+                <tbody>
+                  {deliveryContract.map((row, index) => (
+                    <tr key={row.label}>
+                      <td className="t-meta">{String(index + 1).padStart(2, '0')}</td>
+                      <th scope="row">{row.label}</th>
+                      <td>{row.value}</td>
+                      <td className="t-meta">{row.detail}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="contract__foot t-meta">
+                <span>Graceful degradation</span>
+                <span>Reduced motion</span>
+                <span>Semantic core</span>
+              </p>
+            </div>
           </div>
 
           <div className="system__vitals" {...reveal(2)}>

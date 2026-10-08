@@ -369,6 +369,12 @@
   &__kicker { margin-bottom: var(--s-5); }
 }
 
+.system__main {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+}
+
 .system__copy {
   grid-column: 1 / -1;
 

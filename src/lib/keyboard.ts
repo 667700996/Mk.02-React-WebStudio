@@ -1,11 +1,15 @@
-/** True when a keystroke belongs to a text field or an open dialog rather than to the page. */
+/**
+ * True when a keystroke belongs to something other than the page: a text field, an open dialog,
+ * a composite widget that owns its arrow keys, or a handler that already consumed it.
+ */
 export function isTypingContext(event: KeyboardEvent) {
+  if (event.defaultPrevented) return true;
   const target = event.target as HTMLElement | null;
   if (!target) return false;
   return (
     target.isContentEditable ||
     /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) ||
-    Boolean(target.closest('dialog[open]'))
+    Boolean(target.closest('dialog[open], [role="radiogroup"], [role="listbox"], [role="slider"]'))
   );
 }
 

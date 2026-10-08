@@ -10,6 +10,7 @@ import Navbar from '@/components/Navbar';
 import RevealObserver from '@/components/RevealObserver';
 import ScrollProgressBar from '@/components/ScrollProgressBar';
 import Toaster from '@/components/Toaster';
+import { ViewTransitionBoundary } from '@/components/ViewTransitions';
 import { getSortedPostsData } from '@/lib/posts';
 import { siteConfig } from '@/lib/siteConfig';
 import { themeInitScript } from '@/lib/themeScript';
@@ -104,6 +105,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <CommandMenu posts={posts} />
         <Toaster />
         <DevOverlays />
+        <ViewTransitionBoundary />
         <RevealObserver />
         <Suspense fallback={null}>
           <Analytics />

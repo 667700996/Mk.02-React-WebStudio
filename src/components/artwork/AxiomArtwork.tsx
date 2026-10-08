@@ -1,6 +1,6 @@
 'use client';
 
-import { PointerEvent, useEffect, useRef, useState } from 'react';
+import { PointerEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useInView } from '@/hooks/useInView';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
 
@@ -15,7 +15,8 @@ const answer = { id: 'a', x: 640, y: 260 };
 const links: Array<[number, number]> = [
   [0, 0], [1, 0], [1, 1], [2, 1], [3, 2], [4, 2], [4, 3], [5, 3],
 ];
-const chains = [
+// One provenance chain per source: source → reasoning step → answer.
+export const chains = [
   { source: 0, step: 0, confidence: 0.92 },
   { source: 2, step: 1, confidence: 0.87 },
   { source: 3, step: 2, confidence: 0.74 },
@@ -24,43 +25,67 @@ const chains = [
   { source: 4, step: 3, confidence: 0.68 },
 ];
 
+export const sourceCount = 6;
+
 const curve = (x1: number, y1: number, x2: number, y2: number) => {
   const mid = (x1 + x2) / 2;
   return `M${x1} ${y1}C${mid} ${y1} ${mid} ${y2} ${x2} ${y2}`;
 };
 
+type AxiomArtworkProps = {
+  /** Controlled source index; omit to let the artwork manage itself. */
+  source?: number;
+  onSourceChange?: (source: number) => void;
+  autoplay?: boolean;
+};
+
 /** A reasoning landscape: hover a source to trace how it reaches the answer. */
-export default function AxiomArtwork() {
+export default function AxiomArtwork({ source, onSourceChange, autoplay = true }: AxiomArtworkProps) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState(1);
+  const [internalSource, setInternalSource] = useState(2);
   const [hovering, setHovering] = useState(false);
   const inView = useInView(rootRef);
   const reducedMotion = useReducedMotion();
 
+  const activeSource = source ?? internalSource;
+  const sourceRef = useRef(activeSource);
+  const setSource = useCallback(
+    (next: number) => {
+      setInternalSource(next);
+      onSourceChange?.(next);
+    },
+    [onSourceChange],
+  );
+
   useEffect(() => {
-    if (!inView || hovering || reducedMotion) return;
-    const interval = window.setInterval(() => setActive((value) => (value + 1) % chains.length), 2600);
+    sourceRef.current = activeSource;
+  }, [activeSource]);
+
+  useEffect(() => {
+    if (!inView || hovering || reducedMotion || !autoplay) return;
+    const interval = window.setInterval(() => {
+      const position = chains.findIndex((item) => item.source === sourceRef.current);
+      setSource(chains[(position + 1) % chains.length].source);
+    }, 2600);
     return () => window.clearInterval(interval);
-  }, [inView, hovering, reducedMotion]);
+  }, [inView, hovering, reducedMotion, autoplay, setSource]);
 
   const onPointerMove = (event: PointerEvent<SVGSVGElement>) => {
     const svg = event.currentTarget;
     const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM()?.inverse());
     let nearest = -1;
     let best = 44;
-    sources.forEach((source, index) => {
-      const distance = Math.hypot(point.x - source.x, point.y - source.y);
+    sources.forEach((item, index) => {
+      const distance = Math.hypot(point.x - item.x, point.y - item.y);
       if (distance < best) {
         best = distance;
         nearest = index;
       }
     });
-    if (nearest === -1) return;
-    const chain = chains.findIndex((item) => item.source === nearest);
-    if (chain !== -1 && chain !== active) setActive(chain);
+    if (nearest !== -1 && nearest !== activeSource) setSource(nearest);
   };
 
-  const chain = chains[active];
+  const chain = chains.find((item) => item.source === activeSource) ?? chains[0];
 
   return (
     <div ref={rootRef} className="art art--axiom" aria-hidden="true">

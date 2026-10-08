@@ -1,6 +1,6 @@
 'use client';
 
-import { PointerEvent, useRef } from 'react';
+import { PointerEvent, useEffect, useRef } from 'react';
 import { useAnimationFrame } from '@/hooks/useAnimationFrame';
 import { useInView } from '@/hooks/useInView';
 import { useReducedMotion } from '@/hooks/useReducedMotion';
@@ -15,18 +15,28 @@ const STATIC_WEIGHTS = [820, 540, 240, 380];
  * A generative wordmark: one grammar (weight), many states.
  * Idle it breathes as a travelling wave; under the pointer, weight follows proximity.
  */
-export default function FluxArtwork() {
+export type FluxParams = { tempo: number; amplitude: number; phase: number };
+export const fluxDefaults: FluxParams = { tempo: 1.15, amplitude: 1, phase: 0.85 };
+
+export default function FluxArtwork({ params = fluxDefaults }: { params?: FluxParams }) {
   const rootRef = useRef<HTMLDivElement>(null);
   const letterRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const readoutRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const pointer = useRef<number | null>(null);
-  const state = useRef({ influence: 0, weights: [...STATIC_WEIGHTS], shown: [0, 0, 0, 0] });
+  const state = useRef({ influence: 0, weights: [...STATIC_WEIGHTS], shown: [0, 0, 0, 0], clock: 0 });
+  const paramsRef = useRef(params);
+
+  useEffect(() => {
+    paramsRef.current = params;
+  }, [params]);
 
   const inView = useInView(rootRef);
   const reducedMotion = useReducedMotion();
 
-  useAnimationFrame((time, delta) => {
+  useAnimationFrame((_, delta) => {
     const s = state.current;
+    const { tempo, amplitude, phase } = paramsRef.current;
+    s.clock += delta * tempo;
     const root = rootRef.current;
     const targetInfluence = pointer.current === null ? 0 : 1;
     s.influence += (targetInfluence - s.influence) * (1 - Math.exp(-delta * 5));
@@ -36,7 +46,7 @@ export default function FluxArtwork() {
     let heaviest = 0;
 
     LETTERS.forEach((_, index) => {
-      const wave = 0.5 + 0.5 * Math.sin(time * 1.15 - index * 0.85);
+      const wave = 0.5 + 0.5 * amplitude * Math.sin(s.clock - index * phase);
       let proximity = 0;
 
       const letter = letterRefs.current[index];

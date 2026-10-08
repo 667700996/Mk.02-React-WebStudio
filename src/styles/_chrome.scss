@@ -152,10 +152,16 @@
     }
   }
 
+  // Always the accessible name; only visible where there is room.
   &__label {
-    display: none;
-
-    @include up($bp-lg) { display: inline; }
+    @include down($bp-lg) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
   }
 }
 

@@ -18,12 +18,19 @@ Portfolio site for an independent design engineering practice. Built with Next.j
 | HALO artwork | `src/components/artwork/HaloArtwork.tsx` | Orbital scene; Kepler-like velocities, occlusion behind the planet, pointer tilts the orbital plane. |
 | FLUX artwork | `src/components/artwork/FluxArtwork.tsx` | Variable-font wordmark: idle travelling wave on the `wght` axis; weight follows pointer proximity. |
 | AXIOM artwork | `src/components/artwork/AxiomArtwork.tsx` | Provenance graph; hover a source to trace its path to the answer. |
+| Live Web Vitals | `src/lib/vitals.ts`, `src/components/LiveVitals.tsx` | LCP, CLS (session windows), INP, TTFB and script weight from `PerformanceObserver` — the home page's engineering claims are shown next to the visitor's own measurements. |
+| Instruments | `src/components/DevOverlays.tsx` | Press `G` for the 12-column grid + 8pt rhythm overlay, `P` for a live FPS / vitals monitor. Also in ⌘K. |
+| Shared-element transitions | `src/components/ViewTransitions.tsx` | Native View Transitions bridged to the App Router: the update callback stays open until the next route commits, so artwork and titles morph between home and case pages. `←` `→` step through cases. |
+| Artwork playground | `src/components/work/ArtworkPlayground.tsx` | Case pages expose each artwork's parameters as accessible controls (sliders, radio group with roving focus). |
+| Colophon | `src/app/colophon` | Living spec: token values read from the running theme, type sizes resolved at the current viewport, plotted easing curves, dependency list read from `package.json`. |
+| Social images | `src/lib/og.tsx` | Per-case and per-post Open Graph cards generated at build time with `next/og`. |
 | Contact | `src/components/contact/ContactForm.tsx`, `src/lib/contact.ts` | Validation shared by client and `/api/contact`; inline errors, focus moves to the first invalid field. |
 | SEO | `src/app/sitemap.ts`, `src/app/robots.ts`, `layout.tsx` | Typed metadata routes, canonical URLs, JSON-LD. |
 
 ## Quality bar
 
 - Lighthouse (desktop): Performance 100 · Accessibility 100 · Best Practices 100 · SEO 100
+- Lighthouse (mobile, simulated 4G): Performance 96–98 · others 100
 - axe-core: 0 violations across all routes in light and dark themes
 - Artwork loops hold a steady 60 fps (p99 frame ≈ 17.6 ms)
 

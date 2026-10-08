@@ -348,6 +348,19 @@
     }
   }
 
+  &__next-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  &__next-keys {
+    display: none;
+    gap: 4px;
+
+    @include hover { display: inline-flex; }
+  }
+
   &__next {
     margin-top: var(--section);
 
