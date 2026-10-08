@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Icon from '@/components/Icon';
+import LiveVitals from '@/components/LiveVitals';
 import LocalTime from '@/components/LocalTime';
 import SectionHead from '@/components/SectionHead';
 import ProjectArtwork from '@/components/work/ProjectArtwork';
@@ -239,6 +240,10 @@ export default function Home() {
               <span>Reduced motion</span>
               <span>Semantic core</span>
             </p>
+          </div>
+
+          <div className="system__vitals" {...reveal(2)}>
+            <LiveVitals />
           </div>
 
           <ul className="capabilities" aria-label="Capabilities" {...reveal(2)}>

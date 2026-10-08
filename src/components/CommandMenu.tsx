@@ -4,8 +4,10 @@ import { useRouter } from 'next/navigation';
 import { Fragment, KeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import Icon, { type IconName } from '@/components/Icon';
 import { fuzzyMatch } from '@/lib/fuzzy';
+import { isTypingContext } from '@/lib/keyboard';
 import { portfolioProjects } from '@/lib/portfolioProjects';
 import { siteConfig } from '@/lib/siteConfig';
+import { toggleOverlay } from '@/lib/overlays';
 import { setTheme } from '@/lib/theme';
 import { toast } from '@/components/Toaster';
 
@@ -63,6 +65,7 @@ export default function CommandMenu({ posts }: CommandMenuProps) {
       { id: 'about', group: 'Navigate', label: 'About', icon: 'arrow-right', hint: '/about', run: go('/about') },
       { id: 'blog', group: 'Navigate', label: 'Insights', icon: 'arrow-right', hint: '/blog', run: go('/blog') },
       { id: 'contact', group: 'Navigate', label: 'Contact', icon: 'arrow-right', hint: '/contact', run: go('/contact') },
+      { id: 'colophon', group: 'Navigate', label: 'Colophon — how this site is built', icon: 'arrow-right', hint: '/colophon', keywords: 'design system tokens stack', run: go('/colophon') },
       ...portfolioProjects.map<Command>((project) => ({
         id: `work-${project.slug}`,
         group: 'Case studies',
@@ -93,6 +96,8 @@ export default function CommandMenu({ posts }: CommandMenuProps) {
             .catch(() => toast('Copy unavailable — use the contact page'));
         },
       },
+      { id: 'grid', group: 'Actions', label: 'Toggle layout grid', hint: 'G', icon: 'grid', keywords: 'overlay columns design', run: () => toggleOverlay('grid') },
+      { id: 'hud', group: 'Actions', label: 'Toggle performance monitor', hint: 'P', icon: 'pulse', keywords: 'fps vitals lcp cls inp hud', run: () => toggleOverlay('hud') },
       { id: 'theme-light', group: 'Actions', label: 'Theme: Light', icon: 'sun', keywords: 'appearance mode', run: () => setTheme('light') },
       { id: 'theme-dark', group: 'Actions', label: 'Theme: Dark', icon: 'moon', keywords: 'appearance mode', run: () => setTheme('dark') },
       { id: 'theme-system', group: 'Actions', label: 'Theme: Match system', icon: 'monitor', keywords: 'appearance mode auto', run: () => setTheme('system') },
@@ -138,14 +143,11 @@ export default function CommandMenu({ posts }: CommandMenuProps) {
     };
 
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      const target = event.target as HTMLElement;
-      const typing = target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName);
-
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         if (dialogRef.current?.open) close();
         else open();
-      } else if (event.key === '/' && !typing && !dialogRef.current?.open) {
+      } else if (event.key === '/' && !isTypingContext(event)) {
         event.preventDefault();
         open();
       }

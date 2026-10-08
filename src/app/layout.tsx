@@ -4,6 +4,7 @@ import { Suspense } from 'react';
 import './globals.scss';
 import Analytics from '@/components/Analytics';
 import CommandMenu from '@/components/CommandMenu';
+import DevOverlays from '@/components/DevOverlays';
 import Footer from '@/components/Footer';
 import Navbar from '@/components/Navbar';
 import RevealObserver from '@/components/RevealObserver';
@@ -102,6 +103,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Footer />
         <CommandMenu posts={posts} />
         <Toaster />
+        <DevOverlays />
         <RevealObserver />
         <Suspense fallback={null}>
           <Analytics />
