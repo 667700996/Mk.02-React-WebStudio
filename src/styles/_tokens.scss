@@ -1,0 +1,109 @@
+// ─────────────────────────────────────────────────────────────
+// Commonline design tokens
+// One neutral scale, one signal colour, one rhythm.
+// ─────────────────────────────────────────────────────────────
+
+$bp-sm: 640px;
+$bp-md: 900px;
+$bp-lg: 1200px;
+
+@mixin up($bp) {
+  @media (min-width: $bp) { @content; }
+}
+
+@mixin down($bp) {
+  @media (max-width: ($bp - 0.02px)) { @content; }
+}
+
+@mixin motion {
+  @media (prefers-reduced-motion: no-preference) { @content; }
+}
+
+@mixin hover {
+  @media (hover: hover) and (pointer: fine) { @content; }
+}
+
+@mixin theme-light {
+  color-scheme: light;
+  --bg: #fafaf9;
+  --bg-raised: #ffffff;
+  --bg-sunken: #f1f1ef;
+  --bg-overlay: rgb(250 250 249 / 0.78);
+  --fg: #111112;
+  --fg-2: #4f4f55;
+  --fg-3: #6e6e74;
+  --line: rgb(17 17 18 / 0.1);
+  --line-strong: rgb(17 17 18 / 0.2);
+  --accent: #ff4f00;
+  --accent-soft: rgb(255 79 0 / 0.12);
+  --shadow-overlay: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 24px 64px -16px rgb(17 17 18 / 0.28),
+    0 0 0 1px rgb(17 17 18 / 0.08);
+  --scrim: rgb(17 17 18 / 0.24);
+}
+
+@mixin theme-dark {
+  color-scheme: dark;
+  --bg: #0b0b0c;
+  --bg-raised: #151517;
+  --bg-sunken: #121214;
+  --bg-overlay: rgb(11 11 12 / 0.72);
+  --fg: #f2f2f0;
+  --fg-2: #a6a6ab;
+  --fg-3: #808086;
+  --line: rgb(242 242 240 / 0.1);
+  --line-strong: rgb(242 242 240 / 0.2);
+  --accent: #ff5d1a;
+  --accent-soft: rgb(255 93 26 / 0.16);
+  --shadow-overlay: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 32px 80px -16px rgb(0 0 0 / 0.7),
+    0 0 0 1px rgb(255 255 255 / 0.08);
+  --scrim: rgb(0 0 0 / 0.5);
+}
+
+:root {
+  @include theme-light;
+
+  // Type
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, 'SF Mono', Menlo, monospace;
+
+  // Layout — 12 columns, fluid gutter, 8pt rhythm
+  --container: 1440px;
+  --gutter: clamp(20px, 4vw, 56px);
+  --col-gap: clamp(16px, 2vw, 24px);
+  --nav-h: 56px;
+  --section: clamp(112px, 14vw, 208px);
+
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 24px;
+  --s-6: 32px;
+  --s-7: 48px;
+  --s-8: 64px;
+  --s-9: 96px;
+  --s-10: 128px;
+
+  --radius-s: 6px;
+  --radius-m: 12px;
+  --radius-l: 16px;
+
+  // Motion — expressive entrances, productive interactions
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --dur-1: 120ms;
+  --dur-2: 240ms;
+  --dur-3: 480ms;
+  --dur-4: 900ms;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    @include theme-dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  @include theme-dark;
+}
