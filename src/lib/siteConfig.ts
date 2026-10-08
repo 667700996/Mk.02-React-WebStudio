@@ -6,7 +6,6 @@ export type NavLink = {
 export type SocialLink = {
   label: string;
   href: string;
-  icon?: string;
 };
 
 export type SiteConfig = {
@@ -15,6 +14,8 @@ export type SiteConfig = {
   tagline: string;
   description: string;
   url: string;
+  email: string;
+  location: { city: string; timeZone: string; latitude: string; longitude: string };
   keywords: string[];
   navLinks: NavLink[];
   primaryCta: NavLink;
@@ -29,22 +30,28 @@ export const siteConfig: SiteConfig = {
   description:
     'Commonline is an independent design engineering practice creating digital products, interfaces, and visual systems where clarity and character are inseparable.',
   url: 'https://commonline.studio',
+  email: 'hello@commonline.studio',
+  location: {
+    city: 'Seoul',
+    timeZone: 'Asia/Seoul',
+    latitude: '37.5665° N',
+    longitude: '126.9780° E',
+  },
   keywords: [
     'design engineering',
     'next.js',
     'creative technology studio',
     'interactive portfolio',
     'product interface',
-    'design engineering',
     'brand systems',
     'frontend architecture',
     'interaction design',
   ],
   navLinks: [
-    { label: 'Index', href: '/' },
     { label: 'Work', href: '/#work' },
-    { label: 'Practice', href: '/#approach' },
+    { label: 'Practice', href: '/#practice' },
     { label: 'System', href: '/#system' },
+    { label: 'Insights', href: '/blog' },
     { label: 'About', href: '/about' },
   ],
   primaryCta: { label: 'Begin a project', href: '/contact' },
@@ -52,7 +59,7 @@ export const siteConfig: SiteConfig = {
   socials: [
     { label: 'GitHub', href: 'https://github.com/commonline-studio' },
     { label: 'LinkedIn', href: 'https://www.linkedin.com/company/commonline-studio/' },
-    { label: 'X (Twitter)', href: 'https://x.com/commonlinestudio' },
+    { label: 'X', href: 'https://x.com/commonlinestudio' },
     { label: 'YouTube', href: 'https://www.youtube.com/@commonlinestudio' },
   ],
 };
