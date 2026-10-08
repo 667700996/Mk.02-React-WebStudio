@@ -1,7 +1,6 @@
-@use '../styles/design-tokens';
-@use '../styles/partials/base';
-@use '../styles/partials/hero';
-@use '../styles/partials/features';
-@use '../styles/partials/content';
-@use '../styles/partials/experience';
-@use '../styles/partials/portfolio';
+@use '../styles/tokens';
+@use '../styles/base';
+@use '../styles/chrome';
+@use '../styles/home';
+@use '../styles/work';
+@use '../styles/pages';

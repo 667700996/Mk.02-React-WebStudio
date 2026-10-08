@@ -1,33 +1,42 @@
-import type { Metadata } from 'next';
-import { Plus_Jakarta_Sans, Space_Grotesk } from 'next/font/google';
-import 'bootstrap/dist/css/bootstrap.min.css';
-import './globals.scss';
+import type { Metadata, Viewport } from 'next';
+import { Geist, Geist_Mono } from 'next/font/google';
 import { Suspense } from 'react';
-import AppNavbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
-import { siteConfig } from '@/lib/siteConfig';
+import './globals.scss';
 import Analytics from '@/components/Analytics';
+import CommandMenu from '@/components/CommandMenu';
+import Footer from '@/components/Footer';
+import Navbar from '@/components/Navbar';
+import RevealObserver from '@/components/RevealObserver';
 import ScrollProgressBar from '@/components/ScrollProgressBar';
+import Toaster from '@/components/Toaster';
+import { getSortedPostsData } from '@/lib/posts';
+import { siteConfig } from '@/lib/siteConfig';
+import { themeInitScript } from '@/lib/theme';
 
-const sans = Plus_Jakarta_Sans({
+const sans = Geist({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-sans',
+  variable: '--font-geist',
   display: 'swap',
 });
 
-const display = Space_Grotesk({
+const mono = Geist_Mono({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-display',
+  variable: '--font-geist-mono',
   display: 'swap',
 });
+
+const ogImage = {
+  url: '/og-commonline-2026.png',
+  width: 1731,
+  height: 909,
+  alt: 'Commonline — Make complexity feel inevitable.',
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   title: {
     default: 'Commonline — Design Engineering Practice',
-    template: `%s | ${siteConfig.shortName}`,
+    template: `%s — ${siteConfig.shortName}`,
   },
   description: siteConfig.description,
   keywords: siteConfig.keywords,
@@ -38,38 +47,62 @@ export const metadata: Metadata = {
     siteName: siteConfig.name,
     type: 'website',
     locale: 'en_US',
-    images: [
-      {
-        url: new URL('/og-commonline-2026.png', siteConfig.url).toString(),
-        width: 1731,
-        height: 909,
-        alt: 'Commonline — Make complexity feel inevitable.',
-      },
-    ],
+    images: [ogImage],
   },
   twitter: {
     card: 'summary_large_image',
     title: siteConfig.name,
     description: siteConfig.description,
-    images: [new URL('/og-commonline-2026.png', siteConfig.url).toString()],
+    images: [ogImage.url],
   },
   alternates: {
-    canonical: siteConfig.url,
+    canonical: '/',
   },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#fafaf9' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b0b0c' },
+  ],
+  colorScheme: 'light dark',
+};
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfessionalService',
+  name: siteConfig.name,
+  url: siteConfig.url,
+  email: siteConfig.email,
+  description: siteConfig.description,
+  areaServed: 'Worldwide',
+  address: { '@type': 'PostalAddress', addressLocality: siteConfig.location.city, addressCountry: 'KR' },
+  sameAs: siteConfig.socials.map((social) => social.href),
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const posts = getSortedPostsData().map(({ id, title, category }) => ({ id, title, category }));
+
   return (
-    <html lang="en" className="h-100" data-bs-theme="dark">
-      <body className={`${sans.variable} ${display.variable} d-flex flex-column min-vh-100`}>
+    <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        />
+      </head>
+      <body>
+        <a className="skip-link" href="#main">Skip to content</a>
         <ScrollProgressBar />
-        <AppNavbar />
-        <div style={{ flex: '1 0 auto' }}>{children}</div>
+        <Navbar />
+        <main id="main" className="site-main" tabIndex={-1}>
+          {children}
+        </main>
         <Footer />
+        <CommandMenu posts={posts} />
+        <Toaster />
+        <RevealObserver />
         <Suspense fallback={null}>
           <Analytics />
         </Suspense>

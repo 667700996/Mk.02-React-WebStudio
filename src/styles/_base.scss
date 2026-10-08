@@ -400,3 +400,7 @@ ul {
 @keyframes progress {
   to { transform: scaleX(1); }
 }
+
+#main:focus {
+  outline: none;
+}
