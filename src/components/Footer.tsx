@@ -1,33 +1,74 @@
 import Link from 'next/link';
+import BrandMark from '@/components/BrandMark';
+import Icon from '@/components/Icon';
+import LocalTime from '@/components/LocalTime';
+import ThemeSwitch from '@/components/ThemeSwitch';
 import { siteConfig } from '@/lib/siteConfig';
-import { ArrowUpRight } from 'lucide-react';
+
+const sitemap = [
+  { label: 'Index', href: '/' },
+  { label: 'Work', href: '/#work' },
+  { label: 'About', href: '/about' },
+  { label: 'Insights', href: '/blog' },
+  { label: 'Contact', href: '/contact' },
+];
 
 export default function Footer() {
-  const year = new Date().getFullYear();
-
   return (
-    <footer className="cx-footer">
-      <div className="cx-footer__top">
-        <Link href="/" className="cx-brand cx-brand--footer">
-          <span className="cx-brand__mark" aria-hidden="true"><i /></span>
-          <span>{siteConfig.shortName}</span>
-        </Link>
-        <p>Independent design engineering practice<br />Seoul · Working worldwide</p>
-        <div className="cx-footer__social">
-          {siteConfig.socials.slice(0, 3).map((social) => (
-            <a key={social.label} href={social.href} target="_blank" rel="noreferrer">
-              {social.label.replace(' (Twitter)', '')}
-              <ArrowUpRight aria-hidden="true" />
-            </a>
-          ))}
+    <footer className="footer">
+      <div className="container">
+        <div className="grid footer__top">
+          <div className="footer__intro">
+            <Link href="/" className="brand" aria-label={`${siteConfig.name} — home`}>
+              <BrandMark />
+              <span>{siteConfig.shortName}</span>
+            </Link>
+            <p>Independent design engineering practice. {siteConfig.location.city} · Working worldwide.</p>
+          </div>
+
+          <nav className="footer__col" aria-labelledby="footer-sitemap">
+            <h2 id="footer-sitemap" className="t-meta">Sitemap</h2>
+            <ul>
+              {sitemap.map((item) => (
+                <li key={item.href}>
+                  <Link href={item.href}>{item.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <nav className="footer__col" aria-labelledby="footer-elsewhere">
+            <h2 id="footer-elsewhere" className="t-meta">Elsewhere</h2>
+            <ul>
+              {siteConfig.socials.map((social) => (
+                <li key={social.label}>
+                  <a href={social.href} target="_blank" rel="noreferrer">
+                    {social.label}
+                    <Icon name="arrow-up-right" />
+                    <span className="visually-hidden">(opens in a new tab)</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div className="footer__col">
+            <h2 className="t-meta">Studio</h2>
+            <ul>
+              <li><a href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a></li>
+              <li className="t-meta">
+                {siteConfig.location.city} <LocalTime /> KST
+              </li>
+            </ul>
+          </div>
         </div>
-      </div>
-      <div className="cx-footer__bottom">
-        <small>© {year} {siteConfig.name}</small>
-        <span>Clarity, character, and production discipline.</span>
-        <div>
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/terms">Terms</Link>
+
+        <div className="grid footer__bottom t-meta">
+          <small>© {new Date().getFullYear()} {siteConfig.name}</small>
+          <span>
+            <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
+          </span>
+          <ThemeSwitch />
         </div>
       </div>
     </footer>

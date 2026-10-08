@@ -7,7 +7,7 @@ import { fuzzyMatch } from '@/lib/fuzzy';
 import { portfolioProjects } from '@/lib/portfolioProjects';
 import { siteConfig } from '@/lib/siteConfig';
 import { setTheme } from '@/lib/theme';
-import { useToast } from '@/components/Toast';
+import { toast } from '@/components/Toaster';
 
 const OPEN_EVENT = 'command-menu:open';
 
@@ -43,7 +43,6 @@ function Highlight({ text, indices }: { text: string; indices: number[] }) {
 
 export default function CommandMenu({ posts }: CommandMenuProps) {
   const router = useRouter();
-  const toast = useToast();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -98,7 +97,7 @@ export default function CommandMenu({ posts }: CommandMenuProps) {
       { id: 'theme-dark', group: 'Actions', label: 'Theme: Dark', icon: 'moon', keywords: 'appearance mode', run: () => setTheme('dark') },
       { id: 'theme-system', group: 'Actions', label: 'Theme: Match system', icon: 'monitor', keywords: 'appearance mode auto', run: () => setTheme('system') },
     ];
-  }, [posts, router, toast]);
+  }, [posts, router]);
 
   const results = useMemo(() => {
     if (!query.trim()) return commands.map((command) => ({ command, indices: [] as number[] }));
