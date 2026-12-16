@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { hasModifier, isTypingContext } from '@/lib/keyboard';
+import { hasModifier, isLetterKey, isTypingContext } from '@/lib/keyboard';
 import { toggleOverlay, useOverlays } from '@/lib/overlays';
 import { formatBytes, formatMs, rate, useVitals } from '@/lib/vitals';
 
@@ -116,9 +116,8 @@ export default function DevOverlays() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (hasModifier(event) || isTypingContext(event)) return;
-      const key = event.key.toLowerCase();
-      if (key === 'g') toggleOverlay('grid');
-      else if (key === 'p') toggleOverlay('hud');
+      if (isLetterKey(event, 'g')) toggleOverlay('grid');
+      else if (isLetterKey(event, 'p')) toggleOverlay('hud');
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);

@@ -5,8 +5,10 @@ import { usePathname, useRouter } from 'next/navigation';
 import { ComponentProps, MouseEvent, useCallback, useEffect } from 'react';
 
 let finishPending: (() => void) | null = null;
+let stallTimer = 0;
 
 const settle = () => {
+  window.clearTimeout(stallTimer);
   finishPending?.();
   finishPending = null;
 };
@@ -30,16 +32,18 @@ export function useTransitionNavigate() {
         return;
       }
 
-      document.startViewTransition(
+      const transition = document.startViewTransition(
         () =>
           new Promise<void>((resolve) => {
             settle();
             finishPending = resolve;
             // Never hold the page hostage if navigation stalls.
-            window.setTimeout(settle, 1200);
+            stallTimer = window.setTimeout(settle, 1200);
             router.push(href);
           }),
       );
+      // Rapid navigation skips the running transition, which rejects `ready`. The navigation itself still lands.
+      transition.ready.catch(() => {});
     },
     [pathname, router],
   );

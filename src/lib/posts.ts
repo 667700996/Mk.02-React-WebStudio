@@ -2,13 +2,14 @@ import fs from 'fs';
 import path from 'path';
 import { cache } from 'react';
 import matter from 'gray-matter';
+import { toIsoDate } from '@/lib/format';
 
 const postsDirectory = path.join(process.cwd(), 'content/posts');
 const POST_FILE = /\.mdx?$/;
 
 export type PostFrontMatter = {
   title: string;
-  date: string;
+  date: string | Date;
   excerpt?: string;
   description?: string;
   category?: string;
@@ -58,7 +59,7 @@ const readAllPosts = cache((): PostData[] => {
       return {
         id,
         title: frontMatter.title,
-        date: frontMatter.date,
+        date: toIsoDate(frontMatter.date),
         excerpt: toExcerpt(frontMatter, content),
         category: frontMatter.category,
         tags: frontMatter.tags ?? [],

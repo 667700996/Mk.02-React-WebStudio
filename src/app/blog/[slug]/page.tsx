@@ -6,6 +6,7 @@ import rehypePrettyCode, { type Options as PrettyCodeOptions } from 'rehype-pret
 import Icon from '@/components/Icon';
 import { formatDate } from '@/lib/format';
 import { findPost, getSortedPostsData } from '@/lib/posts';
+import { siteConfig } from '@/lib/siteConfig';
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -25,6 +26,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     description: post.excerpt,
     alternates: { canonical: `/blog/${post.id}` },
     openGraph: {
+      siteName: siteConfig.name,
       title: post.title,
       description: post.excerpt,
       url: `/blog/${post.id}`,

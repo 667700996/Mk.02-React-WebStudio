@@ -28,7 +28,7 @@ const mono = Geist_Mono({
 });
 
 const ogImage = {
-  url: '/og-commonline-2026.png',
+  url: '/og-commonline-2026.jpg',
   width: 1731,
   height: 909,
   alt: 'Commonline — Make complexity feel inevitable.',
@@ -42,10 +42,10 @@ export const metadata: Metadata = {
   },
   description: siteConfig.description,
   keywords: siteConfig.keywords,
+  // Title and description are omitted on purpose: Next fills them from each page's own metadata,
+  // and the Twitter card in turn falls back to Open Graph (including per-route generated images).
   openGraph: {
-    title: siteConfig.name,
-    description: siteConfig.description,
-    url: siteConfig.url,
+    url: './',
     siteName: siteConfig.name,
     type: 'website',
     locale: 'en_US',
@@ -53,9 +53,6 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: siteConfig.name,
-    description: siteConfig.description,
-    images: [ogImage.url],
   },
   alternates: {
     canonical: '/',

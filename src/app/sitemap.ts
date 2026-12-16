@@ -4,10 +4,9 @@ import { portfolioProjects } from '@/lib/portfolioProjects';
 import { siteConfig } from '@/lib/siteConfig';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date();
-  const page = (path: string, priority: number, lastModified: Date | string = now) => ({
+  const page = (path: string, priority: number, lastModified?: string) => ({
     url: `${siteConfig.url}${path}`,
-    lastModified,
+    ...(lastModified && { lastModified }),
     priority,
   });
 

@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { Fragment, KeyboardEvent, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import Icon, { type IconName } from '@/components/Icon';
 import { fuzzyMatch } from '@/lib/fuzzy';
-import { isTypingContext } from '@/lib/keyboard';
+import { hasModifier, isLetterKey, isTypingContext } from '@/lib/keyboard';
 import { portfolioProjects } from '@/lib/portfolioProjects';
 import { siteConfig } from '@/lib/siteConfig';
 import { toggleOverlay } from '@/lib/overlays';
@@ -143,11 +143,11 @@ export default function CommandMenu({ posts }: CommandMenuProps) {
     };
 
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+      if ((event.metaKey || event.ctrlKey) && isLetterKey(event, 'k')) {
         event.preventDefault();
         if (dialogRef.current?.open) close();
         else open();
-      } else if (event.key === '/' && !isTypingContext(event)) {
+      } else if (event.key === '/' && !hasModifier(event) && !isTypingContext(event)) {
         event.preventDefault();
         open();
       }
@@ -172,6 +172,9 @@ export default function CommandMenu({ posts }: CommandMenuProps) {
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    // Enter and arrows belong to the IME while it is composing (Korean, Japanese, Chinese input).
+    if (event.nativeEvent.isComposing) return;
+
     const count = ordered.length;
     if (!count) return;
 
@@ -199,7 +202,10 @@ export default function CommandMenu({ posts }: CommandMenuProps) {
       ref={dialogRef}
       className="cmd"
       aria-label="Search and commands"
-      onClose={() => setQuery('')}
+      onClose={() => {
+        setQuery('');
+        setActiveIndex(0);
+      }}
       onClick={(event) => event.target === dialogRef.current && close()}
     >
       <div className="cmd__search">

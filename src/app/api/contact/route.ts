@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
-import { validateContact, type ContactFields } from '@/lib/contact';
+import { validateContact } from '@/lib/contact';
 
 export async function POST(request: Request) {
-  let body: Partial<ContactFields>;
+  let body: unknown;
   try {
     body = await request.json();
   } catch {
@@ -14,6 +14,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ message: 'Validation failed.', errors }, { status: 422 });
   }
 
-  // Delivery hook: connect an email provider or CRM here. Personal data is deliberately not logged.
-  return NextResponse.json({ message: 'Received.' }, { status: 202 });
+  // Delivery hook: connect an email provider or CRM here, then answer 202. Until then, never claim receipt.
+  // Personal data is deliberately not logged.
+  return NextResponse.json({ message: 'Message delivery is not configured. Please write by email.' }, { status: 501 });
 }

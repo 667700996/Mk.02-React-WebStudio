@@ -7,6 +7,7 @@ import ArtworkPlayground from '@/components/work/ArtworkPlayground';
 import CaseKeyboard from '@/components/work/CaseKeyboard';
 import { getPortfolioProject, portfolioProjects } from '@/lib/portfolioProjects';
 import { reveal } from '@/lib/reveal';
+import { siteConfig } from '@/lib/siteConfig';
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title,
     description: project.description,
     alternates: { canonical: `/work/${project.slug}` },
-    openGraph: { title, description: project.description, url: `/work/${project.slug}` },
+    openGraph: { siteName: siteConfig.name, title, description: project.description, url: `/work/${project.slug}` },
   };
 }
 

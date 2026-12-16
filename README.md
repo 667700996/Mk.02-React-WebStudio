@@ -24,7 +24,7 @@ Portfolio site for an independent design engineering practice. Built with Next.j
 | Artwork playground | `src/components/work/ArtworkPlayground.tsx` | Case pages expose each artwork's parameters as accessible controls (sliders, radio group with roving focus). |
 | Colophon | `src/app/colophon` | Living spec: token values read from the running theme, type sizes resolved at the current viewport, plotted easing curves, dependency list read from `package.json`. |
 | Social images | `src/lib/og.tsx` | Per-case and per-post Open Graph cards generated at build time with `next/og`. |
-| Contact | `src/components/contact/ContactForm.tsx`, `src/lib/contact.ts` | Validation shared by client and `/api/contact`; inline errors, focus moves to the first invalid field. |
+| Contact | `src/components/contact/ContactForm.tsx`, `src/lib/contact.ts` | Validation shared by client and `/api/contact`; inline errors, focus moves to the first invalid field. The form drafts an email; the API answers 501 until a delivery provider is connected. |
 | SEO | `src/app/sitemap.ts`, `src/app/robots.ts`, `layout.tsx` | Typed metadata routes, canonical URLs, JSON-LD. |
 
 ## Quality bar
@@ -39,7 +39,8 @@ Portfolio site for an independent design engineering practice. Built with Next.j
 ```bash
 npm install
 npm run dev     # http://localhost:3000
-npm run build && npm run lint
+npm test        # unit tests (node:test, no extra dependencies; Node 22.18+)
+npm run check   # lint + types + tests + build
 ```
 
 Content: case studies in `src/lib/portfolioProjects.ts`, home copy in `src/lib/homeContent.ts`, posts as MDX in `content/posts`.
