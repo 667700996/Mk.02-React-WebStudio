@@ -7,7 +7,7 @@ import LocalTime from '@/components/LocalTime';
 import SectionHead from '@/components/SectionHead';
 import { TransitionLink } from '@/components/ViewTransitions';
 import ProjectArtwork from '@/components/work/ProjectArtwork';
-import { deliveryContract, practice, practiceAreas, stack } from '@/lib/homeContent';
+import { deliveryContract, practice, practiceAreas, proofs, stack } from '@/lib/homeContent';
 import { portfolioProjects, type PortfolioProject } from '@/lib/portfolioProjects';
 import { reveal } from '@/lib/reveal';
 import { siteConfig } from '@/lib/siteConfig';
@@ -257,6 +257,23 @@ export default function Home() {
           <div className="system__vitals" {...reveal(2)}>
             <LiveVitals />
           </div>
+
+          <ol className="proofs" aria-label="Proof in code">
+            {proofs.map((proof, index) => (
+              <li key={proof.href} {...reveal(index)}>
+                <Link href={proof.href} className="proof">
+                  <span className="proof__figure">
+                    {proof.figure} <span className="t-meta">{proof.unit}</span>
+                  </span>
+                  <span className="t-h3">{proof.title}</span>
+                  <span className="t-body proof__body">{proof.body}</span>
+                  <span className="text-link proof__link">
+                    Read the source <Icon name="arrow-right" />
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
 
           <ul className="capabilities" aria-label="Capabilities" {...reveal(2)}>
             {stack.map((item) => (

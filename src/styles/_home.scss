@@ -545,6 +545,54 @@
   }
 }
 
+.proofs {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--col-gap);
+  margin-top: clamp(var(--s-8), 8vw, var(--s-10));
+
+  @include up($bp-md) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.proof {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  height: 100%;
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line-strong);
+
+  &__figure {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s-2);
+    margin-bottom: var(--s-3);
+    font-size: clamp(2.5rem, 4vw, 3.5rem);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__body {
+    max-width: 38ch;
+    color: var(--fg-2);
+  }
+
+  &__link {
+    margin-top: auto;
+    padding-top: var(--s-3);
+    align-self: flex-start;
+  }
+
+  @include hover {
+    &:hover .proof__body { color: var(--fg); }
+    &:hover .icon-arrow-right { transform: translateX(3px); }
+  }
+}
+
 .capabilities {
   grid-column: 1 / -1;
   display: grid;

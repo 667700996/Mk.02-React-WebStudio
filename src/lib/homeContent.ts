@@ -38,3 +38,28 @@ export const stack = [
 ] as const;
 
 export const practiceAreas = ['Direction', 'Experience', 'Engineering', 'Systems'] as const;
+
+/** Claims on the home page that link to the code that makes them true. */
+export const proofs = [
+  {
+    figure: '65,536',
+    unit: 'particles',
+    title: 'A GPU field, off the main thread',
+    body: 'Curl-noise advection by transform feedback in raw WebGL2, rendered from a worker on an OffscreenCanvas.',
+    href: '/source/field-renderer',
+  },
+  {
+    figure: '0',
+    unit: 'JS per frame',
+    title: 'Springs compiled to CSS',
+    body: 'Damped oscillators solved in closed form at build time and reduced to the fewest linear() stops within 0.2%.',
+    href: '/source/spring',
+  },
+  {
+    figure: '5',
+    unit: 'quality tiers',
+    title: 'A governor, not a guess',
+    body: 'Learns the panel’s refresh rate and converges on the richest tier the device sustains, with exponential backoff.',
+    href: '/source/field-governor',
+  },
+] as const;

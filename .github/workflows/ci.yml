@@ -1,4 +1,3 @@
-# Template. Move to .github/workflows/ci.yml to enable (pushing it needs a token with the `workflow` scope).
 name: CI
 
 on:
@@ -24,4 +23,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run check
+      # Property tests run harder in CI than locally; a failure prints its PROPERTY_SEED for replay.
+      - run: npm run lint && npm run typecheck
+      - run: npm test
+        env:
+          PROPERTY_RUNS: '1000'
+      - run: npm run build
