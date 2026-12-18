@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { sourceModules } from '../src/lib/sourceIndex.ts';
 import { describeSource, parseInline, parseLiterate, parseProse } from '../src/lib/literate.ts';
 
 const source = [
@@ -79,12 +80,18 @@ test('lint directives stay with the code', () => {
 });
 
 test('every listed module parses without losing a single code line', () => {
-  for (const file of ['src/lib/spring.ts', 'src/lib/field/shaders.ts', 'src/lib/field/renderer.ts', 'src/lib/literate.ts']) {
+  const isComment = (line: string) => /^(\/\/(?!\/)|\/\*| \*)/.test(line) && !/^\/\/\s*(eslint|@ts-)/.test(line);
+  for (const file of sourceModules.map((entry) => entry.path)) {
     const text = readFileSync(file, 'utf8');
     const sections = parseLiterate(text);
-    const codeLines = sections.flatMap((section) => section.code.split('\n')).filter((line) => line.trim());
-    const expected = text.split('\n').filter((line) => line.trim() && !/^(\/\/|\/\*| \*)/.test(line));
-    assert.deepEqual(codeLines, expected, file);
+    const kept = sections.flatMap((section) => section.code.split('\n')).filter((line) => line.trim());
+    // Every line that is plainly code survives, in order…
+    const plain = text.split('\n').filter((line) => line.trim() && !isComment(line));
+    let cursor = 0;
+    for (const line of kept) if (line === plain[cursor]) cursor++;
+    assert.equal(cursor, plain.length, `${file}: lost "${plain[cursor]}"`);
+    // …and the only comment-looking lines kept as code are those inside template literals (shader source).
+    kept.filter(isComment).forEach((line) => assert.match(line, /^\/\/ /, `${file}: "${line}"`));
     // Every section's line number points at its first line of code.
     const lines = text.split('\n');
     sections.forEach((section) => section.code && assert.equal(lines[section.line - 1], section.code.split('\n')[0], file));

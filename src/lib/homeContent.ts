@@ -45,8 +45,8 @@ export const proofs = [
     figure: '65,536',
     unit: 'particles',
     title: 'A GPU field, off the main thread',
-    body: 'Curl-noise advection by transform feedback in raw WebGL2, rendered from a worker on an OffscreenCanvas.',
-    href: '/source/field-renderer',
+    body: 'Curl-noise advection in a WebGPU compute shader — or WebGL2 transform feedback — rendered from a worker on an OffscreenCanvas.',
+    href: '/source/field-webgpu',
   },
   {
     figure: '0',

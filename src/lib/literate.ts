@@ -164,8 +164,8 @@ export function createTemplateTracker() {
           previous = ')';
           continue;
         }
-        const afterKeyword = REGEX_KEYWORDS.has(/(\w+)\s*$/.exec(line.slice(0, i))?.[1] ?? '');
-        if (char === '/' && (afterKeyword || /[(,=:[!&|?{};+\-*%<>~^]/.test(previous))) {
+        // Only a slash needs the look-behind, so the keyword scan runs once per slash, not per character.
+        if (char === '/' && (/[(,=:[!&|?{};+\-*%<>~^]/.test(previous) || REGEX_KEYWORDS.has(/(\w+)\s*$/.exec(line.slice(0, i))?.[1] ?? ''))) {
           let inClass = false;
           for (i++; i < line.length; i++) {
             const c = line[i];
