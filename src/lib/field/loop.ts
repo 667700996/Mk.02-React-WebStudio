@@ -21,6 +21,8 @@ type Scope = {
 const STILL_STEPS = 180;
 const REPORT_EVERY = 500;
 const MAX_DPR = 2;
+/** 16,384 particles over a 1440 × 900 hero: the density the ink was tuned at. */
+const REFERENCE_DENSITY = 16_384 / (1440 * 900);
 
 export function runField(
   canvas: HTMLCanvasElement | OffscreenCanvas,
@@ -63,16 +65,26 @@ export function runField(
   let windowStart = 0;
   let windowIntervals: number[] = [];
 
+  /**
+   * Trails are a sum of deposits, so how dark the field reads depends on particles per unit of
+   * screen, not on the particle count. Ink per particle falls as density^¾ rises — between keeping
+   * total ink constant (exponent 1) and letting finer grain read slightly richer — so a phone and a
+   * desktop, or the lowest tier and the highest, show the same quiet image at different grain.
+   */
+  const applyInk = () => {
+    const area = Math.max(1, size.width * size.height);
+    const density = tiers[governor.tier].particles / area;
+    gl.setOpacity(Math.min(0.2, 0.11 * Math.pow(REFERENCE_DENSITY / density, 0.75)));
+  };
+
   const applySize = () => {
     const scale = tiers[governor.tier].scale * Math.min(size.dpr, MAX_DPR);
     gl.resize(size.width * scale, size.height * scale);
+    applyInk();
   };
 
   const applyTier = () => {
-    const { particles } = tiers[governor.tier];
-    gl.setCount(particles);
-    // Ink per particle falls as √density rises: more particles read as finer detail, not more darkness.
-    gl.setOpacity(0.09 * Math.sqrt(16_384 / particles));
+    gl.setCount(tiers[governor.tier].particles);
     applySize();
   };
 
