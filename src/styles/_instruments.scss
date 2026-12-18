@@ -798,3 +798,91 @@
     display: none !important;
   }
 }
+
+// Colophon: the field's rendering paths.
+.paths {
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+  }
+
+  thead th {
+    padding-bottom: var(--s-3);
+    border-bottom: 1px solid var(--line-strong);
+    font: inherit;
+    font-size: 0.75rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--fg-3);
+    text-align: left;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--line);
+  }
+
+  th,
+  td {
+    padding: var(--s-4) var(--s-4) var(--s-4) 0;
+    text-align: left;
+    vertical-align: baseline;
+  }
+
+  tbody th {
+    font-weight: 500;
+    white-space: nowrap;
+
+    .t-meta {
+      display: block;
+      margin-top: var(--s-1);
+      font-weight: 400;
+    }
+  }
+
+  td {
+    color: var(--fg-2);
+  }
+
+  td:last-child {
+    padding-right: 0;
+    text-align: right;
+  }
+
+  &__note {
+    margin-top: var(--s-5);
+  }
+
+  @include down($bp-sm) {
+    thead {
+      display: none;
+    }
+
+    table,
+    tbody {
+      display: block;
+    }
+
+    tbody tr {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: var(--s-2) var(--s-4);
+      padding-block: var(--s-4);
+    }
+
+    th,
+    td {
+      padding: 0;
+    }
+
+    td:nth-child(2),
+    td:nth-child(3) {
+      grid-column: 1 / -1;
+    }
+
+    td:last-child {
+      grid-row: 1;
+      grid-column: 2;
+    }
+  }
+}

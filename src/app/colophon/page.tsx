@@ -10,6 +10,37 @@ import pkg from '../../../package.json';
 import { describeSprings } from '@/lib/motionTokens';
 import { reveal } from '@/lib/reveal';
 
+const fieldPaths = [
+  {
+    api: 'WebGPU',
+    thread: 'worker',
+    query: 'webgpu',
+    simulation: 'WGSL compute shader, particles updated in place',
+    when: 'The default wherever a worker can reach a WebGPU adapter',
+  },
+  {
+    api: 'WebGL2',
+    thread: 'worker',
+    query: 'webgl2',
+    simulation: 'Vertex shader with transform feedback, ping-pong buffers',
+    when: 'No WebGPU adapter, or its compiler rejects the WGSL',
+  },
+  {
+    api: 'WebGPU',
+    thread: 'main thread',
+    query: 'main',
+    simulation: 'The same compute shader',
+    when: 'No OffscreenCanvas transfer, the worker cannot start, or it has no GPU',
+  },
+  {
+    api: 'WebGL2',
+    thread: 'main thread',
+    query: 'webgl2,main',
+    simulation: 'The same transform feedback',
+    when: 'Older engines: the last path before none at all',
+  },
+] as const;
+
 export const metadata: Metadata = {
   title: 'Colophon',
   description: 'How this site is built: tokens, type, motion, grid, and the performance budget it is held to.',
@@ -144,9 +175,63 @@ export default function ColophonPage() {
         </div>
       </section>
 
+      <section className="section container" aria-labelledby="field-title">
+        <div className="grid">
+          <SectionHead index="06" label="Field" aside="Two APIs × two threads, one contract" />
+          <div className="colophon__intro" {...reveal()}>
+            <h2 id="field-title" className="t-h2">
+              Four ways to draw,
+              <br />
+              <span className="t-mute">one picture.</span>
+            </h2>
+            <p className="t-body">
+              The field behind the home page takes whichever path the device supports, and every path produces
+              the same image. Each one can be forced from here, so all four run on a single machine.{' '}
+              <Link className="text-link" href="/source/field-select">Read the selection logic</Link>
+            </p>
+          </div>
+          <div className="colophon__wide paths" {...reveal(1)}>
+            <table>
+              <caption className="visually-hidden">Rendering paths of the home-page particle field</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Path</th>
+                  <th scope="col">Simulation</th>
+                  <th scope="col">Taken when</th>
+                  <th scope="col">
+                    <span className="visually-hidden">Open</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {fieldPaths.map((path) => (
+                  <tr key={path.query}>
+                    <th scope="row">
+                      {path.api}
+                      <span className="t-meta">{path.thread}</span>
+                    </th>
+                    <td>{path.simulation}</td>
+                    <td>{path.when}</td>
+                    <td>
+                      <Link className="text-link" href={`/?field=${path.query}`} prefetch={false}>
+                        Run<span className="visually-hidden"> {path.api} on the {path.thread}</span>
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="t-meta paths__note">
+              Without any GPU API the hero is plain type; under reduced motion the field is a single still. Press P on
+              the home page to see which path is running.
+            </p>
+          </div>
+        </div>
+      </section>
+
       <section className="section container" aria-labelledby="grid-title">
         <div className="grid">
-          <SectionHead index="06" label="Grid" aside="4 → 12 columns · 8pt rhythm" />
+          <SectionHead index="07" label="Grid" aside="4 → 12 columns · 8pt rhythm" />
           <div className="colophon__intro" {...reveal()}>
             <h2 id="grid-title" className="t-h2">
               Every edge
@@ -168,7 +253,7 @@ export default function ColophonPage() {
 
       <section className="section container" aria-labelledby="stack-title">
         <div className="grid">
-          <SectionHead index="07" label="Engineering" aside={`${dependencies.length} runtime dependencies`} />
+          <SectionHead index="08" label="Engineering" aside={`${dependencies.length} runtime dependencies`} />
           <div className="colophon__intro" {...reveal()}>
             <h2 id="stack-title" className="t-h2">
               Small surface,
@@ -196,7 +281,7 @@ export default function ColophonPage() {
 
       <section className="section container" aria-labelledby="a11y-title">
         <div className="grid">
-          <SectionHead index="08" label="Access" aside="Designed in, not audited on" />
+          <SectionHead index="09" label="Access" aside="Designed in, not audited on" />
           <h2 id="a11y-title" className="visually-hidden">Accessibility commitments</h2>
           <ol className="grid colophon__principles">
             {commitments.map(([title, body], index) => (
