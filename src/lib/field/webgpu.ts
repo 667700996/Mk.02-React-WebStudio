@@ -15,12 +15,57 @@
  * is requested and every resource rebuilt; the page never notices beyond a blink.
  */
 
-import { look, pointSize, type FieldColors, type FieldRenderer, type FrameInput } from './backend.ts';
+import { fitWithin, look, pointSize, type FieldColors, type FieldRenderer, type FrameInput } from './backend.ts';
 import { fade, LOOK_UNIFORM_SIZE, points, simulate, SIMULATION_UNIFORM_SIZE } from './wgsl.ts';
 
 type Canvas = HTMLCanvasElement | OffscreenCanvas;
 
 const WORKGROUP = 256;
+
+type Pipelines = { compute: GPUComputePipeline; draw: GPURenderPipeline; fade: GPURenderPipeline };
+
+/**
+ * Compiles every pipeline asynchronously. The async variants *reject* on a WGSL or pipeline
+ * validation error — where the sync ones would hand back an invalid object and complain later,
+ * out of band. Different engines compile WGSL with different compilers (Tint, Naga, WebKit's),
+ * so this is the moment to find out, while the canvas can still go to WebGL2 instead.
+ */
+async function compilePipelines(device: GPUDevice, format: GPUTextureFormat): Promise<Pipelines> {
+  const pointsModule = device.createShaderModule({ code: points });
+  const fadeModule = device.createShaderModule({ code: fade });
+  const [compute, draw, fadePipeline] = await Promise.all([
+    device.createComputePipelineAsync({
+      layout: 'auto',
+      compute: { module: device.createShaderModule({ code: simulate }), entryPoint: 'main' },
+    }),
+    device.createRenderPipelineAsync({
+      layout: 'auto',
+      vertex: { module: pointsModule, entryPoint: 'vertexMain' },
+      fragment: {
+        module: pointsModule,
+        entryPoint: 'fragmentMain',
+        targets: [
+          {
+            format,
+            // Premultiplied "over".
+            blend: {
+              color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
+              alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
+            },
+          },
+        ],
+      },
+      primitive: { topology: 'triangle-strip' },
+    }),
+    device.createRenderPipelineAsync({
+      layout: 'auto',
+      vertex: { module: fadeModule, entryPoint: 'vertexMain' },
+      fragment: { module: fadeModule, entryPoint: 'fragmentMain', targets: [{ format }] },
+      primitive: { topology: 'triangle-list' },
+    }),
+  ]);
+  return { compute, draw, fade: fadePipeline };
+}
 
 type Resources = {
   device: GPUDevice;
@@ -54,12 +99,20 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
   const gpu = (globalThis.navigator as Navigator | undefined)?.gpu;
   if (!gpu) return null;
 
+  const format = gpu.getPreferredCanvasFormat();
+
+  /** A device with every pipeline compiled, or null. Never touches the canvas. */
   const acquire = async () => {
     const adapter = await gpu.requestAdapter({ powerPreference: 'low-power' });
     if (!adapter) return null;
     const timestamps = adapter.features.has('timestamp-query');
     const device = await adapter.requestDevice({ requiredFeatures: timestamps ? ['timestamp-query'] : [] });
-    return { device, timestamps };
+    try {
+      return { device, timestamps, pipelines: await compilePipelines(device, format) };
+    } catch {
+      device.destroy();
+      return null;
+    }
   };
 
   const first = await acquire().catch(() => null);
@@ -71,7 +124,6 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
     return null;
   }
 
-  const format = gpu.getPreferredCanvasFormat();
   let width = 1;
   let height = 1;
   let count = Math.min(capacity, 16_384);
@@ -81,6 +133,7 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
   let read = 0;
   let lost = false;
   let disposed = false;
+  let failed = false;
   let gpuMs: number | null = null;
   let timingPending = false;
   let r: Resources;
@@ -114,7 +167,7 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
     );
   }
 
-  function build(device: GPUDevice, timestamps: boolean): Resources {
+  function build(device: GPUDevice, timestamps: boolean, { compute, draw, fade: fadePipeline }: Pipelines): Resources {
     context!.configure({
       device,
       format,
@@ -131,37 +184,12 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
     const lookBuffer = uniform(LOOK_UNIFORM_SIZE);
     const decay = uniform(16);
 
-    const compute = device.createComputePipeline({
-      layout: 'auto',
-      compute: { module: device.createShaderModule({ code: simulate }), entryPoint: 'main' },
-    });
     const computeGroup = device.createBindGroup({
       layout: compute.getBindGroupLayout(0),
       entries: [
         { binding: 0, resource: { buffer: simulation } },
         { binding: 1, resource: { buffer: particles } },
       ],
-    });
-
-    const pointsModule = device.createShaderModule({ code: points });
-    const draw = device.createRenderPipeline({
-      layout: 'auto',
-      vertex: { module: pointsModule, entryPoint: 'vertexMain' },
-      fragment: {
-        module: pointsModule,
-        entryPoint: 'fragmentMain',
-        targets: [
-          {
-            format,
-            // Premultiplied "over".
-            blend: {
-              color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
-              alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
-            },
-          },
-        ],
-      },
-      primitive: { topology: 'triangle-strip' },
     });
     const drawGroup = device.createBindGroup({
       layout: draw.getBindGroupLayout(0),
@@ -171,13 +199,13 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
       ],
     });
 
-    const fadeModule = device.createShaderModule({ code: fade });
-    const fadePipeline = device.createRenderPipeline({
-      layout: 'auto',
-      vertex: { module: fadeModule, entryPoint: 'vertexMain' },
-      fragment: { module: fadeModule, entryPoint: 'fragmentMain', targets: [{ format }] },
-      primitive: { topology: 'triangle-list' },
-    });
+    // Anything that still goes wrong at runtime is fatal for this backend: stop drawing, say so
+    // once, and leave the page as it would be without a field — never a console flood.
+    device.onuncapturederror = (event) => {
+      if (failed) return;
+      failed = true;
+      console.warn('Field: WebGPU error, stopping.', (event as GPUUncapturedErrorEvent).error.message);
+    };
 
     const trails = allocateTrails(device);
     const timing = timestamps
@@ -207,21 +235,28 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
     };
   }
 
-  /** On loss, start over with a fresh device — unless the loss was ours. */
+  /** On loss, start over with a fresh device — unless the loss was ours, or no device is left. */
   function watch(device: GPUDevice) {
     void device.lost.then(async (info) => {
       if (disposed || info.reason === 'destroyed') return;
       lost = true;
       const next = await acquire().catch(() => null);
-      if (!next || disposed) return;
-      r = build(next.device, next.timestamps);
+      if (disposed) {
+        next?.device.destroy();
+        return;
+      }
+      if (!next) {
+        failed = true; // Stays dark; the page is complete without it.
+        return;
+      }
+      r = build(next.device, next.timestamps, next.pipelines);
       timingPending = false;
       watch(next.device);
       lost = false;
     });
   }
 
-  r = build(first.device, first.timestamps);
+  r = build(first.device, first.timestamps, first.pipelines);
   watch(first.device);
 
   return {
@@ -231,7 +266,10 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
       return r.timing !== null;
     },
     get lost() {
-      return lost;
+      return lost || failed;
+    },
+    get maxDimension() {
+      return r.device.limits.maxTextureDimension2D;
     },
     get count() {
       return count;
@@ -251,8 +289,7 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
     },
 
     resize(nextWidth, nextHeight) {
-      const w = Math.max(1, Math.round(nextWidth));
-      const h = Math.max(1, Math.round(nextHeight));
+      const [w, h] = fitWithin(nextWidth, nextHeight, r.device.limits.maxTextureDimension2D);
       if (w === width && h === height) return;
       width = w;
       height = h;
@@ -265,7 +302,7 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
     },
 
     frame({ time, dt, pointer }: FrameInput) {
-      if (lost || disposed) return null;
+      if (lost || failed || disposed) return null;
       const { device } = r;
       const write = 1 - read;
       frameIndex = (frameIndex + 1) >>> 0;
@@ -323,6 +360,7 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
       if (timed) {
         const timing = r.timing!;
         timingPending = true;
+        const resources = r;
         timing.read
           .mapAsync(GPUMapMode.READ)
           .then(() => {
@@ -333,7 +371,9 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
           })
           .catch(() => {})
           .finally(() => {
-            timingPending = false;
+            // A rebuild after device loss resets this flag for its own buffers; a late
+            // callback from the old device must not clear it on the new one's behalf.
+            if (resources === r) timingPending = false;
           });
       }
 

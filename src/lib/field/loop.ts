@@ -209,6 +209,15 @@ function drive(gl: FieldRenderer, init: FieldInit, emit: (message: FromField) =>
     report();
   };
 
+  // A window drag fires resize after resize; a still costs STILL_STEPS simulation steps.
+  // Coalesce them: re-render once, shortly after the last change.
+  let stillTimer: ReturnType<typeof setTimeout> | undefined;
+  const stillSoon = () => {
+    clearTimeout(stillTimer);
+    stillTimer = setTimeout(still, 150);
+  };
+  let ended = false;
+
   applyTier();
   gl.setColors(init.theme);
   emit({ type: 'ready', api: gl.api, gpuTimer: gl.gpuTimer, capacity: gl.capacity });
@@ -216,13 +225,14 @@ function drive(gl: FieldRenderer, init: FieldInit, emit: (message: FromField) =>
 
   return {
     handle(message: ToField) {
+      if (ended) return; // After dispose the renderer is gone; nothing may reach it.
       switch (message.type) {
         case 'init':
           return; // Handled by the entry point.
         case 'resize':
           size = message.size;
           applySize();
-          if (reduced) still();
+          if (reduced) stillSoon();
           return;
         case 'pointer': {
           const now = performance.now();
@@ -245,7 +255,7 @@ function drive(gl: FieldRenderer, init: FieldInit, emit: (message: FromField) =>
         }
         case 'theme':
           gl.setColors(message.theme);
-          if (reduced) still();
+          if (reduced) stillSoon();
           return;
         case 'motion':
           reduced = message.reduced;
@@ -260,7 +270,9 @@ function drive(gl: FieldRenderer, init: FieldInit, emit: (message: FromField) =>
           else stop();
           return;
         case 'dispose':
+          ended = true;
           stop();
+          clearTimeout(stillTimer);
           gl.dispose();
           return;
         default:

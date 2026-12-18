@@ -90,7 +90,7 @@ function Histogram({ counts }: { counts: number[] }) {
 
 function TierMeter({ tier, count }: { tier: number; count: number }) {
   return (
-    <span className="hud__tiers" aria-label={`Quality tier ${tier + 1} of ${count}`}>
+    <span className="hud__tiers" role="img" aria-label={`Quality tier ${tier + 1} of ${count}`}>
       {Array.from({ length: count }, (_, index) => (
         <i key={index} data-on={index <= tier || undefined} />
       ))}

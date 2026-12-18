@@ -57,7 +57,7 @@ export default function SourceIndex() {
                 </span>
                 <span className="source-row__meta t-meta">
                   <span>{entry.code} lines of code</span>
-                  <span className="source-row__density" aria-label={`${Math.round((entry.comment / entry.lines) * 100)}% commentary`}>
+                  <span className="source-row__density" role="img" aria-label={`${Math.round((entry.comment / entry.lines) * 100)}% commentary`}>
                     <i style={{ '--density': entry.comment / entry.lines } as React.CSSProperties} />
                   </span>
                   <span>{entry.topics.join(' · ')}</span>

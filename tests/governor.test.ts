@@ -56,10 +56,21 @@ test('learns a 120 Hz panel and holds it to a 120 Hz budget', () => {
   assert.ok(Math.abs(halves.governor.refresh - 1000 / 60) < 1);
 });
 
-test('a steady 30 fps cannot redefine the budget as 30 Hz', () => {
-  const { governor } = simulate(() => 1000 / 30, { seconds: 15 });
-  assert.equal(governor.refresh, 1000 / 60);
-  assert.equal(governor.tier, 0);
+test('a steady 30 fps cannot redefine the budget as 30 Hz — unless the GPU proves it idle', () => {
+  // No GPU timer: indistinguishable from an overloaded GPU halving vsync, so treat it as overload.
+  const blind = simulate(() => 1000 / 30, { seconds: 15 });
+  assert.equal(blind.governor.refresh, 1000 / 60);
+  assert.equal(blind.governor.tier, 0);
+
+  // Busy GPU: overload, confirmed.
+  const busy = simulate(() => 1000 / 30, { seconds: 15, gpu: () => 14 });
+  assert.equal(busy.governor.tier, 0);
+
+  // Idle GPU: a 30 Hz cap (battery saver, Low Power Mode). Hold quality, and climb if frames hold.
+  const capped = simulate(() => noisy(1000 / 30), { seconds: 30, gpu: () => 2.5 });
+  assert.ok(Math.abs(capped.governor.refresh - 1000 / 30) < 1e-9);
+  assert.ok(capped.path.every((step) => step.reason === 'headroom'), JSON.stringify(capped.path));
+  assert.equal(capped.governor.tier, tiers.length - 1);
 });
 
 test('isolated spikes and pauses are not mistaken for overload', () => {

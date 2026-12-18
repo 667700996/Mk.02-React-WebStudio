@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   };
 }
 
-const prettyCode: PrettyCodeOptions = { theme: { light: 'github-light-high-contrast', dark: 'github-dark' }, keepBackground: false };
+const prettyCode: PrettyCodeOptions = { theme: { light: 'github-light-high-contrast', dark: 'github-dark-high-contrast' }, keepBackground: false };
 const mdxOptions: MDXRemoteProps['options'] = { mdxOptions: { rehypePlugins: [[rehypePrettyCode, prettyCode]] } };
 
 export default async function PostPage({ params }: Params) {

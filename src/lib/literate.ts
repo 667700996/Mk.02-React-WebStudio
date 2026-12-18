@@ -111,8 +111,8 @@ export function parseProse(lines: string[]): Block[] {
 /**
  * Just enough of a JavaScript lexer to know, at the end of each line, whether we are inside
  * a template literal. It understands strings, comments, regular-expression literals (by the
- * classic rule: a `/` that follows an operator or opening bracket starts a regex), and
- * `${…}` substitutions, which may nest templates of their own.
+ * classic rule: a `/` that follows an operator or opening bracket starts a regex, unless it is
+ * plainly a JSX tag), and `${…}` substitutions, which may nest templates of their own.
  */
 const REGEX_KEYWORDS = new Set(['return', 'typeof', 'case', 'in', 'of', 'void', 'yield', 'await', 'delete', 'instanceof', 'new', 'else', 'do']);
 
@@ -161,6 +161,11 @@ export function createTemplateTracker() {
         }
         if (char === "'" || char === '"') {
           for (i++; i < line.length && line[i] !== char; i++) if (line[i] === '\\') i++;
+          previous = ')';
+          continue;
+        }
+        // JSX: `</tag>` and `<Tag {...props} />` put a slash where the rule above expects a regex.
+        if (char === '/' && (line[i - 1] === '<' || next === '>')) {
           previous = ')';
           continue;
         }

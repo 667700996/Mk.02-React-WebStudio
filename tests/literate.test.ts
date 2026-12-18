@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { sourceModules } from '../src/lib/sourceIndex.ts';
-import { describeSource, parseInline, parseLiterate, parseProse } from '../src/lib/literate.ts';
+import { createTemplateTracker, describeSource, parseInline, parseLiterate, parseProse } from '../src/lib/literate.ts';
 
 const source = [
   "'use client';",
@@ -112,6 +112,17 @@ test('the lexer is not fooled by backticks in strings, regexes, or nested substi
   );
   assert.equal(sections.length, 2);
   assert.deepEqual(sections[1].prose, [{ kind: 'paragraph', content: [{ kind: 'text', text: 'still prose' }] }]);
+});
+
+test('JSX closing and self-closing tags are not mistaken for regular expressions', () => {
+  for (const jsx of ['const a = <p>a</p>; const t = `x`;', 'const b = <Box {...props} />; const t = `x`;']) {
+    const tracker = createTemplateTracker();
+    assert.equal(tracker.feed(jsx), false, jsx);
+    assert.equal(tracker.feed('const after = 1;'), false, jsx);
+  }
+  // …while a real regex after a brace still is one.
+  const tracker = createTemplateTracker();
+  assert.equal(tracker.feed('if (x) {} /`/.test(y);'), false);
 });
 
 test('describes a listing by code, commentary and size', () => {

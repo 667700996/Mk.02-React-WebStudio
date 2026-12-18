@@ -17,7 +17,7 @@
  * between tiers mid-flight without a stutter or a visible reset.
  */
 
-import { look, pointSize, type FieldColors, type FieldRenderer, type FrameInput } from './backend.ts';
+import { fitWithin, look, pointSize, type FieldColors, type FieldRenderer, type FrameInput } from './backend.ts';
 import {
   fadeFragment,
   fullscreenVertex,
@@ -194,6 +194,8 @@ export function createWebGLRenderer(canvas: Canvas, capacity: number): FieldRend
       const feedback = g.createTransformFeedback()!;
       g.bindTransformFeedback(g.TRANSFORM_FEEDBACK, feedback);
       g.bindBufferBase(g.TRANSFORM_FEEDBACK_BUFFER, 0, buffer);
+      // bindBufferBase also sets the generic binding; clear it so no buffer stays aliased.
+      g.bindBuffer(g.TRANSFORM_FEEDBACK_BUFFER, null);
       return feedback;
     });
     g.bindTransformFeedback(g.TRANSFORM_FEEDBACK, null);
@@ -251,15 +253,20 @@ export function createWebGLRenderer(canvas: Canvas, capacity: number): FieldRend
   };
   const onRestored = () => {
     lost = false;
+    // Everything from the lost context is already gone; forget it rather than delete it.
+    trails = [];
     build();
   };
   canvas.addEventListener('webglcontextlost', onLost);
   canvas.addEventListener('webglcontextrestored', onRestored);
 
   build();
+  const viewport = gl.getParameter(gl.MAX_VIEWPORT_DIMS) as Int32Array;
+  const maxDimension = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE) as number, viewport[0], viewport[1]);
 
   return {
     api: 'webgl2',
+    maxDimension,
     capacity,
     gpuTimer: timer !== null,
     get lost() {
@@ -286,8 +293,7 @@ export function createWebGLRenderer(canvas: Canvas, capacity: number): FieldRend
 
     // Trails restart on resize; the particles do not.
     resize(nextWidth: number, nextHeight: number) {
-      const w = Math.max(1, Math.round(nextWidth));
-      const h = Math.max(1, Math.round(nextHeight));
+      const [w, h] = fitWithin(nextWidth, nextHeight, maxDimension);
       if (w === width && h === height) return;
       width = w;
       height = h;

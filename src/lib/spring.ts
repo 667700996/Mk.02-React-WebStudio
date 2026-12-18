@@ -36,6 +36,9 @@ export type SpringSolution = {
   naturalFrequency: number;
 };
 
+/** Longest motion compiled to an easing; sampled at 1 ms, that is at most 20,000 points. */
+const MAX_SECONDS = 20;
+
 /** Below this distance from `ζ = 1` the critically damped form is used, avoiding a 0/0 in the others. */
 const CRITICAL_BAND = 1e-6;
 
@@ -80,8 +83,10 @@ export function solveSpring({ stiffness, damping, mass = 1, velocity = 0 }: Spri
     // Overdamped: the sum of two decaying exponentials with real roots r₁, r₂ < 0.
     // x(t) = C₁·e^(r₁t) + C₂·e^(r₂t)
     const root = w0 * Math.sqrt(zeta * zeta - 1);
-    const r1 = -zeta * w0 + root;
+    // The slow root, −ζω₀ + ω₀√(ζ²−1), is a difference of nearly equal numbers when ζ is large
+    // and cancels to zero. Vieta's formula (r₁·r₂ = ω₀²) gives it without the subtraction.
     const r2 = -zeta * w0 - root;
+    const r1 = (w0 * w0) / r2;
     const c2 = (v0 - r1 * x0) / (r2 - r1);
     const c1 = x0 - c2;
     x = (t) => c1 * Math.exp(r1 * t) + c2 * Math.exp(r2 * t);
@@ -106,7 +111,8 @@ export function settlingTime(config: SpringConfig, epsilon = 1e-3): number {
   const { dampingRatio: zeta, naturalFrequency: w0 } = spring;
 
   // The slowest decay rate in the solution bounds every term.
-  const rate = zeta < 1 ? zeta * w0 : w0 * (zeta - Math.sqrt(Math.max(zeta * zeta - 1, 0)));
+  // Overdamped: the slow root's magnitude, ω₀(ζ − √(ζ²−1)), written as ω₀/(ζ + √(ζ²−1)) to avoid cancellation.
+  const rate = zeta < 1 ? zeta * w0 : w0 / (zeta + Math.sqrt(Math.max(zeta * zeta - 1, 0)));
   if (rate <= 0) return Infinity; // An undamped spring never settles.
 
   const resting = (t: number) =>
@@ -195,6 +201,12 @@ export function springEasing(config: SpringConfig, { tolerance = 0.002, epsilon 
   const seconds = settlingTime(config, epsilon);
   if (!Number.isFinite(seconds)) throw new RangeError('An undamped spring cannot be compiled to a finite easing.');
 
+  // A barely-damped spring can take hours to settle. Sampling it coarsely would alias its
+  // oscillation into a wrong curve, and sampling it finely would exhaust memory — and no
+  // interface motion should last that long anyway. Refuse it, like an undamped one.
+  if (seconds > MAX_SECONDS) {
+    throw new RangeError(`This spring settles in ${Math.round(seconds)} s; interface motion should settle within ${MAX_SECONDS} s.`);
+  }
   const samples = Math.max(2, Math.ceil(seconds * 1000));
   const raw: Point[] = Array.from({ length: samples + 1 }, (_, i) => {
     const x = i / samples;
@@ -203,8 +215,12 @@ export function springEasing(config: SpringConfig, { tolerance = 0.002, epsilon 
   raw[0] = [0, 0];
 
   const points = simplify(raw, tolerance);
+  // Each stop's position must resolve the 1 ms sampling it came from, or a fast-moving stop lands
+  // early or late and the curve bends: two decimals of a percent is 0.1 ms on a 1 s spring but
+  // 1.8 ms on a long one. Print as many digits as the duration needs, and no more.
+  const percentDigits = Math.max(2, Math.ceil(Math.log10(seconds * 1000 / 100 / 0.5)));
   const stops = points.map(([x, y], index) =>
-    index === 0 || index === points.length - 1 ? trim(y, 4) : `${trim(y, 4)} ${trim(x * 100, 2)}%`,
+    index === 0 || index === points.length - 1 ? trim(y, 4) : `${trim(y, 4)} ${trim(x * 100, percentDigits)}%`,
   );
 
   return { easing: `linear(${stops.join(', ')})`, duration: Math.round(seconds * 1000), points };

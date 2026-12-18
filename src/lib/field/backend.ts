@@ -27,6 +27,8 @@ export interface FieldRenderer {
   readonly count: number;
   /** Drawing-buffer size in device pixels. */
   readonly resolution: readonly [number, number];
+  /** Largest drawing-buffer side the device accepts, in pixels. */
+  readonly maxDimension: number;
   setCount(count: number): void;
   setColors(colors: FieldColors): void;
   /** Ink deposited per particle per frame, 0 → 1. */
@@ -49,3 +51,13 @@ export const look = {
 
 /** Point size in device pixels: one pixel per 900 of height, so the grain survives high DPR. */
 export const pointSize = (height: number) => Math.max(1, Math.round(height / 900));
+
+/**
+ * Rounds a requested drawing-buffer size and scales it down, aspect intact, until both sides
+ * fit the device's limit. A 100vw canvas at 2× on an ultrawide panel can exceed 8,192 pixels;
+ * older GPUs cap textures at 4,096.
+ */
+export function fitWithin(width: number, height: number, limit: number): [number, number] {
+  const scale = Math.min(1, limit / Math.max(width, height, 1));
+  return [Math.max(1, Math.min(limit, Math.round(width * scale))), Math.max(1, Math.min(limit, Math.round(height * scale)))];
+}

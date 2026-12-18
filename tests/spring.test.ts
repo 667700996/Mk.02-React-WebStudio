@@ -127,6 +127,8 @@ function evaluateLinear(easing: string, x: number) {
 test('the compiled CSS, as a browser would evaluate it, tracks the true motion', () => {
   forAll(anySpring, (spring) => {
     const tolerance = 0.002;
+    // Motion longer than 20 s is refused, never approximated.
+    if (settlingTime(spring) > 20) return void assert.throws(() => springEasing(spring), RangeError);
     const { easing, duration } = springEasing(spring, { tolerance });
     const truth = solveSpring(spring);
     for (let i = 0; i <= 500; i++) {
@@ -138,4 +140,16 @@ test('the compiled CSS, as a browser would evaluate it, tracks the true motion',
       assert.ok(Math.abs(actual - expected) < slack, `at ${x}: ${actual} vs ${expected}`);
     }
   }, { runs: 40 });
+});
+
+test('extreme springs stay finite: heavy overdamping and near-zero damping', () => {
+  // ζ ≈ 1e8: the naive slow root cancels to exactly zero and the spring would never move.
+  const heavy = { stiffness: 1, damping: 2e8, mass: 1 };
+  const syrup = solveSpring(heavy);
+  // Slow rate ω₀/2ζ = 5e-9 /s, so x(t) ≈ 1 − e^(−t·5e-9): exactly 1 − e^(−½) at t = 1e8 s.
+  assert.ok(Math.abs(syrup.position(1e8) - (1 - Math.exp(-0.5))) < 1e-6, String(syrup.position(1e8)));
+  assert.ok(Number.isFinite(settlingTime(heavy)));
+
+  // ζ ≈ 0.0003: rings for about 40 minutes. Rejected with a reason, not an out-of-memory.
+  assert.throws(() => springEasing({ stiffness: 100, damping: 0.006, mass: 1 }), /settles in \d+ s/);
 });

@@ -80,14 +80,26 @@ export function createGovernor({
   const failedAt = new Array<number>(tierCount).fill(-Infinity);
   const penalty = new Array<number>(tierCount).fill(0);
 
+  let lastGpu: number | null = null;
+
   const learnRefresh = (window: number[]) => {
     history.push(...window);
     if (history.length > 240) history.splice(0, history.length - 240);
     const sorted = [...history].sort((a, b) => a - b);
-    // The 10th percentile ignores the rare early callback but tracks the panel's true cadence.
-    // It is capped at 60 Hz: a device that only ever manages 30 fps has not revealed a 30 Hz
-    // panel, it has revealed that it is overloaded — and must not be allowed to move the goalposts.
-    refresh = Math.max(1000 / 240, Math.min(1000 / 60, percentile(sorted, 0.1)));
+    const p10 = percentile(sorted, 0.1);
+    const p90 = percentile(sorted, 0.9);
+    // A rock-steady 33 ms is ambiguous. It is either a 30 Hz cap (battery saver, iOS Low Power
+    // Mode) or an overloaded GPU missing every other vsync on a 60 Hz panel — intervals alone
+    // cannot tell the two apart. GPU time can: only an idle GPU earns a 30 Hz budget.
+    const steadyThirty = Math.abs(p10 - 1000 / 30) < 1.5 && p90 / p10 < 1.12;
+    if (steadyThirty && lastGpu !== null && lastGpu < 8) {
+      refresh = 1000 / 30;
+      return;
+    }
+    // Otherwise the 10th percentile ignores the rare early callback but tracks the panel's true
+    // cadence, capped at 60 Hz: a device that only manages 30 fps has not revealed a 30 Hz panel,
+    // it has revealed that it is overloaded — and must not be allowed to move the goalposts.
+    refresh = Math.max(1000 / 240, Math.min(1000 / 60, p10));
   };
 
   return {
@@ -110,6 +122,7 @@ export function createGovernor({
         return null;
       }
 
+      if (gpuMs !== null) lastGpu = gpuMs;
       samples.push(interval);
       if (samples.length < size) return null;
 

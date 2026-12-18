@@ -15,6 +15,7 @@ function fakeRenderer() {
     capacity: tiers[tiers.length - 1].particles,
     gpuTimer: false,
     lost: false,
+    maxDimension: 8192,
     get count() {
       return count;
     },
@@ -183,4 +184,27 @@ test('the pointer enters in GL space and its influence eases in rather than jump
   controller.handle({ type: 'pointer', x: 0.5, y: 0.5, inside: false });
   clock.run(120);
   assert.ok(calls.frames.at(-1)!.pointer.strength < 0.01);
+});
+
+test('after dispose, nothing reaches the renderer', async () => {
+  const { controller, clock, calls } = setup();
+  await flush();
+  controller.handle({ type: 'dispose' });
+  controller.handle({ type: 'visible', visible: true });
+  controller.handle({ type: 'resize', size: { width: 10, height: 10, dpr: 1 } });
+  clock.run(5);
+  assert.equal(calls.frames.length, 0);
+  assert.equal(calls.disposed, 1);
+  assert.equal(calls.resizes.length, 1, 'only the initial size');
+});
+
+test('under reduced motion, a burst of resizes renders one still, not one per event', async () => {
+  const { controller, calls } = setup({ init: { reducedMotion: true } });
+  await flush();
+  const before = calls.frames.length;
+  for (let i = 0; i < 20; i++) controller.handle({ type: 'resize', size: { width: 900 + i, height: 500, dpr: 1 } });
+  assert.equal(calls.frames.length, before, 'nothing rendered synchronously');
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(calls.frames.length, before + 180);
+  controller.handle({ type: 'dispose' });
 });

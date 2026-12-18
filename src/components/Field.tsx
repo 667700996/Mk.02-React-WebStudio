@@ -23,10 +23,14 @@ const measure = (element: Element): FieldSize => {
   return { width, height, dpr: window.devicePixelRatio || 1 };
 };
 
-/** `?field=webgl2` or `?field=webgpu` forces a backend, for side-by-side comparison. */
-function preferredApi(): FieldApi | undefined {
-  const value = new URLSearchParams(window.location.search).get('field');
-  return value === 'webgl2' || value === 'webgpu' ? value : undefined;
+/**
+ * `?field=webgl2`, `?field=main` or `?field=webgl2,main` force a backend or the main thread —
+ * so every path the field can take on some device can be seen on this one.
+ */
+function overrides(): { prefer?: FieldApi; mainThread: boolean } {
+  const values = (new URLSearchParams(window.location.search).get('field') ?? '').split(',');
+  const prefer = values.find((value): value is FieldApi => value === 'webgl2' || value === 'webgpu');
+  return { prefer, mainThread: values.includes('main') };
 }
 
 /** Defer work until the browser is idle, so the field never competes with first paint. */
@@ -53,8 +57,26 @@ export default function Field() {
     if (!host || (typeof WebGL2RenderingContext === 'undefined' && !('gpu' in navigator))) return;
 
     let disposed = false;
-    let send: (message: ToField) => void = () => {};
+    let init: FieldInit | null = null;
+    let worker: Worker | null = null;
+    let fellBack = false;
     const teardown: Array<() => void> = [];
+
+    // The transport changes over the field's life (worker → main-thread fallback), and the
+    // main-thread loop only exists after its chunk loads. Messages that describe *state* are
+    // remembered and replayed into whichever transport attaches next, so none are ever lost;
+    // pointer moves are transient and simply dropped while nothing is listening.
+    let transport: ((message: ToField) => void) | null = null;
+    const latest = new Map<ToField['type'], ToField>();
+    const STATEFUL = new Set<ToField['type']>(['resize', 'theme', 'motion', 'visible']);
+    const send = (message: ToField) => {
+      if (STATEFUL.has(message.type)) latest.set(message.type, message);
+      transport?.(message);
+    };
+    const attach = (next: (message: ToField) => void) => {
+      transport = next;
+      latest.forEach((message) => next(message));
+    };
 
     const receive = (message: FromField) => {
       if (disposed) return;
@@ -66,6 +88,12 @@ export default function Field() {
           publishFieldStats(message.stats);
           break;
         case 'unsupported':
+          // Some engines have OffscreenCanvas but no GPU context inside a worker (or blocklist
+          // one there): before giving up, try once more on the main thread with a fresh canvas.
+          if (worker && !fellBack) {
+            fallBack();
+            break;
+          }
           host.dataset.state = 'unsupported';
           host.replaceChildren();
           publishFieldStats(null);
@@ -83,37 +111,51 @@ export default function Field() {
     };
 
     /** Fallback: the same loop, on this thread, loaded only when it is needed. */
-    const startOnMainThread = async (init: FieldInit) => {
+    const startOnMainThread = async () => {
       const { runField } = await import('@/lib/field/loop');
-      if (disposed) return;
+      if (disposed || !init) return;
       const controller = runField(createCanvas(), init, receive, 'main');
-      send = (message) => controller.handle(message);
+      attach((message) => controller.handle(message));
+      teardown.push(() => controller.handle({ type: 'dispose' }));
     };
 
-    const startInWorker = (init: FieldInit) => {
+    function fallBack() {
+      fellBack = true;
+      transport = null;
+      worker?.terminate();
+      worker = null;
+      void startOnMainThread();
+    }
+
+    const startInWorker = () => {
       const canvas = createCanvas();
       const offscreen = canvas.transferControlToOffscreen();
-      const worker = new Worker(new URL('../lib/field/field.worker.ts', import.meta.url), {
+      const thread = new Worker(new URL('../lib/field/field.worker.ts', import.meta.url), {
         type: 'module',
         name: 'field',
       });
-      worker.onmessage = (event: MessageEvent<FromField>) => receive(event.data);
+      worker = thread;
+      thread.onmessage = (event: MessageEvent<FromField>) => receive(event.data);
       // A worker that cannot start (old engine, blocked by policy) falls back rather than failing.
-      worker.onerror = (event) => {
+      thread.onerror = (event) => {
         event.preventDefault();
-        worker.terminate();
-        if (!disposed && host.dataset.state !== 'ready') void startOnMainThread(init);
+        if (!disposed && !fellBack && host.dataset.state !== 'ready') fallBack();
       };
-      worker.postMessage({ type: 'init', canvas: offscreen, ...init } satisfies ToField, [offscreen]);
-      send = (message) => worker.postMessage(message);
-      // Let the worker release its context gracefully, but never outlive the page.
-      teardown.push(() => setTimeout(() => worker.terminate(), 1000));
+      thread.postMessage({ type: 'init', canvas: offscreen, ...init! } satisfies ToField, [offscreen]);
+      // The worker queues internally until its backend is ready, so it can take messages at once.
+      attach((message) => thread.postMessage(message));
+      teardown.push(() => {
+        thread.postMessage({ type: 'dispose' } satisfies ToField);
+        // Let the worker release its context gracefully, but never outlive the page.
+        setTimeout(() => thread.terminate(), 1000);
+      });
     };
 
     const boot = () => {
       if (disposed) return;
       const coarse = matchMedia('(pointer: coarse)').matches;
-      const init: FieldInit = {
+      const forced = overrides();
+      init = {
         size: measure(host),
         theme: readTheme(),
         reducedMotion: matchMedia(REDUCED).matches,
@@ -122,11 +164,12 @@ export default function Field() {
           memory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
           coarse,
         }),
-        prefer: preferredApi(),
+        prefer: forced.prefer,
       };
 
-      if ('transferControlToOffscreen' in HTMLCanvasElement.prototype && typeof Worker !== 'undefined') startInWorker(init);
-      else void startOnMainThread(init);
+      const canTransfer = 'transferControlToOffscreen' in HTMLCanvasElement.prototype && typeof Worker !== 'undefined';
+      if (canTransfer && !forced.mainThread) startInWorker();
+      else void startOnMainThread();
 
       // ── Everything the loop needs to know, and nothing more. ──
       let resizeFrame = 0;
@@ -202,7 +245,7 @@ export default function Field() {
     return () => {
       disposed = true;
       cancelIdle();
-      send({ type: 'dispose' });
+      transport = null;
       teardown.forEach((run) => run());
       host.replaceChildren();
       delete host.dataset.state;

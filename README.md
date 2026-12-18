@@ -51,6 +51,7 @@ Behind the hero, up to 65,536 particles flow through a divergence-free velocity 
 - **Measured on the GPU.** `timestamp-query` (WebGPU) or `EXT_disjoint_timer_query_webgl2` reports real GPU time per frame; disjoint intervals are discarded.
 - **Resilient.** Context loss is handled (resources rebuilt on restore); `powerPreference: 'low-power'` keeps an ambient effect off the discrete GPU; buffers are allocated once at full capacity, so changing quality is free.
 - **Polite.** Created on `requestIdleCallback`, never an LCP candidate, paused off-screen and in hidden tabs, and frozen into a single pre-simulated still under `prefers-reduced-motion`. Without a GPU API the hero is simply the hero.
+- **Fails closed, per engine.** WGSL is compiled with `create*PipelineAsync`, which *rejects* on a validation error, before the canvas is committed to WebGPU, so a shader that one engine's compiler (Tint, Naga, WebKit's) refuses falls back to WebGL2 instead of drawing nothing. A worker with OffscreenCanvas but no GPU context retries on the main thread. Drawing buffers are clamped to the device's texture limit (ultrawide × 2 DPR exceeds 8,192). State messages sent before a transport exists are replayed into it, not lost. `?field=webgl2`, `?field=main` and `?field=webgl2,main` expose all four paths on one machine.
 - **Testable.** The loop's renderer factory and frame scheduler are injectable; [`tests/loop.test.ts`](tests/loop.test.ts) runs its whole state machine in Node with a fake GPU and a fake clock — message queueing before the backend exists, visibility, reduced motion, dispose races, governor-driven tier changes, pointer easing.
 - **Cost.** Both backends, both shader sets, the loop and the governor: ≈ 11 kB gzipped, fetched by the worker on idle. The home route itself ships 5 kB of page JavaScript.
 
@@ -98,6 +99,10 @@ Press **P** for the performance monitor: FPS sparkline, a rolling frame-interval
 PROPERTY_SEED=24301 npm test     # replay a reported failure exactly
 PROPERTY_RUNS=5000 npm test      # search harder (CI runs 1000 per property)
 ```
+
+## Accessibility
+
+Audited with axe-core 4.11 (already in the tree through `eslint-plugin-jsx-a11y`, so nothing extra is fetched) on 14 routes, in light and dark: **0 violations**. The audit caught low-contrast comment tokens in the dark code theme, which is now the high-contrast GitHub theme in both modes.
 
 ## Benchmarks
 
