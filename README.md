@@ -1,13 +1,14 @@
 # Commonline Studio
 
-Portfolio site for an independent design engineering practice. Next.js 15 (App Router), React 19, SCSS — and below that, platform APIs written by hand: raw WebGL2, Web Workers, `PerformanceObserver`, the View Transitions API, native `<dialog>`. No UI kit, no animation library, no 3D engine. Nothing in the runtime dependency list was added for the work described here.
+Portfolio site for an independent design engineering practice. Next.js 15 (App Router), React 19, SCSS — and below that, platform APIs written by hand: WebGPU and raw WebGL2, Web Workers, `PerformanceObserver`, the View Transitions API, native `<dialog>`. No UI kit, no animation library, no 3D engine. Nothing in the runtime dependency list was added for the work described here.
 
 The site is its own case study: every engineering claim it makes links to the code that makes it true, and that code is typeset — from its own comments — at [`/source`](src/app/source).
 
 ```
 npm install
 npm run dev        # http://localhost:3000
-npm test           # 40+ unit and property tests — node:test, no test framework (Node 22.18+)
+npm test           # 50+ unit and property tests — node:test, no test framework (Node 22.18+)
+npm run bench      # micro-benchmarks for the hot paths
 npm run check      # lint + types + tests + production build
 ```
 
@@ -26,7 +27,9 @@ flowchart LR
     FS[field stats store] --> H
   end
   subgraph Worker["Worker thread"]
-    W[field.worker.ts] --> LP[loop.ts<br/>rAF · governor] --> R[renderer.ts<br/>WebGL2 on OffscreenCanvas]
+    W[field.worker.ts] --> LP[loop.ts<br/>rAF · governor] --> SEL{select.ts}
+    SEL -->|first| GPU[webgpu.ts<br/>WGSL compute]
+    SEL -->|fallback| GL[renderer.ts<br/>WebGL2 transform feedback]
   end
   W -- stats --> FS
 ```
@@ -39,14 +42,17 @@ flowchart LR
 
 Behind the hero, up to 65,536 particles flow through a divergence-free velocity field — the curl of two octaves of 3D simplex noise, with time as the third axis — and the pointer stirs it as a soft-cored vortex.
 
-- **Zero per-particle CPU work.** State lives in two GPU buffers. A vertex shader advances every particle and transform feedback writes the result into the other buffer (`RASTERIZER_DISCARD`), which becomes next frame's input. Four passes per frame: simulate → persist → deposit → blit.
+- **Two GPU backends, one contract.** [`backend.ts`](src/lib/field/backend.ts) defines the renderer interface; [`select.ts`](src/lib/field/select.ts) tries WebGPU first and WebGL2 second — taking the canvas context only once a device is held, because a canvas can never switch APIs afterwards. `?field=webgl2` forces the fallback for side-by-side comparison; both draw the same picture.
+- **WebGPU: compute, in place.** A WGSL compute shader ([`wgsl.ts`](src/lib/field/wgsl.ts)) updates every particle in a storage buffer, 256 per workgroup; one render pass dims the previous trail and deposits particles as instanced quads (WebGPU has no point size); the result is copied into the swap-chain texture. GPU time comes from `timestamp-query`; on device loss a new device is requested and everything rebuilt.
+- **WebGL2: transform feedback.** State lives in two GPU buffers. A vertex shader advances every particle and transform feedback writes the result into the other buffer (`RASTERIZER_DISCARD`), which becomes next frame's input. Four passes: simulate → persist → deposit → blit. Either way: zero per-particle CPU work.
 - **Off the main thread.** The canvas is transferred to a worker (`transferControlToOffscreen`), so hydration, scrolling and input on the main thread cannot cost the field a frame — and the field cannot cost the page an interaction. Where `OffscreenCanvas` is unavailable, the *same* loop is dynamically imported and runs on the main thread; a worker that fails to start falls back the same way.
 - **Typed boundary.** Every message across the worker boundary is a member of a discriminated union ([`protocol.ts`](src/lib/field/protocol.ts)) and handlers end in an exhaustiveness check.
 - **Correct trails in 8-bit.** Persistence multiplies last frame by a per-*second* decay (identical at 60 and 120 Hz) *and* subtracts a floor, because multiplication alone stalls at 1/255 and leaves ghosts forever.
-- **Measured on the GPU.** `EXT_disjoint_timer_query_webgl2` reports real GPU time per frame; disjoint intervals are discarded.
+- **Measured on the GPU.** `timestamp-query` (WebGPU) or `EXT_disjoint_timer_query_webgl2` reports real GPU time per frame; disjoint intervals are discarded.
 - **Resilient.** Context loss is handled (resources rebuilt on restore); `powerPreference: 'low-power'` keeps an ambient effect off the discrete GPU; buffers are allocated once at full capacity, so changing quality is free.
-- **Polite.** Created on `requestIdleCallback`, never an LCP candidate, paused off-screen and in hidden tabs, and frozen into a single pre-simulated still under `prefers-reduced-motion`. Without WebGL2 the hero is simply the hero.
-- **Cost.** The entire worker — shaders, renderer, loop, governor — is a 6 kB gzipped chunk loaded on idle.
+- **Polite.** Created on `requestIdleCallback`, never an LCP candidate, paused off-screen and in hidden tabs, and frozen into a single pre-simulated still under `prefers-reduced-motion`. Without a GPU API the hero is simply the hero.
+- **Testable.** The loop's renderer factory and frame scheduler are injectable; [`tests/loop.test.ts`](tests/loop.test.ts) runs its whole state machine in Node with a fake GPU and a fake clock — message queueing before the backend exists, visibility, reduced motion, dispose races, governor-driven tier changes, pointer easing.
+- **Cost.** Both backends, both shader sets, the loop and the governor: ≈ 11 kB gzipped, fetched by the worker on idle. The home route itself ships 5 kB of page JavaScript.
 
 ### 2 · A quality governor, not a guess
 
@@ -70,7 +76,7 @@ The site typesets its own modules: top-level comments become prose (a strict Mar
 
 ### 5 · Instruments
 
-Press **P** for the performance monitor: FPS sparkline, a rolling frame-interval histogram with p50/p99, LCP, CLS (session windows), INP, TTFB, Long Animation Frames with script attribution, script weight, DOM size — and the field's own telemetry: thread, quality tier, particle count, drawing-buffer size, GPU time, learned refresh rate. Press **G** for the 12-column grid and 8-pt rhythm overlay. **⌘K** / **/** opens the command menu.
+Press **P** for the performance monitor: FPS sparkline, a rolling frame-interval histogram with p50/p99, LCP, CLS (session windows), INP, TTFB, Long Animation Frames with script attribution, script weight, DOM size — and the field's own telemetry: GPU API, thread, quality tier, particle count, drawing-buffer size, GPU time, learned refresh rate. Press **G** for the 12-column grid and 8-pt rhythm overlay. **⌘K** / **/** opens the command menu.
 
 ### 6 · Everything else
 
@@ -93,11 +99,25 @@ PROPERTY_SEED=24301 npm test     # replay a reported failure exactly
 PROPERTY_RUNS=5000 npm test      # search harder (CI runs 1000 per property)
 ```
 
+## Benchmarks
+
+`npm run bench` — warmed up, timed in batches, reported as median and p10–p90 (Apple Silicon, Node 22):
+
+| Hot path | Median |
+| --- | --- |
+| Compile a spring to `linear()` (solve, 1 ms sampling, simplify) | ≈ 0.4 ms |
+| Simplify a 1,000-point curve | ≈ 0.06 ms |
+| Governor, 10,000 frame samples | ≈ 2.3 ms |
+| Parse every `/source` module (≈ 2,600 lines) | ≈ 5 ms |
+| Rank 5 commands for 4 queries | ≈ 4 µs |
+
+The harness earned its keep on day one: it exposed a quadratic look-behind in the literate lexer, and fixing it made `/source` parsing 8× faster.
+
 ## Quality bar
 
 - Budget: Lighthouse 100 in every category on desktop; axe-core clean in both themes
 - Measured in a production build on a 2× display: LCP ≈ 100 ms, CLS 0, 0 long animation frames; the field at 65,536 particles holds 60 fps (p99 frame ≈ 17.5 ms) on ≈ 3 ms of GPU time
-- Home route: 5 kB of page JavaScript; the field worker is a separate 6 kB chunk fetched on idle
+- Home route: 5 kB of page JavaScript; the field (both backends) is ≈ 11 kB gzipped, fetched by the worker on idle
 - `prefers-reduced-motion`: every loop, transition and morph stops; the field renders one still
 - Progressive: without JavaScript nothing is hidden; without WebGL2 nothing is missing
 
