@@ -107,3 +107,35 @@ test('invalid and undamped springs are rejected', () => {
   assert.throws(() => solveSpring({ stiffness: 100, damping: -1 }), RangeError);
   assert.throws(() => springEasing({ stiffness: 100, damping: 0 }), RangeError);
 });
+
+/** A reference implementation of CSS linear(): piecewise-linear interpolation between stops. */
+function evaluateLinear(easing: string, x: number) {
+  const stops = easing
+    .slice('linear('.length, -1)
+    .split(', ')
+    .map((stop, i, all) => {
+      const [value, at] = stop.split(' ');
+      return [at ? Number(at.slice(0, -1)) / 100 : i / (all.length - 1), Number(value)] as const;
+    });
+  const j = stops.findIndex(([at]) => at >= x);
+  if (j <= 0) return stops[0][1];
+  const [x1, y1] = stops[j - 1];
+  const [x2, y2] = stops[j];
+  return y1 + ((y2 - y1) * (x - x1)) / (x2 - x1);
+}
+
+test('the compiled CSS, as a browser would evaluate it, tracks the true motion', () => {
+  forAll(anySpring, (spring) => {
+    const tolerance = 0.002;
+    const { easing, duration } = springEasing(spring, { tolerance });
+    const truth = solveSpring(spring);
+    for (let i = 0; i <= 500; i++) {
+      const x = i / 500;
+      const expected = i === 500 ? 1 : truth.position(x * (duration / 1000));
+      // Stops are printed to 4 decimals and durations rounded to the millisecond: allow for both.
+      const slack = tolerance + 1e-3 + Math.abs(truth.velocity(x * duration / 1000)) * 0.0005;
+      const actual = evaluateLinear(easing, x);
+      assert.ok(Math.abs(actual - expected) < slack, `at ${x}: ${actual} vs ${expected}`);
+    }
+  }, { runs: 40 });
+});

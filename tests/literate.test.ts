@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { parseInline, parseLiterate, parseProse } from '../src/lib/literate.ts';
+import { describeSource, parseInline, parseLiterate, parseProse } from '../src/lib/literate.ts';
 
 const source = [
   "'use client';",
@@ -105,4 +105,16 @@ test('the lexer is not fooled by backticks in strings, regexes, or nested substi
   );
   assert.equal(sections.length, 2);
   assert.deepEqual(sections[1].prose, [{ kind: 'paragraph', content: [{ kind: 'text', text: 'still prose' }] }]);
+});
+
+test('describes a listing by code, commentary and size', () => {
+  const stats = describeSource('/** a */\nconst x = 1;\n\n// b\nconst y = 2;');
+  assert.deepEqual(stats, { lines: 5, code: 2, comment: 2 });
+});
+
+test('display blocks keep internal blank lines but not trailing ones', () => {
+  assert.deepEqual(parseProse(['    a', '', '    b', '', 'after']), [
+    { kind: 'pre', text: 'a\n\nb' },
+    { kind: 'paragraph', content: [{ kind: 'text', text: 'after' }] },
+  ]);
 });
