@@ -1,0 +1,116 @@
+import type { Metadata, Viewport } from 'next';
+import { Geist, Geist_Mono } from 'next/font/google';
+import { Suspense } from 'react';
+import './globals.scss';
+import Analytics from '@/components/Analytics';
+import CommandMenu from '@/components/CommandMenu';
+import DevOverlays from '@/components/DevOverlays';
+import Footer from '@/components/Footer';
+import Navbar from '@/components/Navbar';
+import RevealObserver from '@/components/RevealObserver';
+import ScrollProgressBar from '@/components/ScrollProgressBar';
+import Toaster from '@/components/Toaster';
+import { ViewTransitionBoundary } from '@/components/ViewTransitions';
+import { getSortedPostsData } from '@/lib/posts';
+import { siteConfig } from '@/lib/siteConfig';
+import { themeInitScript } from '@/lib/themeScript';
+
+const sans = Geist({
+  subsets: ['latin'],
+  variable: '--font-geist',
+  display: 'swap',
+});
+
+const mono = Geist_Mono({
+  subsets: ['latin'],
+  variable: '--font-geist-mono',
+  display: 'swap',
+});
+
+const ogImage = {
+  url: '/og-commonline-2026.png',
+  width: 1731,
+  height: 909,
+  alt: 'Commonline — Make complexity feel inevitable.',
+};
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteConfig.url),
+  title: {
+    default: 'Commonline — Design Engineering Practice',
+    template: `%s — ${siteConfig.shortName}`,
+  },
+  description: siteConfig.description,
+  keywords: siteConfig.keywords,
+  openGraph: {
+    title: siteConfig.name,
+    description: siteConfig.description,
+    url: siteConfig.url,
+    siteName: siteConfig.name,
+    type: 'website',
+    locale: 'en_US',
+    images: [ogImage],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: siteConfig.name,
+    description: siteConfig.description,
+    images: [ogImage.url],
+  },
+  alternates: {
+    canonical: '/',
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#fafaf9' },
+    { media: '(prefers-color-scheme: dark)', color: '#0b0b0c' },
+  ],
+  colorScheme: 'light dark',
+};
+
+const structuredData = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfessionalService',
+  name: siteConfig.name,
+  url: siteConfig.url,
+  email: siteConfig.email,
+  description: siteConfig.description,
+  areaServed: 'Worldwide',
+  address: { '@type': 'PostalAddress', addressLocality: siteConfig.location.city, addressCountry: 'KR' },
+  sameAs: siteConfig.socials.map((social) => social.href),
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const posts = getSortedPostsData().map(({ id, title, category }) => ({ id, title, category }));
+
+  return (
+    <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        />
+      </head>
+      <body>
+        <a className="skip-link" href="#main">Skip to content</a>
+        <ScrollProgressBar />
+        <Navbar />
+        <main id="main" className="site-main" tabIndex={-1}>
+          {children}
+        </main>
+        <Footer />
+        <CommandMenu posts={posts} />
+        <Toaster />
+        <DevOverlays />
+        <ViewTransitionBoundary />
+        <RevealObserver />
+        <Suspense fallback={null}>
+          <Analytics />
+        </Suspense>
+      </body>
+    </html>
+  );
+}
