@@ -6,8 +6,8 @@
  * cannot cost the field a frame — and the field cannot cost the page an interaction.
  */
 
-import { runField, type FieldController } from './loop';
-import type { FromField, ToField } from './protocol';
+import { runField, type FieldController } from './loop.ts';
+import type { FromField, ToField } from './protocol.ts';
 
 const post = (message: FromField) => self.postMessage(message);
 let controller: FieldController | null = null;

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { parseColor } from '@/lib/color';
+import type { FieldApi } from '@/lib/field/backend';
 import { initialTier } from '@/lib/field/governor';
 import type { FieldInit, FieldSize, FieldTheme, FromField, ToField } from '@/lib/field/protocol';
 import { publishFieldStats } from '@/lib/field/stats';
@@ -22,6 +23,12 @@ const measure = (element: Element): FieldSize => {
   return { width, height, dpr: window.devicePixelRatio || 1 };
 };
 
+/** `?field=webgl2` or `?field=webgpu` forces a backend, for side-by-side comparison. */
+function preferredApi(): FieldApi | undefined {
+  const value = new URLSearchParams(window.location.search).get('field');
+  return value === 'webgl2' || value === 'webgpu' ? value : undefined;
+}
+
 /** Defer work until the browser is idle, so the field never competes with first paint. */
 function whenIdle(callback: () => void) {
   if ('requestIdleCallback' in window) {
@@ -34,15 +41,16 @@ function whenIdle(callback: () => void) {
 
 /**
  * An ambient GPU particle field: tens of thousands of particles advected through curl noise,
- * stirred by the pointer. Rendered in a worker on an OffscreenCanvas where supported, on the
- * main thread otherwise, and not at all without WebGL2 — the page is complete without it.
+ * stirred by the pointer. Simulated by WebGPU compute or WebGL2 transform feedback, in a worker
+ * on an OffscreenCanvas where supported, on the main thread otherwise, and not at all without
+ * a GPU API — the page is complete without it.
  */
 export default function Field() {
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host || typeof WebGL2RenderingContext === 'undefined') return;
+    if (!host || (typeof WebGL2RenderingContext === 'undefined' && !('gpu' in navigator))) return;
 
     let disposed = false;
     let send: (message: ToField) => void = () => {};
@@ -114,6 +122,7 @@ export default function Field() {
           memory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
           coarse,
         }),
+        prefer: preferredApi(),
       };
 
       if ('transferControlToOffscreen' in HTMLCanvasElement.prototype && typeof Worker !== 'undefined') startInWorker(init);

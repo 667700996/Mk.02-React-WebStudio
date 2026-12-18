@@ -3,18 +3,45 @@
  *
  * Owns time. It turns protocol messages into renderer calls, drives frames from
  * `requestAnimationFrame` (available inside workers too), feeds every frame interval to the
- * quality governor, and reports what it measured. It has no idea which thread it is on —
- * the worker entry and the main-thread fallback both hand it a canvas and a way to reply.
+ * quality governor, and reports what it measured. It has no idea which thread it is on, nor
+ * which GPU API it is drawing with — the worker entry and the main-thread fallback both hand
+ * it a canvas and a way to reply, and the backend is chosen behind an interface.
+ *
+ * Its dependencies — the renderer factory and the frame scheduler — are injectable, so the
+ * whole message-handling state machine runs in Node under test with a fake GPU and a fake clock.
  */
 
-import { createGovernor, tiers } from './governor';
-import type { FieldInit, FieldSize, FieldStats, FieldThread, FromField, ToField } from './protocol';
-import { unreachable } from './protocol';
-import { createFieldRenderer } from './renderer';
+import type { FieldRenderer } from './backend.ts';
+import { createGovernor, tiers } from './governor.ts';
+import type { FieldInit, FieldSize, FieldStats, FieldThread, FromField, ToField } from './protocol.ts';
+import { unreachable } from './protocol.ts';
+import { createRenderer } from './select.ts';
+
+export type Scheduler = {
+  request: (callback: (now: number) => void) => number;
+  cancel: (handle: number) => void;
+  now: () => number;
+};
 
 type Scope = {
   requestAnimationFrame?: (callback: FrameRequestCallback) => number;
   cancelAnimationFrame?: (handle: number) => void;
+};
+
+/** `requestAnimationFrame` where the scope has it — windows and modern workers — else a 60 Hz timer. */
+function platformScheduler(): Scheduler {
+  const scope = globalThis as Scope;
+  return {
+    request: scope.requestAnimationFrame?.bind(globalThis) ??
+      ((callback) => setTimeout(() => callback(performance.now()), 16) as unknown as number),
+    cancel: scope.cancelAnimationFrame?.bind(globalThis) ?? ((handle) => clearTimeout(handle)),
+    now: () => performance.now(),
+  };
+}
+
+export type FieldDependencies = {
+  createRenderer?: (canvas: HTMLCanvasElement | OffscreenCanvas, capacity: number, prefer?: FieldInit['prefer']) => Promise<FieldRenderer | null>;
+  scheduler?: Scheduler;
 };
 
 /** Steps simulated for the still image shown under reduced motion: enough for trails to form. */
@@ -29,23 +56,46 @@ export function runField(
   init: FieldInit,
   emit: (message: FromField) => void,
   thread: FieldThread,
+  dependencies: FieldDependencies = {},
 ) {
-  const scope = globalThis as Scope;
-  const raf = scope.requestAnimationFrame?.bind(globalThis) ?? ((callback: FrameRequestCallback) => setTimeout(() => callback(performance.now()), 16) as unknown as number);
-  const caf = scope.cancelAnimationFrame?.bind(globalThis) ?? ((handle: number) => clearTimeout(handle));
+  const scheduler = dependencies.scheduler ?? platformScheduler();
+  const capacity = tiers[tiers.length - 1].particles;
+  // Backends are created asynchronously (WebGPU must first be granted a device). Messages that
+  // arrive meanwhile are queued and replayed in order, so the page never has to wait.
+  let controller: { handle(message: ToField): void } | null = null;
+  const queue: ToField[] = [];
+  let disposed = false;
 
-  let renderer: ReturnType<typeof createFieldRenderer>;
-  try {
-    renderer = createFieldRenderer(canvas, tiers[tiers.length - 1].particles);
-  } catch (error) {
-    emit({ type: 'unsupported', reason: error instanceof Error ? error.message : String(error) });
-    return { handle: () => {} };
-  }
-  if (!renderer) {
-    emit({ type: 'unsupported', reason: 'WebGL2 is unavailable.' });
-    return { handle: () => {} };
-  }
-  const gl = renderer;
+  const create = dependencies.createRenderer ?? createRenderer;
+
+  create(canvas, capacity, init.prefer)
+    .then((renderer) => {
+      if (!renderer) {
+        emit({ type: 'unsupported', reason: 'Neither WebGPU nor WebGL2 is available.' });
+        return;
+      }
+      if (disposed) {
+        renderer.dispose();
+        return;
+      }
+      controller = drive(renderer, init, emit, thread, scheduler);
+      queue.splice(0).forEach((message) => controller!.handle(message));
+    })
+    .catch((error: unknown) => emit({ type: 'unsupported', reason: error instanceof Error ? error.message : String(error) }));
+
+  return {
+    handle(message: ToField) {
+      if (message.type === 'dispose') disposed = true;
+      if (controller) controller.handle(message);
+      else queue.push(message);
+    },
+  };
+}
+
+function drive(gl: FieldRenderer, init: FieldInit, emit: (message: FromField) => void, thread: FieldThread, scheduler: Scheduler) {
+  const raf = scheduler.request;
+  const caf = scheduler.cancel;
+  const performance = { now: scheduler.now };
 
   const governor = createGovernor({ tierCount: tiers.length, initial: init.tier });
   let size: FieldSize = init.size;
@@ -93,6 +143,7 @@ export function runField(
     const elapsed = Math.max(1, performance.now() - windowStart);
     const stats: FieldStats = {
       thread,
+      api: gl.api,
       fps: windowIntervals.length ? (windowIntervals.length * 1000) / elapsed : 0,
       frameP95: sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.95))] : 0,
       gpuMs,
@@ -160,7 +211,7 @@ export function runField(
 
   applyTier();
   gl.setColors(init.theme);
-  emit({ type: 'ready', gpuTimer: gl.gpuTimer, capacity: gl.capacity });
+  emit({ type: 'ready', api: gl.api, gpuTimer: gl.gpuTimer, capacity: gl.capacity });
   if (reduced) still();
 
   return {

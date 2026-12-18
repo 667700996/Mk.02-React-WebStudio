@@ -17,6 +17,7 @@
  * between tiers mid-flight without a stutter or a visible reset.
  */
 
+import { look, pointSize, type FieldColors, type FieldRenderer, type FrameInput } from './backend.ts';
 import {
   fadeFragment,
   fullscreenVertex,
@@ -24,18 +25,10 @@ import {
   pointsVertex,
   updateFragment,
   updateVertex,
-} from './shaders';
+} from './shaders.ts';
 
 type Canvas = HTMLCanvasElement | OffscreenCanvas;
 type GL = WebGL2RenderingContext;
-
-export type FieldColors = { ink: [number, number, number]; accent: [number, number, number] };
-
-export type FrameInput = {
-  time: number;
-  dt: number;
-  pointer: { x: number; y: number; strength: number; vx: number; vy: number };
-};
 
 const FLOATS_PER_PARTICLE = 4;
 
@@ -126,9 +119,7 @@ function createGpuTimer(gl: GL) {
   };
 }
 
-export type FieldRenderer = ReturnType<typeof createFieldRenderer>;
-
-export function createFieldRenderer(canvas: Canvas, capacity: number) {
+export function createWebGLRenderer(canvas: Canvas, capacity: number): FieldRenderer | null {
   const gl = canvas.getContext('webgl2', {
     alpha: true,
     premultipliedAlpha: true,
@@ -268,6 +259,7 @@ export function createFieldRenderer(canvas: Canvas, capacity: number) {
   build();
 
   return {
+    api: 'webgl2',
     capacity,
     gpuTimer: timer !== null,
     get lost() {
@@ -288,15 +280,11 @@ export function createFieldRenderer(canvas: Canvas, capacity: number) {
       colors = next;
     },
 
-    /**
-     * Per-particle opacity. Trails are a sum of deposits, so total ink scales with the count:
-     * the loop divides by the tier's density to keep the image equally quiet at every tier.
-     */
     setOpacity(next: number) {
       opacity = Math.max(0, Math.min(1, next));
     },
 
-    /** Resizes the drawing buffer, in device pixels. Trails restart; the particles do not. */
+    // Trails restart on resize; the particles do not.
     resize(nextWidth: number, nextHeight: number) {
       const w = Math.max(1, Math.round(nextWidth));
       const h = Math.max(1, Math.round(nextHeight));
@@ -308,8 +296,7 @@ export function createFieldRenderer(canvas: Canvas, capacity: number) {
       if (!lost) allocateTrails();
     },
 
-    /** Simulates one step and draws it. Returns the latest GPU time in ms, when measurable. */
-    frame({ time, dt, pointer }: FrameInput, { draw = true } = {}): number | null {
+    frame({ time, dt, pointer }: FrameInput): number | null {
       if (lost) return null;
       const g = gl!;
       const write = 1 - read;
@@ -335,39 +322,37 @@ export function createFieldRenderer(canvas: Canvas, capacity: number) {
       g.disable(g.RASTERIZER_DISCARD);
       g.bindTransformFeedback(g.TRANSFORM_FEEDBACK, null);
 
-      if (draw) {
-        const [previous, target] = [trails[read], trails[write]];
-        g.viewport(0, 0, width, height);
+      const [previous, target] = [trails[read], trails[write]];
+      g.viewport(0, 0, width, height);
 
-        // 2 · Persist — decay is per second, not per frame, so trails look the same at 60 and 120 Hz.
-        g.bindFramebuffer(g.FRAMEBUFFER, target.framebuffer);
-        g.disable(g.BLEND);
-        g.useProgram(fade);
-        g.activeTexture(g.TEXTURE0);
-        g.bindTexture(g.TEXTURE_2D, previous.texture);
-        g.uniform1i(u.fade.u_previous, 0);
-        g.uniform1f(u.fade.u_decay, Math.pow(0.1, dt));
-        g.bindVertexArray(emptyArray);
-        g.drawArrays(g.TRIANGLES, 0, 3);
+      // 2 · Persist — decay is per second, not per frame, so trails look the same at 60 and 120 Hz.
+      g.bindFramebuffer(g.FRAMEBUFFER, target.framebuffer);
+      g.disable(g.BLEND);
+      g.useProgram(fade);
+      g.activeTexture(g.TEXTURE0);
+      g.bindTexture(g.TEXTURE_2D, previous.texture);
+      g.uniform1i(u.fade.u_previous, 0);
+      g.uniform1f(u.fade.u_decay, Math.pow(look.persistence, dt));
+      g.bindVertexArray(emptyArray);
+      g.drawArrays(g.TRIANGLES, 0, 3);
 
-        // 3 · Deposit
-        g.enable(g.BLEND);
-        g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
-        g.useProgram(points);
-        g.uniform1f(u.points.u_pointSize, Math.max(1, Math.round(height / 900)));
-        g.uniform1f(u.points.u_accentRatio, 0.006);
-        g.uniform3f(u.points.u_ink, ...colors.ink);
-        g.uniform3f(u.points.u_accent, ...colors.accent);
-        g.uniform1f(u.points.u_opacity, opacity);
-        g.bindVertexArray(arrays[write]);
-        g.drawArrays(g.POINTS, 0, count);
+      // 3 · Deposit
+      g.enable(g.BLEND);
+      g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
+      g.useProgram(points);
+      g.uniform1f(u.points.u_pointSize, pointSize(height));
+      g.uniform1f(u.points.u_accentRatio, look.accentRatio);
+      g.uniform3f(u.points.u_ink, ...colors.ink);
+      g.uniform3f(u.points.u_accent, ...colors.accent);
+      g.uniform1f(u.points.u_opacity, opacity);
+      g.bindVertexArray(arrays[write]);
+      g.drawArrays(g.POINTS, 0, count);
 
-        // 4 · Present
-        g.bindFramebuffer(g.READ_FRAMEBUFFER, target.framebuffer);
-        g.bindFramebuffer(g.DRAW_FRAMEBUFFER, null);
-        g.blitFramebuffer(0, 0, width, height, 0, 0, width, height, g.COLOR_BUFFER_BIT, g.NEAREST);
-        g.bindFramebuffer(g.FRAMEBUFFER, null);
-      }
+      // 4 · Present
+      g.bindFramebuffer(g.READ_FRAMEBUFFER, target.framebuffer);
+      g.bindFramebuffer(g.DRAW_FRAMEBUFFER, null);
+      g.blitFramebuffer(0, 0, width, height, 0, 0, width, height, g.COLOR_BUFFER_BIT, g.NEAREST);
+      g.bindFramebuffer(g.FRAMEBUFFER, null);
 
       g.bindVertexArray(null);
       timer?.end();

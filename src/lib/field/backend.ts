@@ -1,0 +1,51 @@
+/**
+ * # Field backend
+ *
+ * The contract every renderer meets. The loop, the governor and the page speak only to this
+ * interface, so the GPU API underneath — WebGPU compute or WebGL2 transform feedback — is a
+ * detail chosen at runtime, not a fork in the code.
+ */
+
+export type FieldApi = 'webgpu' | 'webgl2';
+
+export type FieldColors = { ink: [number, number, number]; accent: [number, number, number] };
+
+export type FrameInput = {
+  time: number;
+  dt: number;
+  pointer: { x: number; y: number; strength: number; vx: number; vy: number };
+};
+
+export interface FieldRenderer {
+  readonly api: FieldApi;
+  /** Particles allocated; the drawn count may be any number up to this. */
+  readonly capacity: number;
+  /** Whether frames can be timed on the GPU itself. */
+  readonly gpuTimer: boolean;
+  /** True while the GPU context is lost and being restored. */
+  readonly lost: boolean;
+  readonly count: number;
+  /** Drawing-buffer size in device pixels. */
+  readonly resolution: readonly [number, number];
+  setCount(count: number): void;
+  setColors(colors: FieldColors): void;
+  /** Ink deposited per particle per frame, 0 → 1. */
+  setOpacity(opacity: number): void;
+  resize(width: number, height: number): void;
+  /** Simulates one step and draws it. Returns the latest GPU time in ms, when measurable. */
+  frame(input: FrameInput): number | null;
+  dispose(): void;
+}
+
+/** Shared tuning, so both backends draw the same picture. */
+export const look = {
+  /** Fraction of trail brightness that survives one second. Applied per frame as decay^dt. */
+  persistence: 0.1,
+  /** Share of particles drawn in the accent colour. */
+  accentRatio: 0.006,
+  /** Subtracted from every trail texel each frame, so 8-bit trails always decay to zero. */
+  floor: 1.5 / 255,
+} as const;
+
+/** Point size in device pixels: one pixel per 900 of height, so the grain survives high DPR. */
+export const pointSize = (height: number) => Math.max(1, Math.round(height / 900));

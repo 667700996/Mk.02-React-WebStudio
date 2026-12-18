@@ -1,0 +1,186 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import type { FieldRenderer, FrameInput } from '../src/lib/field/backend.ts';
+import { tiers } from '../src/lib/field/governor.ts';
+import { runField, type Scheduler } from '../src/lib/field/loop.ts';
+import type { FieldInit, FromField } from '../src/lib/field/protocol.ts';
+
+/** A renderer that draws nothing and remembers everything. */
+function fakeRenderer() {
+  const calls = { frames: [] as FrameInput[], resizes: [] as Array<[number, number]>, counts: [] as number[], disposed: 0 };
+  let count = 0;
+  let resolution: readonly [number, number] = [1, 1];
+  const renderer: FieldRenderer = {
+    api: 'webgpu',
+    capacity: tiers[tiers.length - 1].particles,
+    gpuTimer: false,
+    lost: false,
+    get count() {
+      return count;
+    },
+    get resolution() {
+      return resolution;
+    },
+    setCount: (next) => {
+      count = next;
+      calls.counts.push(next);
+    },
+    setColors: () => {},
+    setOpacity: () => {},
+    resize: (w, h) => {
+      resolution = [Math.round(w), Math.round(h)];
+      calls.resizes.push([Math.round(w), Math.round(h)]);
+    },
+    frame: (input) => {
+      calls.frames.push(structuredClone(input));
+      return null;
+    },
+    dispose: () => {
+      calls.disposed++;
+    },
+  };
+  return { renderer, calls };
+}
+
+/** A clock that only moves when told to: each `advance` fires the pending frame callback. */
+function fakeScheduler() {
+  let now = 0;
+  let next = 1;
+  const pending = new Map<number, (now: number) => void>();
+  const scheduler: Scheduler = {
+    request: (callback) => {
+      pending.set(next, callback);
+      return next++;
+    },
+    cancel: (handle) => void pending.delete(handle),
+    now: () => now,
+  };
+  return {
+    scheduler,
+    get scheduled() {
+      return pending.size;
+    },
+    /** Runs `frames` frames, `interval` ms apart. */
+    run(frames: number, interval = 1000 / 60) {
+      for (let i = 0; i < frames; i++) {
+        now += interval;
+        const callbacks = [...pending.values()];
+        pending.clear();
+        callbacks.forEach((callback) => callback(now));
+      }
+    },
+  };
+}
+
+const init: FieldInit = {
+  size: { width: 1000, height: 500, dpr: 2 },
+  theme: { ink: [0, 0, 0], accent: [1, 0, 0] },
+  reducedMotion: false,
+  tier: 2,
+};
+
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+function setup(options: { init?: Partial<FieldInit>; renderer?: FieldRenderer | null } = {}) {
+  const fake = fakeRenderer();
+  const clock = fakeScheduler();
+  const messages: FromField[] = [];
+  const controller = runField({} as OffscreenCanvas, { ...init, ...options.init }, (message) => messages.push(message), 'worker', {
+    createRenderer: async () => (options.renderer === undefined ? fake.renderer : options.renderer),
+    scheduler: clock.scheduler,
+  });
+  return { controller, messages, clock, calls: fake.calls };
+}
+
+test('messages sent before the backend exists are queued and replayed in order', async () => {
+  const { controller, messages, clock, calls } = setup();
+  controller.handle({ type: 'resize', size: { width: 800, height: 400, dpr: 1 } });
+  controller.handle({ type: 'visible', visible: true });
+  assert.equal(calls.resizes.length, 0, 'nothing reaches the GPU before it is ready');
+
+  await flush();
+  assert.deepEqual(messages[0], { type: 'ready', api: 'webgpu', gpuTimer: false, capacity: 65_536 });
+  // Initial size at tier 2 (scale 1, dpr 2), then the queued resize (dpr 1).
+  assert.deepEqual(calls.resizes, [[2000, 1000], [800, 400]]);
+  assert.deepEqual(calls.counts, [tiers[2].particles]);
+
+  clock.run(10);
+  assert.equal(calls.frames.length, 10);
+});
+
+test('frames run only while visible', async () => {
+  const { controller, clock, calls } = setup();
+  await flush();
+  clock.run(5);
+  assert.equal(calls.frames.length, 0, 'not yet visible');
+
+  controller.handle({ type: 'visible', visible: true });
+  clock.run(5);
+  controller.handle({ type: 'visible', visible: false });
+  assert.equal(clock.scheduled, 0, 'stopping cancels the pending frame');
+  clock.run(5);
+  assert.equal(calls.frames.length, 5);
+});
+
+test('reduced motion renders one still and never schedules a frame', async () => {
+  const { controller, clock, calls } = setup({ init: { reducedMotion: true } });
+  await flush();
+  const still = calls.frames.length;
+  assert.equal(still, 180);
+  assert.ok(calls.frames.every((frame) => frame.pointer.strength === 0 && frame.dt === 1 / 60));
+
+  controller.handle({ type: 'visible', visible: true });
+  clock.run(10);
+  assert.equal(calls.frames.length, still);
+  assert.equal(clock.scheduled, 0);
+
+  // Turning motion back on resumes the loop.
+  controller.handle({ type: 'motion', reduced: false });
+  clock.run(3);
+  assert.equal(calls.frames.length, still + 3);
+});
+
+test('a dispose that arrives first still releases the GPU when it lands', async () => {
+  const { controller, messages, calls } = setup();
+  controller.handle({ type: 'dispose' });
+  await flush();
+  assert.equal(calls.disposed, 1);
+  assert.equal(messages.length, 0);
+});
+
+test('no backend at all is reported, not thrown', async () => {
+  const { messages } = setup({ renderer: null });
+  await flush();
+  assert.equal(messages[0].type, 'unsupported');
+});
+
+test('sustained slow frames step the tier down and shrink the particle count', async () => {
+  const { controller, messages, clock, calls } = setup();
+  await flush();
+  controller.handle({ type: 'visible', visible: true });
+  clock.run(240, 1000 / 24);
+  const step = messages.find((message) => message.type === 'tier');
+  assert.deepEqual(step, { type: 'tier', tier: 1, reason: 'overrun' });
+  assert.ok(calls.counts.includes(tiers[1].particles));
+  const stats = messages.filter((message) => message.type === 'stats').at(-1);
+  assert.ok(stats?.type === 'stats' && stats.stats.api === 'webgpu' && stats.stats.thread === 'worker');
+});
+
+test('the pointer enters in GL space and its influence eases in rather than jumping', async () => {
+  const { controller, clock, calls } = setup();
+  await flush();
+  controller.handle({ type: 'visible', visible: true });
+  controller.handle({ type: 'pointer', x: 0.25, y: 0.1, inside: true });
+  clock.run(2); // The first frame only starts the clock (dt = 0); the second moves time.
+  const first = calls.frames.at(-1)!.pointer;
+  assert.equal(first.x, 0.25);
+  assert.ok(Math.abs(first.y - 0.9) < 1e-12, 'DOM y is flipped');
+  assert.ok(first.strength > 0 && first.strength < 0.1);
+
+  clock.run(120);
+  assert.ok(calls.frames.at(-1)!.pointer.strength > 0.99);
+
+  controller.handle({ type: 'pointer', x: 0.5, y: 0.5, inside: false });
+  clock.run(120);
+  assert.ok(calls.frames.at(-1)!.pointer.strength < 0.01);
+});

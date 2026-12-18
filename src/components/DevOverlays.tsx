@@ -154,7 +154,7 @@ function PerformanceHud() {
       {field && (
         <section className="hud__field" aria-label="Particle field">
           <div className="hud__head">
-            <span>Field · {field.thread === 'worker' ? 'worker thread' : 'main thread'}</span>
+            <span>Field · {field.api === 'webgpu' ? 'WebGPU' : 'WebGL2'} · {field.thread === 'worker' ? 'worker' : 'main'}</span>
             <TierMeter tier={field.tier} count={field.tierCount} />
           </div>
           <dl>

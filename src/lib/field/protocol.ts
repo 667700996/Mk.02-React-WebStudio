@@ -6,6 +6,8 @@
  * case fails to type-check rather than failing silently at runtime.
  */
 
+import type { FieldApi } from './backend.ts';
+
 export type RGB = [number, number, number];
 
 export type FieldTheme = { ink: RGB; accent: RGB };
@@ -18,6 +20,8 @@ export type FieldInit = {
   theme: FieldTheme;
   reducedMotion: boolean;
   tier: number;
+  /** Force a backend — `?field=webgl2` in the URL — for comparison and debugging. */
+  prefer?: FieldApi;
 };
 
 export type ToField =
@@ -34,6 +38,7 @@ export type FieldThread = 'worker' | 'main';
 
 export type FieldStats = {
   thread: FieldThread;
+  api: FieldApi;
   fps: number;
   /** 95th-percentile frame interval over the last report, ms. */
   frameP95: number;
@@ -50,7 +55,7 @@ export type FieldStats = {
 };
 
 export type FromField =
-  | { type: 'ready'; gpuTimer: boolean; capacity: number }
+  | { type: 'ready'; api: FieldApi; gpuTimer: boolean; capacity: number }
   | { type: 'stats'; stats: FieldStats }
   | { type: 'tier'; tier: number; reason: 'overrun' | 'headroom' }
   | { type: 'unsupported'; reason: string };

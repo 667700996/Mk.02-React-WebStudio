@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import type { FieldStats } from './protocol';
+import type { FieldStats } from './protocol.ts';
 
 /** The field's latest self-report, shared with the performance monitor. */
 let current: FieldStats | null = null;
