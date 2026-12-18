@@ -1,10 +1,13 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import EasingPlot from '@/components/colophon/EasingPlot';
+import SpringPlot from '@/components/colophon/SpringPlot';
 import TokenSwatches from '@/components/colophon/TokenSwatches';
 import TypeSpecimen from '@/components/colophon/TypeSpecimen';
 import LiveVitals from '@/components/LiveVitals';
 import SectionHead from '@/components/SectionHead';
 import pkg from '../../../package.json';
+import { describeSprings } from '@/lib/motionTokens';
 import { reveal } from '@/lib/reveal';
 
 export const metadata: Metadata = {
@@ -120,9 +123,30 @@ export default function ColophonPage() {
         </div>
       </section>
 
+      <section className="section container" aria-labelledby="springs-title">
+        <div className="grid">
+          <SectionHead index="05" label="Physics" aside="Solved at build time, run by the compositor" />
+          <div className="colophon__intro" {...reveal()}>
+            <h2 id="springs-title" className="t-h2">
+              Springs,
+              <br />
+              <span className="t-mute">compiled to CSS.</span>
+            </h2>
+            <p className="t-body">
+              Each spring is a damped harmonic oscillator solved in closed form, sampled every millisecond, then
+              reduced by Ramer–Douglas–Peucker to the fewest <code>linear()</code> stops within 0.2% of the true
+              motion. No JavaScript runs while they play. <Link className="text-link" href="/source/spring">Read the solver</Link>
+            </p>
+          </div>
+          <div className="colophon__wide" {...reveal(1)}>
+            <SpringPlot springs={describeSprings()} />
+          </div>
+        </div>
+      </section>
+
       <section className="section container" aria-labelledby="grid-title">
         <div className="grid">
-          <SectionHead index="05" label="Grid" aside="4 → 12 columns · 8pt rhythm" />
+          <SectionHead index="06" label="Grid" aside="4 → 12 columns · 8pt rhythm" />
           <div className="colophon__intro" {...reveal()}>
             <h2 id="grid-title" className="t-h2">
               Every edge
@@ -144,7 +168,7 @@ export default function ColophonPage() {
 
       <section className="section container" aria-labelledby="stack-title">
         <div className="grid">
-          <SectionHead index="06" label="Engineering" aside={`${dependencies.length} runtime dependencies`} />
+          <SectionHead index="07" label="Engineering" aside={`${dependencies.length} runtime dependencies`} />
           <div className="colophon__intro" {...reveal()}>
             <h2 id="stack-title" className="t-h2">
               Small surface,
@@ -172,7 +196,7 @@ export default function ColophonPage() {
 
       <section className="section container" aria-labelledby="a11y-title">
         <div className="grid">
-          <SectionHead index="07" label="Access" aside="Designed in, not audited on" />
+          <SectionHead index="08" label="Access" aside="Designed in, not audited on" />
           <h2 id="a11y-title" className="visually-hidden">Accessibility commitments</h2>
           <ol className="grid colophon__principles">
             {commitments.map(([title, body], index) => (

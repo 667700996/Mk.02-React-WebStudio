@@ -213,7 +213,7 @@ export function springEasing(config: SpringConfig, { tolerance = 0.002, epsilon 
 /** The site's named springs. Tokens are compiled from these at build time. */
 export const springs = {
   /** Interface feedback: fast, a whisper of overshoot. */
-  snappy: { stiffness: 420, damping: 30, mass: 1 },
+  snappy: { stiffness: 420, damping: 36, mass: 1 },
   /** Panels and dialogs: settles with one soft rebound. */
   gentle: { stiffness: 170, damping: 19, mass: 1 },
   /** Expressive entrances: a visible, physical bounce. */

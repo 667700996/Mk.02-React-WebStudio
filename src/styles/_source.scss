@@ -1,0 +1,220 @@
+@use 'tokens' as *;
+
+// ── Source index ────────────────────────────────────────────
+.source-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3) var(--s-5);
+  align-self: end;
+
+  dd {
+    margin-top: 2px;
+    font-family: var(--font-sans);
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    color: var(--fg);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.source-list {
+  border-bottom: 1px solid var(--line);
+}
+
+.source-row {
+  position: relative;
+  padding-block: var(--s-5) var(--s-6);
+  border-top: 1px solid var(--line-strong);
+  row-gap: var(--s-3);
+
+  &__index { grid-column: 1 / -1; }
+
+  &__body {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+
+    code { color: var(--fg-3); }
+  }
+
+  &__title { transition: color var(--dur-2); }
+  &__summary { max-width: 60ch; color: var(--fg-2); transition: color var(--dur-2); }
+
+  &__meta {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+  }
+
+  // Share of the file that is commentary: the literate ratio, at a glance.
+  &__density {
+    display: block;
+    width: 96px;
+    height: 2px;
+    background: var(--line-strong);
+
+    i {
+      display: block;
+      height: 100%;
+      width: calc(var(--density) * 100%);
+      background: var(--accent);
+    }
+  }
+
+  &__arrow { display: none; }
+
+  @include up($bp-md) {
+    &__index { grid-column: 1 / span 1; }
+    &__body { grid-column: 2 / span 7; }
+    &__meta { grid-column: 9 / span 3; }
+
+    &__arrow {
+      display: block;
+      grid-column: 12;
+      justify-self: end;
+      width: 18px;
+      height: 18px;
+      opacity: 0;
+      transform: translateX(-6px);
+      transition: opacity var(--dur-2), transform var(--spring-snappy-duration) var(--spring-snappy);
+    }
+  }
+
+  @include hover {
+    &:hover &__arrow { opacity: 1; transform: none; }
+    &:hover &__summary { color: var(--fg); }
+  }
+
+  &:focus-visible { outline-offset: -2px; }
+}
+
+// ── Literate module ─────────────────────────────────────────
+.literate {
+  padding-top: clamp(var(--s-7), 8vh, var(--s-9));
+
+  &__header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-4);
+    margin-bottom: clamp(var(--s-8), 8vw, var(--s-10));
+
+    .article__crumbs { margin-bottom: clamp(var(--s-6), 6vh, var(--s-8)); }
+    code { font-family: var(--font-mono); color: var(--fg); }
+  }
+
+  &__title { max-width: 18ch; }
+  &__lead { max-width: 52ch; }
+
+  &__section {
+    padding-block: var(--s-6);
+    border-top: 1px solid var(--line);
+    row-gap: var(--s-4);
+    align-items: start;
+  }
+
+  &__prose {
+    grid-column: 1 / -1;
+    color: var(--fg-2);
+    font-size: 0.9375rem;
+    line-height: 1.65;
+
+    > * + * { margin-top: 0.9em; }
+
+    h2, h3 { color: var(--fg); letter-spacing: -0.02em; }
+    h3 { font-size: 1rem; }
+    strong { color: var(--fg); font-weight: 600; }
+
+    code {
+      padding: 0.05em 0.3em;
+      border-radius: 4px;
+      background: var(--bg-sunken);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      color: var(--fg);
+    }
+
+    ul, ol {
+      padding-left: 1.2em;
+      li + li { margin-top: 0.35em; }
+    }
+
+    ol { list-style: decimal-leading-zero; }
+    li::marker { font-family: var(--font-mono); font-size: 0.8em; color: var(--fg-3); }
+  }
+
+  // Equations and diagrams in comments: set like a formula, not like code.
+  &__math {
+    padding: var(--s-3) var(--s-4);
+    border-left: 2px solid var(--accent);
+    background: var(--bg-sunken);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.7;
+    color: var(--fg);
+    overflow-x: auto;
+  }
+
+  &__code {
+    grid-column: 1 / -1;
+    min-width: 0;
+
+    pre {
+      padding: var(--s-4) var(--s-4) var(--s-4) 0;
+      border-radius: var(--radius-m);
+      background: var(--bg-raised);
+      box-shadow: inset 0 0 0 1px var(--line);
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      line-height: 1.7;
+      tab-size: 2;
+    }
+
+    code { display: grid; }
+
+    // Original line numbers, continued from where the section starts in the file.
+    .line {
+      counter-increment: line;
+      min-height: 1.7em;
+
+      &::before {
+        content: counter(line);
+        display: inline-block;
+        width: 4.5ch;
+        margin-right: 2ch;
+        text-align: right;
+        color: var(--fg-3);
+        opacity: 0.6;
+        user-select: none;
+      }
+    }
+
+    span { color: var(--shiki-light); }
+
+    &--empty { display: none; }
+  }
+
+  @include up($bp-lg) {
+    &__prose {
+      grid-column: 1 / span 4;
+      position: sticky;
+      top: calc(var(--nav-h) + var(--s-5));
+    }
+
+    &__code {
+      grid-column: 5 / -1;
+
+      &--empty { display: block; }
+    }
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .literate__code span { color: var(--shiki-dark); }
+}
+
+:root[data-theme='dark'] .literate__code span { color: var(--shiki-dark); }

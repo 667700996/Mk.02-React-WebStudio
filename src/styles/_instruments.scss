@@ -708,6 +708,90 @@
   to { left: calc(100% - 8px); }
 }
 
+.springs {
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(176px, 1fr));
+    gap: var(--s-7) var(--col-gap);
+    border-top: 1px solid var(--line-strong);
+    padding-top: var(--s-5);
+  }
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+    min-width: 0;
+  }
+
+  &__plot {
+    width: 100%;
+    max-width: 280px;
+    overflow: visible;
+  }
+
+  &__axis { stroke: var(--line-strong); }
+  &__target { stroke: var(--line-strong); stroke-dasharray: 2 4; }
+  &__truth { fill: none; stroke: var(--fg-3); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  &__compiled { fill: none; stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: 0.85; }
+  &__stop { fill: var(--accent); }
+
+  &__track {
+    position: relative;
+    height: 12px;
+    max-width: 280px;
+    border-bottom: 1px solid var(--line-strong);
+  }
+
+  // Travels to 70% of the track so overshoot has somewhere visible to go.
+  &__dot {
+    position: absolute;
+    left: 0;
+    bottom: -4px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--fg);
+
+    &[data-run] {
+      animation-name: spring-run;
+      animation-fill-mode: both;
+    }
+  }
+
+  &__facts {
+    display: grid;
+    gap: 2px;
+    max-width: 280px;
+
+    > div {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--s-3);
+    }
+
+    dd { color: var(--fg); font-variant-numeric: tabular-nums; }
+    dd span { color: var(--fg-3); }
+  }
+
+  &__code {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--fg-2);
+  }
+
+  .button { margin-top: var(--s-6); }
+}
+
+@keyframes spring-run {
+  to { left: 70%; }
+}
+
 // Keyboard hints are noise on devices without a keyboard.
 @media (hover: none) {
   .kbd-hint {
