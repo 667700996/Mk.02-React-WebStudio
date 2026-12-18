@@ -88,6 +88,23 @@
     &__rail { animation-delay: 360ms; }
   }
 
+  // Live readout from the field; absolutely placed so its arrival never shifts layout.
+  &__field {
+    position: absolute;
+    right: var(--gutter);
+    margin-top: calc(clamp(var(--s-9), 14vh, 176px) - var(--s-6));
+    display: flex;
+    gap: var(--s-3);
+    color: var(--fg-3);
+    font-variant-numeric: tabular-nums;
+
+    @include motion {
+      animation: fade-in var(--dur-4) var(--ease-out) both;
+    }
+
+    @include down($bp-md) { display: none; }
+  }
+
   &__rail {
     margin-top: clamp(var(--s-9), 14vh, 176px);
     row-gap: var(--s-5);

@@ -7,6 +7,7 @@ import { fuzzyMatch } from '@/lib/fuzzy';
 import { hasModifier, isLetterKey, isTypingContext } from '@/lib/keyboard';
 import { portfolioProjects } from '@/lib/portfolioProjects';
 import { siteConfig } from '@/lib/siteConfig';
+import { sourceModules } from '@/lib/sourceIndex';
 import { toggleOverlay } from '@/lib/overlays';
 import { setTheme } from '@/lib/theme';
 import { toast } from '@/components/Toaster';
@@ -74,6 +75,16 @@ export default function CommandMenu({ posts }: CommandMenuProps) {
         icon: 'arrow-up-right',
         keywords: project.tags.join(' '),
         run: go(`/work/${project.slug}`),
+      })),
+      { id: 'source', group: 'Navigate', label: 'Source — read the code', icon: 'arrow-right', hint: '/source', keywords: 'code literate essay modules', run: go('/source') },
+      ...sourceModules.map<Command>((entry) => ({
+        id: `source-${entry.slug}`,
+        group: 'Source',
+        label: entry.title,
+        hint: entry.path,
+        icon: 'document',
+        keywords: entry.topics.join(' '),
+        run: go(`/source/${entry.slug}`),
       })),
       ...posts.map<Command>((post) => ({
         id: `post-${post.id}`,

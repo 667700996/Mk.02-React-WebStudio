@@ -30,3 +30,6 @@ Thumbs.db
 
 # TypeScript
 *.tsbuildinfo
+
+# Finder / iCloud conflict copies ("file 2.ts")
+* [2-9].*

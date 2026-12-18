@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Field from '@/components/Field';
+import FieldCaption from '@/components/FieldCaption';
 import Icon from '@/components/Icon';
 import LiveVitals from '@/components/LiveVitals';
 import LocalTime from '@/components/LocalTime';
@@ -55,6 +56,8 @@ function Hero() {
           </Link>
         </div>
       </div>
+
+      <FieldCaption />
 
       <ol className="grid hero__rail" aria-label="Areas of practice">
         {practiceAreas.map((area, index) => (

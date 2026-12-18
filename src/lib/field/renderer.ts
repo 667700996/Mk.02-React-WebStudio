@@ -346,7 +346,7 @@ export function createFieldRenderer(canvas: Canvas, capacity: number) {
         g.activeTexture(g.TEXTURE0);
         g.bindTexture(g.TEXTURE_2D, previous.texture);
         g.uniform1i(u.fade.u_previous, 0);
-        g.uniform1f(u.fade.u_decay, Math.pow(0.04, dt));
+        g.uniform1f(u.fade.u_decay, Math.pow(0.1, dt));
         g.bindVertexArray(emptyArray);
         g.drawArrays(g.TRIANGLES, 0, 3);
 

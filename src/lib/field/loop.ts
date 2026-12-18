@@ -72,7 +72,7 @@ export function runField(
     const { particles } = tiers[governor.tier];
     gl.setCount(particles);
     // Ink per particle falls as √density rises: more particles read as finer detail, not more darkness.
-    gl.setOpacity(0.11 * Math.sqrt(16_384 / particles));
+    gl.setOpacity(0.09 * Math.sqrt(16_384 / particles));
     applySize();
   };
 

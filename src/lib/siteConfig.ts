@@ -51,6 +51,7 @@ export const siteConfig: SiteConfig = {
     { label: 'Work', href: '/#work' },
     { label: 'Practice', href: '/#practice' },
     { label: 'System', href: '/#system' },
+    { label: 'Source', href: '/source' },
     { label: 'Insights', href: '/blog' },
     { label: 'About', href: '/about' },
   ],
