@@ -96,6 +96,15 @@ $bp-lg: 1200px;
   --dur-2: 240ms;
   --dur-3: 480ms;
   --dur-4: 900ms;
+
+  // Springs — solved analytically and compiled to linear() at build time (src/lib/spring.ts),
+  // injected by the root layout. These fallbacks cover browsers without linear().
+  --spring-snappy: var(--ease-out);
+  --spring-snappy-duration: 480ms;
+  --spring-gentle: var(--ease-out);
+  --spring-gentle-duration: 760ms;
+  --spring-bouncy: var(--ease-out);
+  --spring-bouncy-duration: 1000ms;
 }
 
 @media (prefers-color-scheme: dark) {

@@ -97,6 +97,8 @@ ul {
 // ── Layout primitives ───────────────────────────────────────
 .site-main {
   flex: 1 0 auto;
+  // Full-bleed layers (the hero field) may reach past the container; never past the viewport.
+  overflow-x: clip;
 }
 
 .container {
@@ -260,10 +262,10 @@ ul {
   letter-spacing: -0.01em;
   white-space: nowrap;
   transition: background-color var(--dur-2) var(--ease-standard), box-shadow var(--dur-2) var(--ease-standard),
-    transform var(--dur-2) var(--ease-out);
+    transform var(--spring-snappy-duration) var(--spring-snappy);
 
   .icon {
-    transition: transform var(--dur-3) var(--ease-out);
+    transition: transform var(--spring-bouncy-duration) var(--spring-bouncy);
   }
 
   &--solid {

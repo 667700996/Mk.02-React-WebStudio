@@ -11,6 +11,7 @@ import RevealObserver from '@/components/RevealObserver';
 import ScrollProgressBar from '@/components/ScrollProgressBar';
 import Toaster from '@/components/Toaster';
 import { ViewTransitionBoundary } from '@/components/ViewTransitions';
+import { motionTokenCss } from '@/lib/motionTokens';
 import { getSortedPostsData } from '@/lib/posts';
 import { siteConfig } from '@/lib/siteConfig';
 import { themeInitScript } from '@/lib/themeScript';
@@ -86,6 +87,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        {/* Spring easings, solved and compiled at build time. Browsers without linear() keep the cubic fallbacks. */}
+        <style dangerouslySetInnerHTML={{ __html: motionTokenCss }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}

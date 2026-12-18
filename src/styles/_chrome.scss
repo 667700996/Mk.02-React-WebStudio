@@ -398,7 +398,7 @@ kbd,
 
   @include motion {
     &[open] {
-      animation: cmd-in var(--dur-3) var(--ease-out);
+      animation: cmd-in var(--spring-gentle-duration) var(--spring-gentle);
     }
 
     &[open]::backdrop {
@@ -553,7 +553,7 @@ kbd,
   pointer-events: none;
 
   @include motion {
-    animation: toast-in var(--dur-3) var(--ease-out);
+    animation: toast-in var(--spring-bouncy-duration) var(--spring-bouncy);
   }
 }
 

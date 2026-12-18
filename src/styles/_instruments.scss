@@ -140,7 +140,9 @@
   left: var(--s-4);
   bottom: calc(var(--s-4) + env(safe-area-inset-bottom));
   z-index: 150;
-  width: 220px;
+  width: 236px;
+  max-height: calc(100dvh - var(--s-8));
+  overflow-y: auto;
   padding: var(--s-3);
   border-radius: var(--radius-m);
   background: rgb(17 17 18 / 0.92);
@@ -210,9 +212,81 @@
     }
   }
 
+  &__frames {
+    display: flex;
+    justify-content: space-between;
+    color: #a6a6ab;
+  }
+
+  &__histogram {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+    height: 44px;
+    margin-block: var(--s-2) var(--s-3);
+    padding-bottom: var(--s-3);
+    border-bottom: 1px solid rgb(255 255 255 / 0.1);
+
+    span {
+      display: grid;
+      grid-template-rows: 1fr auto;
+      gap: 3px;
+    }
+
+    i {
+      align-self: end;
+      display: block;
+      height: calc(var(--h) * 100%);
+      min-height: 1px;
+      border-radius: 1px;
+      background: rgb(255 255 255 / 0.55);
+      transition: height var(--dur-2) var(--ease-standard);
+    }
+
+    [data-over] i { background: #ff5d1a; }
+
+    b {
+      font-weight: 400;
+      font-size: 9px;
+      color: #808086;
+      text-align: center;
+    }
+  }
+
+  &__note {
+    margin-top: 2px;
+    color: #808086;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__field {
+    margin-top: var(--s-3);
+    padding-top: var(--s-3);
+    border-top: 1px solid rgb(255 255 255 / 0.1);
+
+    .hud__head { margin-bottom: var(--s-2); }
+  }
+
+  &__tiers {
+    display: flex;
+    gap: 2px;
+
+    i {
+      width: 6px;
+      height: 10px;
+      border-radius: 1px;
+      background: rgb(255 255 255 / 0.14);
+
+      &[data-on] { background: #f2f2f0; }
+    }
+  }
+
   dl > div {
     display: flex;
     justify-content: space-between;
+    gap: var(--s-3);
     padding-block: 3px;
 
     dt { color: #a6a6ab; }
@@ -387,9 +461,10 @@
   view-transition-name: site-nav;
 }
 
+// Shared elements travel on a spring: they arrive with momentum rather than on a curve.
 ::view-transition-group(*) {
-  animation-duration: 700ms;
-  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-duration: var(--spring-gentle-duration);
+  animation-timing-function: var(--spring-gentle);
 }
 
 ::view-transition-group(*.art) {

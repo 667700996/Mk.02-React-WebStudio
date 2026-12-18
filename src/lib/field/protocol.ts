@@ -1,0 +1,61 @@
+/**
+ * # Field protocol
+ *
+ * The page and the renderer speak only in these messages, whether a worker boundary
+ * separates them or not. Each side is a discriminated union, so a handler that forgets a
+ * case fails to type-check rather than failing silently at runtime.
+ */
+
+export type RGB = [number, number, number];
+
+export type FieldTheme = { ink: RGB; accent: RGB };
+
+/** CSS pixels and the device pixel ratio; the renderer chooses its own resolution from these. */
+export type FieldSize = { width: number; height: number; dpr: number };
+
+export type FieldInit = {
+  size: FieldSize;
+  theme: FieldTheme;
+  reducedMotion: boolean;
+  tier: number;
+};
+
+export type ToField =
+  | ({ type: 'init'; canvas: OffscreenCanvas } & FieldInit)
+  | { type: 'resize'; size: FieldSize }
+  /** Pointer position in the field's own box, 0 → 1 from the top left; `inside` false when it leaves. */
+  | { type: 'pointer'; x: number; y: number; inside: boolean }
+  | { type: 'theme'; theme: FieldTheme }
+  | { type: 'motion'; reduced: boolean }
+  | { type: 'visible'; visible: boolean }
+  | { type: 'dispose' };
+
+export type FieldThread = 'worker' | 'main';
+
+export type FieldStats = {
+  thread: FieldThread;
+  fps: number;
+  /** 95th-percentile frame interval over the last report, ms. */
+  frameP95: number;
+  /** GPU time per frame from timer queries, ms; null where the extension is unavailable. */
+  gpuMs: number | null;
+  particles: number;
+  tier: number;
+  tierCount: number;
+  /** Drawing-buffer size in device pixels. */
+  resolution: readonly [number, number];
+  /** Display refresh interval the governor has learned, ms. */
+  refresh: number;
+  running: boolean;
+};
+
+export type FromField =
+  | { type: 'ready'; gpuTimer: boolean; capacity: number }
+  | { type: 'stats'; stats: FieldStats }
+  | { type: 'tier'; tier: number; reason: 'overrun' | 'headroom' }
+  | { type: 'unsupported'; reason: string };
+
+/** Compile-time exhaustiveness: a `switch` that misses a case leaves `value` not `never`. */
+export function unreachable(value: never): never {
+  throw new Error(`Unhandled field message: ${JSON.stringify(value)}`);
+}

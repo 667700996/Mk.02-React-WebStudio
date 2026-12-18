@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Field from '@/components/Field';
 import Icon from '@/components/Icon';
 import LiveVitals from '@/components/LiveVitals';
 import LocalTime from '@/components/LocalTime';
@@ -13,6 +14,7 @@ import { siteConfig } from '@/lib/siteConfig';
 function Hero() {
   return (
     <section className="hero container" aria-labelledby="hero-title">
+      <Field />
       <dl className="grid hero__spec t-meta">
         <div>
           <dt className="visually-hidden">Status</dt>

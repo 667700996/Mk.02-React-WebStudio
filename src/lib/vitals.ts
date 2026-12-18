@@ -15,6 +15,11 @@ export type VitalsSnapshot = {
   ttfb: number | null; // ms
   jsBytes: number | null; // compressed script bytes for this document
   interactions: number;
+  /** Long animation frames (> 50 ms) seen so far — LoAF where supported, long tasks otherwise. */
+  longFrames: number;
+  /** The worst one, ms, and the script that dominated it when the browser can say. */
+  worstFrame: number | null;
+  worstScript: string | null;
 };
 
 const thresholds = {
@@ -29,7 +34,17 @@ export function rate(metric: keyof typeof thresholds, value: number): Rating {
   return value <= good ? 'good' : value <= poor ? 'needs-improvement' : 'poor';
 }
 
-const empty: VitalsSnapshot = { lcp: null, cls: null, inp: null, ttfb: null, jsBytes: null, interactions: 0 };
+const empty: VitalsSnapshot = {
+  lcp: null,
+  cls: null,
+  inp: null,
+  ttfb: null,
+  jsBytes: null,
+  interactions: 0,
+  longFrames: 0,
+  worstFrame: null,
+  worstScript: null,
+};
 
 let snapshot = empty;
 let started = false;
@@ -54,6 +69,15 @@ function observe(type: string, callback: (entries: PerformanceEntry[]) => void, 
 
 type LayoutShift = PerformanceEntry & { value: number; hadRecentInput: boolean };
 type EventTiming = PerformanceEntry & { interactionId?: number };
+type LoafScript = { duration: number; sourceURL?: string; sourceFunctionName?: string; invoker?: string };
+type LongAnimationFrame = PerformanceEntry & { blockingDuration?: number; scripts?: LoafScript[] };
+
+/** Names a script the way a person would look for it: function, then file, never a full URL. */
+function describeScript(script: LoafScript | undefined) {
+  if (!script) return null;
+  const file = script.sourceURL?.split('/').pop()?.split('?')[0];
+  return script.sourceFunctionName || file || script.invoker || null;
+}
 
 function start() {
   if (started || typeof window === 'undefined' || !('PerformanceObserver' in window)) return;
@@ -111,6 +135,25 @@ function start() {
     },
     { durationThreshold: 16 },
   );
+
+  // Long frames: Long Animation Frames attribute the whole frame — script, style, layout, paint —
+  // and name the script responsible. Long tasks are the coarser fallback.
+  let longFrames = 0;
+  let worst = 0;
+  let worstScript: string | null = null;
+  const onLong = (entries: PerformanceEntry[]) => {
+    (entries as LongAnimationFrame[]).forEach((entry) => {
+      longFrames += 1;
+      if (entry.duration > worst) {
+        worst = entry.duration;
+        const heaviest = entry.scripts?.slice().sort((a, b) => b.duration - a.duration)[0];
+        worstScript = describeScript(heaviest);
+      }
+    });
+    update({ longFrames, worstFrame: worst || null, worstScript });
+  };
+  if (PerformanceObserver.supportedEntryTypes?.includes('long-animation-frame')) observe('long-animation-frame', onLong);
+  else observe('longtask', onLong);
 }
 
 function subscribe(listener: () => void) {
