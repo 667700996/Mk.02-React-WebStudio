@@ -40,12 +40,12 @@
 
 <table>
   <tr>
-    <td align="center" width="16.6%"><h2>65,536</h2><sub>particles, simulated<br />entirely on the GPU</sub></td>
-    <td align="center" width="16.6%"><h2>60 fps</h2><sub>p99 frame 17.5 ms<br />at full quality</sub></td>
-    <td align="center" width="16.6%"><h2>≈ 3 ms</h2><sub>GPU time per frame<br />measured, not guessed</sub></td>
-    <td align="center" width="16.6%"><h2>≈ 100 ms</h2><sub>LCP in a production<br />build · CLS 0</sub></td>
-    <td align="center" width="16.6%"><h2>4 paths</h2><sub>WebGPU · WebGL2 ×<br />worker · main thread</sub></td>
-    <td align="center" width="16.6%"><h2>0</h2><sub>UI kits, animation<br />libraries, 3D engines</sub></td>
+    <td align="center" width="16.6%"><h3>65,536</h3><sub>particles, simulated<br />entirely on the GPU</sub></td>
+    <td align="center" width="16.6%"><h3>60 fps</h3><sub>p99 frame 17.5 ms<br />at full quality</sub></td>
+    <td align="center" width="16.6%"><h3>≈ 3 ms</h3><sub>GPU time per frame,<br />measured by timer queries</sub></td>
+    <td align="center" width="16.6%"><h3>≈ 100 ms</h3><sub>LCP in a production<br />build · CLS 0</sub></td>
+    <td align="center" width="16.6%"><h3>4 paths</h3><sub>WebGPU · WebGL2 ×<br />worker · main thread</sub></td>
+    <td align="center" width="16.6%"><h3>0</h3><sub>UI kits, animation<br />libraries, 3D engines</sub></td>
   </tr>
 </table>
 
@@ -96,7 +96,7 @@
 ## ✦ The system in one picture
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'15px','lineColor':'#8b8b92','cScale0':'#ff5d1a','cScale1':'#26262a','cScale2':'#1c1a2e','cScale3':'#26262a','cScale4':'#1c1a2e','cScale5':'#26262a','cScale6':'#1c1a2e','cScale7':'#26262a','cScale8':'#1c1a2e','cScale9':'#26262a','cScale10':'#1c1a2e','cScale11':'#26262a','cScaleLabel0':'#0b0b0c','cScaleLabel1':'#f2f2f0','cScaleLabel2':'#f2f2f0','cScaleLabel3':'#f2f2f0','cScaleLabel4':'#f2f2f0','cScaleLabel5':'#f2f2f0','cScaleLabel6':'#f2f2f0','cScaleLabel7':'#f2f2f0','cScaleLabel8':'#f2f2f0','cScaleLabel9':'#f2f2f0','cScaleLabel10':'#f2f2f0','cScaleLabel11':'#f2f2f0'}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'15px','lineColor':'#8b8b92','git0':'#ff5d1a','gitBranchLabel0':'#0b0b0c','cScale0':'#ff5d1a','cScale1':'#26262a','cScale2':'#1c1a2e','cScale3':'#26262a','cScale4':'#1c1a2e','cScale5':'#26262a','cScale6':'#1c1a2e','cScale7':'#26262a','cScale8':'#1c1a2e','cScale9':'#26262a','cScale10':'#1c1a2e','cScale11':'#26262a','cScaleLabel0':'#0b0b0c','cScaleLabel1':'#f2f2f0','cScaleLabel2':'#f2f2f0','cScaleLabel3':'#f2f2f0','cScaleLabel4':'#f2f2f0','cScaleLabel5':'#f2f2f0','cScaleLabel6':'#f2f2f0','cScaleLabel7':'#f2f2f0','cScaleLabel8':'#f2f2f0','cScaleLabel9':'#f2f2f0','cScaleLabel10':'#f2f2f0','cScaleLabel11':'#f2f2f0'}}}%%
 mindmap
   root((**Commonline**))
     GPU field
@@ -142,7 +142,7 @@ flowchart TB
     M["<b>MDX posts</b>"]:::code --> B["<b>/blog · /feed.xml</b>"]:::out
   end
 
-  DOC[["📄&nbsp; static HTML + CSS — served from the edge"]]:::doc
+  DOC[["📄&nbsp; static HTML + CSS — prerendered at build time"]]:::doc
 
   subgraph MAIN["🖥️&nbsp; MAIN THREAD — owns the DOM, nothing else"]
     F["<b>Field.tsx</b><br/>observers · pointer · theme"]:::code
@@ -268,19 +268,19 @@ sequenceDiagram
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'15px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','clusterBkg':'#0b0b0c','clusterBorder':'#2a2a2f','titleColor':'#a6a6ab','edgeLabelBackground':'#0b0b0c','tertiaryTextColor':'#f2f2f0'},'flowchart':{'curve':'basis','nodeSpacing':28,'rankSpacing':44,'padding':14}}}%%
 flowchart TD
-  START(["Field mounts when the browser is idle"]):::start --> GPU0{"WebGL2 or<br/>navigator.gpu?"}:::q
+  START(["Field mounts when the browser is idle"]):::start --> GPU0{"any GPU API?"}:::q
   GPU0 -- no --> NONE["Hero is plain type<br/>nothing missing, nothing broken"]:::none
-  GPU0 -- yes --> OFF{"OffscreenCanvas<br/>transfer + Worker?"}:::q
+  GPU0 -- yes --> OFF{"can transfer<br/>to a worker?"}:::q
   OFF -- yes --> WK["🧵 Worker thread"]:::thread
   OFF -- no --> MT["🖥️ Main thread<br/>same loop, imported on demand"]:::thread
   WK -. "worker fails, or has no GPU" .-> MT
-  WK --> A1{"WebGPU adapter and<br/>WGSL compiles?"}:::q
-  MT --> A2{"WebGPU adapter and<br/>WGSL compiles?"}:::q
+  WK --> A1{{"WebGPU adapter +<br/>WGSL compiles?"}}:::q
+  MT --> A2{{"WebGPU adapter +<br/>WGSL compiles?"}}:::q
   A1 -- yes --> P1["<b>WebGPU · worker</b><br/>the default"]:::best
   A1 -- no --> P2["<b>WebGL2 · worker</b>"]:::path
   A2 -- yes --> P3["<b>WebGPU · main</b>"]:::path
   A2 -- no --> P4["<b>WebGL2 · main</b>"]:::path
-  P1 & P2 & P3 & P4 --> RM{"prefers-reduced-motion?"}:::q
+  P1 & P2 & P3 & P4 --> RM{{"prefers-reduced-motion?"}}:::q
   RM -- yes --> STILL["One pre-simulated still<br/>180 steps, then never a frame"]:::none
   RM -- no --> LIVE(["Live field, governed"]):::start
 
@@ -294,12 +294,12 @@ flowchart TD
 
 ### Anatomy of a frame
 
-Both backends do the same work in different shapes. WebGPU updates particles **in place** in a storage buffer and draws them as instanced quads (WebGPU has no point size); WebGL2 ping-pongs between two buffers with transform feedback. Either way the CPU writes one uniform block per frame — and nothing else.
+Both backends do the same work in different shapes. WebGPU updates particles **in place** in a storage buffer and draws them as instanced quads (WebGPU has no point size); WebGL2 ping-pongs between two buffers with transform feedback. Either way the CPU writes 144 bytes of uniforms per frame, and nothing else.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','clusterBkg':'#0b0b0c','clusterBorder':'#2a2a2f','titleColor':'#a6a6ab','edgeLabelBackground':'#0b0b0c','tertiaryTextColor':'#f2f2f0'}}}%%
 flowchart LR
-  U["CPU<br/><small>one 64-byte<br/>uniform write</small>"]:::cpu
+  U["<b>CPU</b><br/><small>144 bytes of<br/>uniforms per frame</small>"]:::cpu
 
   subgraph WEBGPU["WebGPU · one command buffer"]
     direction LR
@@ -482,7 +482,7 @@ stateDiagram-v2
     T2 --> T1 : overrun
     T1 --> T0 : overrun
   }
-  [*] --> T2 : initialTier(cores, memory, pointer)
+  [*] --> T2 : initialTier — T1 to T3 from cores, memory, pointer
 
   classDef top fill:#ff5d1a,stroke:#ff5d1a,color:#0b0b0c
   classDef mid fill:#1f1410,stroke:#ff5d1a,color:#ffd9c7
@@ -516,13 +516,13 @@ Interface motion is specified physically — stiffness, damping, mass — solved
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'15px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','clusterBkg':'#0b0b0c','clusterBorder':'#2a2a2f','titleColor':'#a6a6ab','edgeLabelBackground':'#0b0b0c','tertiaryTextColor':'#f2f2f0'},'flowchart':{'curve':'basis','nodeSpacing':28,'rankSpacing':44,'padding':14}}}%%
 flowchart TB
-  K(["<b>stiffness k · damping c · mass m · velocity v₀</b>"]):::in --> Z{"damping ratio<br/>ζ = c / 2√(km)"}:::q
+  K(["<b>stiffness k · damping c · mass m · velocity v₀</b>"]):::in --> Z{{"damping ratio  ζ = c / 2√(km)"}}:::q
   Z -- "ζ < 1" --> UD["<b>underdamped</b><br/>e^(−ζω₀t) · (A cos ω_d t + B sin ω_d t)"]:::f
   Z -- "ζ ≈ 1" --> CD["<b>critical</b><br/>(A + Bt) · e^(−ω₀t)"]:::f
   Z -- "ζ > 1" --> OD["<b>overdamped</b><br/>slow root by Vieta, r₁ = ω₀² / r₂"]:::f
   UD & CD & OD --> ST["<b>settling time</b><br/>analytic envelope, then a backward scan"]:::f
   ST --> SM["<b>sample every 1 ms</b>"]:::f --> RDP["<b>Ramer–Douglas–Peucker</b><br/>fewest stops within 0.2 %"]:::f
-  RDP --> CSS["<b>--spring-bouncy: linear(0, 0.0721 2.46%, …, 1)</b><br/>1015 ms · inline at build time"]:::out
+  RDP --> CSS["<b>--spring-bouncy: linear(0, 0.002 0.39%, 0.0101 0.89%, …, 0.9966 80.89%, 1)</b><br/>46 stops · 1015 ms · inlined at build time"]:::out
   CSS --> SUP["<b>@supports</b> guard · cubic-bezier fallback"]:::out
 
   classDef in fill:#ff5d1a,stroke:#ff5d1a,color:#0b0b0c
@@ -536,7 +536,7 @@ The three springs that ship, solved by the code above. Gentle and bouncy oversho
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','xyChart':{'backgroundColor':'#0b0b0c','titleColor':'#f2f2f0','xAxisLabelColor':'#a6a6ab','yAxisLabelColor':'#a6a6ab','xAxisTitleColor':'#a6a6ab','yAxisTitleColor':'#a6a6ab','xAxisLineColor':'#3a3a40','yAxisLineColor':'#3a3a40','xAxisTickColor':'#3a3a40','yAxisTickColor':'#3a3a40','plotColorPalette':'#f2f2f0, #8b7bff, #ff5d1a'}},'xyChart':{'width':900,'height':380,'titleFontSize':17,'plotReservedSpacePercent':55}}}%%
 xychart-beta
-  title "Position over time — snappy · gentle · bouncy"
+  title "Position over time — snappy (white) · gentle (violet) · bouncy (orange)"
   x-axis "milliseconds" 0 --> 800
   y-axis "progress" 0 --> 1.3
   line [0.000, 0.097, 0.290, 0.488, 0.656, 0.782, 0.870, 0.928, 0.964, 0.985, 0.996, 1.001, 1.003, 1.003, 1.003, 1.002, 1.001, 1.001, 1.001, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000]
@@ -591,41 +591,30 @@ flowchart LR
   style IN fill:#0b0b0c,stroke:#2a2a2f
 ```
 
-A `//` inside an embedded shader is code, not prose — so the parser needs to know, at the end of every line, whether it is inside a template literal. A small lexer tracks exactly enough of JavaScript to answer:
+A `//` inside an embedded shader is code, not prose — so the parser needs to know, at the end of every line, whether it is inside a template literal. A small lexer tracks exactly enough of JavaScript to answer, with a stack of contexts so templates nest to any depth. JSX closing tags are recognised, never mistaken for a regex; the keyword look-behind runs only on a slash, which made parsing 8× faster:
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'15px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','transitionColor':'#8b8b92','transitionLabelColor':'#f2f2f0','compositeBackground':'#0b0b0c','compositeTitleBackground':'#0b0b0c','stateLabelColor':'#f2f2f0','edgeLabelBackground':'#0b0b0c','tertiaryColor':'#0b0b0c','tertiaryTextColor':'#f2f2f0','noteBkgColor':'#1f1410','noteBorderColor':'#ff5d1a','noteTextColor':'#ffd9c7'}}}%%
-stateDiagram-v2
-  direction LR
-  state "createTemplateTracker — one context stack" as Lexer {
-    [*] --> Code
-    Code --> Str : quote
-    Str --> Code : matching quote
-    Code --> Regex : slash after an operator or keyword
-    Regex --> Code : slash outside a class
-    Code --> Block : slash star
-    Block --> Code : star slash, any line later
-    Code --> Template : backtick
-    Template --> Code : backtick
-    Template --> Subst : dollar brace
-    Subst --> Template : brace at depth 0
-    Subst --> Nested : backtick
-    Nested --> Subst : backtick
-  }
-  note right of Lexer
-    A JSX closing tag or a self-closing
-    slash is not a regex. The keyword
-    look-behind runs only on a slash:
-    parsing became 8× faster.
-  end note
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'15px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','clusterBkg':'#0b0b0c','clusterBorder':'#2a2a2f','titleColor':'#a6a6ab','edgeLabelBackground':'#0b0b0c','tertiaryTextColor':'#f2f2f0'},'flowchart':{'curve':'basis','nodeSpacing':36,'rankSpacing':90,'padding':14}}}%%
+flowchart LR
+  START(( )):::dot --> CODE(["<b>Code</b>"]):::code
+  CODE -- "quote" --> STR["String"]:::st
+  STR -- "matching quote" --> CODE
+  CODE -- "slash after an<br/>operator or keyword" --> RE["Regex literal"]:::st
+  RE -- "slash outside<br/>a character class" --> CODE
+  CODE -- "slash star" --> BLK["Block comment<br/>may span lines"]:::st
+  BLK -- "star slash" --> CODE
+  CODE -- "backtick" --> TPL["<b>Template</b>"]:::tpl
+  TPL -- "backtick" --> CODE
+  TPL -- "dollar brace" --> SUB["<b>Substitution</b><br/>counts its own braces"]:::sub
+  SUB -- "closing brace<br/>at depth 0" --> TPL
+  SUB -- "backtick" --> NEST["<b>Nested template</b><br/>to any depth"]:::tpl
+  NEST -- "backtick" --> SUB
 
-  state "String" as Str
-  state "Substitution" as Subst
-  state "Nested template" as Nested
-  classDef tmpl fill:#ff5d1a,stroke:#ff5d1a,color:#0b0b0c
+  classDef dot fill:#8b8b92,stroke:#8b8b92
+  classDef code fill:#161618,stroke:#f2f2f0,color:#f2f2f0
+  classDef st fill:#161618,stroke:#3a3a40,color:#f2f2f0
+  classDef tpl fill:#ff5d1a,stroke:#ff5d1a,color:#0b0b0c
   classDef sub fill:#1c1a2e,stroke:#8b7bff,color:#e4e0ff
-  class Template,Nested tmpl
-  class Subst sub
 ```
 
 <br />
@@ -648,10 +637,10 @@ flowchart LR
     RAF["requestAnimationFrame<br/><small>frame intervals</small>"]:::src
     WK["field worker<br/><small>stats every 500 ms</small>"]:::src
   end
-  subgraph STORES["External stores · useSyncExternalStore"]
+  subgraph STORES["Stores the HUD reads"]
     direction TB
     VS[("vitals")]:::store
-    FR[("frame stats<br/>p50 · p99 · histogram")]:::store
+    FR[("frame stats<br/>p50 · p99 · histogram<br/>only while open")]:::store
     FS[("field stats")]:::store
   end
   HUD["<b>HUD</b><br/><small>sparkline · 60/120 Hz guides<br/>tier meter · worst script</small>"]:::out
@@ -760,7 +749,8 @@ erDiagram
     string code
   }
   BLOCK {
-    string kind "paragraph | list | heading | pre"
+    string kind "heading | paragraph | list | pre"
+    inline[] content "text | code | strong | em"
   }
 ```
 
@@ -773,7 +763,7 @@ erDiagram
 `npm run check` is exactly what CI runs on every pull request, with property tests searching 1,000 cases each. Times are measured locally on Apple Silicon with a warm cache:
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','taskBkgColor':'#ff5d1a','taskBorderColor':'#ff5d1a','taskTextColor':'#0b0b0c','taskTextDarkColor':'#0b0b0c','taskTextOutsideColor':'#8b8b92','taskTextLightColor':'#0b0b0c','taskTextClickableColor':'#0b0b0c','activeTaskBkgColor':'#f2f2f0','activeTaskBorderColor':'#f2f2f0','doneTaskBkgColor':'#8b7bff','doneTaskBorderColor':'#8b7bff','critBkgColor':'#ff5d1a','critBorderColor':'#ff5d1a','sectionBkgColor':'#0b0b0c','altSectionBkgColor':'#121214','sectionBkgColor2':'#0b0b0c','gridColor':'#2a2a2f','titleColor':'#8b8b92','todayLineColor':'#ff5d1a'},'gantt':{'barHeight':30,'barGap':8,'topPadding':56,'leftPadding':110,'fontSize':14,'sectionFontSize':14,'numberSectionStyles':2}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','taskBkgColor':'#ff5d1a','taskBorderColor':'#ff5d1a','taskTextColor':'#0b0b0c','taskTextDarkColor':'#0b0b0c','taskTextOutsideColor':'#8b8b92','taskTextLightColor':'#0b0b0c','taskTextClickableColor':'#0b0b0c','activeTaskBkgColor':'#f2f2f0','activeTaskBorderColor':'#f2f2f0','doneTaskBkgColor':'#8b7bff','doneTaskBorderColor':'#8b7bff','critBkgColor':'#ff5d1a','critBorderColor':'#ff5d1a','sectionBkgColor':'#0b0b0c','altSectionBkgColor':'#121214','sectionBkgColor2':'#0b0b0c','gridColor':'#2a2a2f','titleColor':'#8b8b92','textColor':'#8b8b92','todayLineColor':'#ff5d1a'},'gantt':{'barHeight':30,'barGap':8,'topPadding':56,'leftPadding':110,'fontSize':14,'sectionFontSize':14,'numberSectionStyles':2}}}%%
 gantt
   title npm run check — 13.5 s, measured
   dateFormat x
@@ -792,15 +782,13 @@ gantt
 [`tests/support/property.ts`](tests/support/property.ts) is a 66-line property-testing harness built on seeded mulberry32 generators. Every failure prints its seed and input, so any failure can be replayed exactly:
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','edgeLabelBackground':'#0b0b0c','tertiaryTextColor':'#f2f2f0','clusterBkg':'#0b0b0c','clusterBorder':'#2a2a2f','titleColor':'#a6a6ab'}}}%%
-flowchart LR
-  subgraph HARNESS["forAll(generator, property, { runs })"]
-    direction LR
-    SEED(["PROPERTY_SEED"]):::in --> RNG["mulberry32"]:::f --> GEN["generate input<br/><small>springs · curves · labels · frames</small>"]:::f --> CHK{"property<br/>holds?"}:::q
-    CHK -- "yes · next run" --> GEN
-    CHK -- "all PROPERTY_RUNS pass" --> OK(["✓"]):::ok
-    CHK -- no --> FAIL["<b>report</b><br/><small>run n/N · seed · input · message</small>"]:::bad
-  end
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'15px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','clusterBkg':'#0b0b0c','clusterBorder':'#2a2a2f','titleColor':'#a6a6ab','edgeLabelBackground':'#0b0b0c','tertiaryTextColor':'#f2f2f0'},'flowchart':{'curve':'basis','nodeSpacing':40,'rankSpacing':44,'padding':14}}}%%
+flowchart TB
+  SEED(["<b>mulberry32</b>( PROPERTY_SEED )"]):::in --> GEN["<b>generate an input</b><br/>a spring · a curve · a label · a stream of frames"]:::f
+  GEN --> CHK{{"does the property hold?"}}:::q
+  CHK -- "yes — next of PROPERTY_RUNS" --> GEN
+  CHK -- "every run passed" --> OK(["✓ pass"]):::ok
+  CHK -- "no" --> FAIL["<b>fail with a replayable report</b><br/>run 15/40 · PROPERTY_SEED=24301 · input · message"]:::bad
   FAIL -. "PROPERTY_SEED=24301 npm test" .-> SEED
 
   classDef in fill:#ff5d1a,stroke:#ff5d1a,color:#0b0b0c
@@ -883,7 +871,7 @@ Audited with axe-core 4.11 on **14 routes, in light and dark: 0 violations**. ax
 <sub>Lines in tracked TypeScript, TSX, SCSS and MDX.</sub>
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','textColor':'#8b8b92'},'sankey':{'width':900,'height':520,'showValues':true,'linkColor':'gradient','nodeAlignment':'justify'}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','textColor':'#8b8b92'},'sankey':{'width':900,'height':460,'showValues':true,'linkColor':'source','nodeAlignment':'left'}}}%%
 sankey-beta
 Commonline,src/styles,3864
 Commonline,src/components,2524
@@ -962,7 +950,7 @@ timeline
 ```
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'13px','git0':'#3a3a40','git1':'#ff5d1a','git2':'#8b7bff','gitBranchLabel0':'#f2f2f0','gitBranchLabel1':'#0b0b0c','gitBranchLabel2':'#0b0b0c','commitLabelColor':'#a6a6ab','commitLabelBackground':'#0b0b0c','tagLabelColor':'#0b0b0c','tagLabelBackground':'#f2f2f0','tagLabelBorder':'#f2f2f0'},'gitGraph':{'mainBranchName':'main','showCommitLabel':true,'rotateCommitLabel':true}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'13px','git0':'#3a3a40','git1':'#ff5d1a','git2':'#8b7bff','gitBranchLabel0':'#f2f2f0','gitBranchLabel1':'#0b0b0c','gitBranchLabel2':'#0b0b0c','commitLabelColor':'#f2f2f0','commitLabelBackground':'#161618','commitLabelFontSize':'12px','gitInv0':'#f2f2f0','gitInv1':'#0b0b0c','gitInv2':'#0b0b0c','tagLabelColor':'#0b0b0c','tagLabelBackground':'#f2f2f0','tagLabelBorder':'#f2f2f0'},'gitGraph':{'mainBranchName':'main','showCommitLabel':true,'rotateCommitLabel':true}}}%%
 gitGraph
   commit id: "4003b9c"
   branch redesign/systematic-minimal
@@ -971,15 +959,17 @@ gitGraph
   commit id: "proof-of-craft"
   commit id: "field + source"
   commit id: "CI · RSS"
+  commit id: "architecture docs"
   commit id: "density ink"
   commit id: "OG cards"
   commit id: "WebGPU" type: HIGHLIGHT tag: "two backends"
   commit id: "benchmarks"
+  commit id: "WebGPU docs"
   commit id: "hardening"
   commit id: "four paths" tag: "today"
 ```
 
-<sub>Descriptive commits on the feature branch; automated snapshot commits omitted.</sub>
+<sub>Every described commit on the feature branch; automated snapshot commits are omitted.</sub>
 
 <br />
 
