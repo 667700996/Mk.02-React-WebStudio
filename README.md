@@ -96,7 +96,7 @@
 ## ✦ The system in one picture
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'15px','primaryColor':'#ff5d1a','primaryTextColor':'#ffffff','primaryBorderColor':'#ff5d1a','lineColor':'#8b8b92','cScale0':'#1c1c1f','cScale1':'#26262a','cScale2':'#1c1c1f','cScale3':'#26262a','cScale4':'#1c1c1f','cScale5':'#26262a','cScaleLabel0':'#f2f2f0','cScaleLabel1':'#f2f2f0','cScaleLabel2':'#f2f2f0','cScaleLabel3':'#f2f2f0','cScaleLabel4':'#f2f2f0','cScaleLabel5':'#f2f2f0'}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'15px','lineColor':'#8b8b92','cScale0':'#ff5d1a','cScale1':'#26262a','cScale2':'#1c1a2e','cScale3':'#26262a','cScale4':'#1c1a2e','cScale5':'#26262a','cScale6':'#1c1a2e','cScale7':'#26262a','cScale8':'#1c1a2e','cScale9':'#26262a','cScale10':'#1c1a2e','cScale11':'#26262a','cScaleLabel0':'#0b0b0c','cScaleLabel1':'#f2f2f0','cScaleLabel2':'#f2f2f0','cScaleLabel3':'#f2f2f0','cScaleLabel4':'#f2f2f0','cScaleLabel5':'#f2f2f0','cScaleLabel6':'#f2f2f0','cScaleLabel7':'#f2f2f0','cScaleLabel8':'#f2f2f0','cScaleLabel9':'#f2f2f0','cScaleLabel10':'#f2f2f0','cScaleLabel11':'#f2f2f0'}}}%%
 mindmap
   root((**Commonline**))
     GPU field
@@ -111,7 +111,7 @@ mindmap
       GPU-time veto
     Motion
       Closed-form springs
-      CSS linear&#40;&#41; tokens
+      CSS linear easing tokens
       View Transitions
     Literate source
       Comments become prose
@@ -134,45 +134,51 @@ mindmap
 Four execution contexts, each doing only what it is best at. Build time precomputes everything that can be precomputed; the main thread owns the DOM and nothing else; a worker owns the frame loop; the GPU owns every particle.
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','clusterBkg':'#0b0b0c','clusterBorder':'#2a2a2f','titleColor':'#a6a6ab','edgeLabelBackground':'#0b0b0c','tertiaryTextColor':'#f2f2f0'}}}%%
-flowchart LR
-  subgraph BUILD["⚙️&nbsp; BUILD TIME · Node"]
-    direction TB
-    S["<b>spring.ts</b><br/><small>closed-form oscillator</small>"]:::code --> |"RDP → linear()"| T["<b>motion tokens</b><br/><small>inline &lt;style&gt;</small>"]:::out
-    L["<b>literate.ts</b><br/><small>comments → prose</small>"]:::code --> |"Shiki · dual theme"| P["<b>/source/*</b><br/><small>15 pages + OG cards</small>"]:::out
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'15px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','clusterBkg':'#0b0b0c','clusterBorder':'#2a2a2f','titleColor':'#a6a6ab','edgeLabelBackground':'#0b0b0c','tertiaryTextColor':'#f2f2f0'},'flowchart':{'curve':'basis','nodeSpacing':28,'rankSpacing':44,'padding':14}}}%%
+flowchart TB
+  subgraph BUILD["⚙️&nbsp; BUILD TIME · Node — paid once"]
+    S["<b>spring.ts</b><br/>closed-form oscillator"]:::code -- "RDP → linear()" --> T["<b>motion tokens</b><br/>inline CSS"]:::out
+    L["<b>literate.ts</b><br/>comments → prose"]:::code -- "Shiki · both themes" --> P["<b>/source/*</b><br/>15 pages · OG cards"]:::out
     M["<b>MDX posts</b>"]:::code --> B["<b>/blog · /feed.xml</b>"]:::out
   end
 
-  subgraph MAIN["🖥️&nbsp; MAIN THREAD · DOM only"]
-    direction TB
-    F["<b>Field.tsx</b><br/><small>observers · pointer · theme</small>"]:::code
-    V["<b>vitals.ts</b><br/><small>LCP · CLS · INP · LoAF</small>"]:::code --> H["<b>HUD</b><br/><small>press P</small>"]:::out
-    FS[("field stats<br/>store")]:::store --> H
+  DOC[["📄&nbsp; static HTML + CSS — served from the edge"]]:::doc
+
+  subgraph MAIN["🖥️&nbsp; MAIN THREAD — owns the DOM, nothing else"]
+    F["<b>Field.tsx</b><br/>observers · pointer · theme"]:::code
+    V["<b>vitals.ts</b><br/>LCP · CLS · INP · LoAF"]:::code
+    FS[("field stats")]:::store
+    H["<b>HUD</b><br/>press P"]:::out
   end
 
-  subgraph WORKER["🧵&nbsp; WORKER · frame loop"]
-    direction TB
-    W["<b>field.worker.ts</b>"]:::code --> LP["<b>loop.ts</b><br/><small>rAF · state machine</small>"]:::code
-    LP <--> G["<b>governor.ts</b><br/><small>quality tiers</small>"]:::code
+  subgraph WORKER["🧵&nbsp; WORKER — owns the frame loop"]
+    W["<b>field.worker.ts</b>"]:::code --> LP["<b>loop.ts</b><br/>rAF · lifecycle"]:::code
+    LP <--> G["<b>governor.ts</b><br/>quality tiers"]:::code
     LP --> SEL{"<b>select.ts</b>"}:::decide
   end
 
-  subgraph GPU["⚡&nbsp; GPU"]
-    direction TB
-    WG["<b>webgpu.ts</b><br/><small>WGSL compute · in place</small>"]:::gpu
-    GL["<b>renderer.ts</b><br/><small>WebGL2 transform feedback</small>"]:::gpu
+  subgraph GPU["⚡&nbsp; GPU — owns every particle"]
+    WG["<b>webgpu.ts</b><br/>WGSL compute, in place"]:::gpu
+    GL["<b>renderer.ts</b><br/>WebGL2 transform feedback"]:::gpu2
   end
 
+  T & P & B --> DOC
+  DOC --> F
+  DOC --> V
   F == "postMessage · ToField" ==> W
   W -. "FromField · stats" .-> FS
+  V --> H
+  FS --> H
   SEL == "first" ==> WG
   SEL -- "fallback" --> GL
 
   classDef code fill:#161618,stroke:#3a3a40,color:#f2f2f0
   classDef out fill:#1f1410,stroke:#ff5d1a,color:#ffd9c7
-  classDef store fill:#161618,stroke:#8b7bff,color:#e4e0ff
+  classDef doc fill:#0b0b0c,stroke:#8b8b92,color:#f2f2f0
+  classDef store fill:#1c1a2e,stroke:#8b7bff,color:#e4e0ff
   classDef decide fill:#2a1608,stroke:#ff5d1a,color:#ffffff
   classDef gpu fill:#ff5d1a,stroke:#ff5d1a,color:#0b0b0c
+  classDef gpu2 fill:#2a1608,stroke:#ff5d1a,color:#ffd9c7
 ```
 
 <br />
@@ -260,25 +266,23 @@ sequenceDiagram
 [`select.ts`](src/lib/field/select.ts) and [`Field.tsx`](src/components/Field.tsx) choose a path on every device; all of them render the same image. Each can be forced from the URL, so all four run on one machine — and the [colophon](src/app/colophon/page.tsx) links to each.
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','edgeLabelBackground':'#0b0b0c','tertiaryTextColor':'#f2f2f0','clusterBkg':'#0b0b0c','clusterBorder':'#2a2a2f','titleColor':'#a6a6ab'}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'15px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','clusterBkg':'#0b0b0c','clusterBorder':'#2a2a2f','titleColor':'#a6a6ab','edgeLabelBackground':'#0b0b0c','tertiaryTextColor':'#f2f2f0'},'flowchart':{'curve':'basis','nodeSpacing':28,'rankSpacing':44,'padding':14}}}%%
 flowchart TD
-  subgraph CHOOSE[" "]
-    START(["Field mounts on idle"]):::start --> GPU0{"WebGL2 or<br/><code>navigator.gpu</code>?"}:::q
-    GPU0 -- no --> NONE["Hero is plain type<br/><small>nothing missing, nothing broken</small>"]:::none
-    GPU0 -- yes --> OFF{"OffscreenCanvas<br/>transfer + Worker?"}:::q
-    OFF -- yes --> WK["Worker thread"]:::thread
-    OFF -- no --> MT["Main thread<br/><small>same loop, dynamically imported</small>"]:::thread
-    WK -- "worker fails · no GPU in worker" --> MT
-    WK --> A1{"WebGPU adapter<br/>+ WGSL compiles?"}:::q
-    MT --> A2{"WebGPU adapter<br/>+ WGSL compiles?"}:::q
-    A1 -- yes --> P1["<b>WebGPU · worker</b><br/><small>the default</small>"]:::best
-    A1 -- no --> P2["<b>WebGL2 · worker</b>"]:::path
-    A2 -- yes --> P3["<b>WebGPU · main</b>"]:::path
-    A2 -- no --> P4["<b>WebGL2 · main</b>"]:::path
-    P1 & P2 & P3 & P4 --> RM{"prefers-reduced-motion?"}:::q
-    RM -- yes --> STILL["One pre-simulated still<br/><small>180 steps, then never a frame</small>"]:::none
-    RM -- no --> LIVE(["Live field"]):::start
-  end
+  START(["Field mounts when the browser is idle"]):::start --> GPU0{"WebGL2 or<br/>navigator.gpu?"}:::q
+  GPU0 -- no --> NONE["Hero is plain type<br/>nothing missing, nothing broken"]:::none
+  GPU0 -- yes --> OFF{"OffscreenCanvas<br/>transfer + Worker?"}:::q
+  OFF -- yes --> WK["🧵 Worker thread"]:::thread
+  OFF -- no --> MT["🖥️ Main thread<br/>same loop, imported on demand"]:::thread
+  WK -. "worker fails, or has no GPU" .-> MT
+  WK --> A1{"WebGPU adapter and<br/>WGSL compiles?"}:::q
+  MT --> A2{"WebGPU adapter and<br/>WGSL compiles?"}:::q
+  A1 -- yes --> P1["<b>WebGPU · worker</b><br/>the default"]:::best
+  A1 -- no --> P2["<b>WebGL2 · worker</b>"]:::path
+  A2 -- yes --> P3["<b>WebGPU · main</b>"]:::path
+  A2 -- no --> P4["<b>WebGL2 · main</b>"]:::path
+  P1 & P2 & P3 & P4 --> RM{"prefers-reduced-motion?"}:::q
+  RM -- yes --> STILL["One pre-simulated still<br/>180 steps, then never a frame"]:::none
+  RM -- no --> LIVE(["Live field, governed"]):::start
 
   classDef start fill:#ff5d1a,stroke:#ff5d1a,color:#0b0b0c
   classDef q fill:#161618,stroke:#ff5d1a,color:#f2f2f0
@@ -286,7 +290,6 @@ flowchart TD
   classDef best fill:#1f1410,stroke:#ff5d1a,stroke-width:2px,color:#ffffff
   classDef path fill:#161618,stroke:#3a3a40,color:#f2f2f0
   classDef none fill:#161618,stroke:#3a3a40,stroke-dasharray:4 3,color:#a6a6ab
-  style CHOOSE fill:#0b0b0c,stroke:#2a2a2f
 ```
 
 ### Anatomy of a frame
@@ -421,38 +424,35 @@ classDiagram
 The renderer factory and the frame scheduler are injected, so [`tests/loop.test.ts`](tests/loop.test.ts) drives the whole lifecycle in Node with a fake GPU and a fake clock: queueing before the backend exists, visibility, reduced motion, dispose races, governor-driven tier changes, pointer easing.
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','transitionColor':'#8b8b92','transitionLabelColor':'#f2f2f0','compositeBackground':'#0b0b0c','compositeTitleBackground':'#0b0b0c','stateLabelColor':'#f2f2f0','edgeLabelBackground':'#0b0b0c','tertiaryColor':'#0b0b0c','tertiaryTextColor':'#f2f2f0'}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'15px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','transitionColor':'#8b8b92','transitionLabelColor':'#f2f2f0','compositeBackground':'#0b0b0c','compositeTitleBackground':'#0b0b0c','stateLabelColor':'#f2f2f0','edgeLabelBackground':'#0b0b0c','tertiaryColor':'#0b0b0c','tertiaryTextColor':'#f2f2f0','noteBkgColor':'#1f1410','noteBorderColor':'#ff5d1a','noteTextColor':'#ffd9c7'}}}%%
 stateDiagram-v2
   direction LR
-  state "Field loop" as Field {
-    [*] --> Creating
-    Creating --> Ready : renderer resolves
-    Creating --> Unsupported : no GPU API
-    Creating --> Released : dispose arrived first
-    Ready --> Running : visible ∧ motion
+  [*] --> Creating
+  Creating --> Unsupported : no GPU API
+  Creating --> Released : dispose arrived first
+  Creating --> Alive : renderer resolves
+  state "Alive — every message handled" as Alive {
+    direction LR
+    [*] --> Ready
+    Ready --> Running : visible
     Ready --> Still : reduced motion
-    Running --> Paused : off-screen · hidden tab
+    Running --> Paused : off-screen or hidden tab
     Paused --> Running : visible again
     Running --> Still : reduced motion on
     Still --> Running : reduced motion off
-    Still --> Still : resize · theme<br/>(coalesced, 150 ms)
-    Running --> Running : frame · governor step
-    Running --> Lost : context / device lost
+    Running --> Lost : context or device lost
     Lost --> Running : rebuilt
-    Ready --> Released : dispose
-    Running --> Released : dispose
-    Paused --> Released : dispose
-    Still --> Released : dispose
   }
-  Unsupported --> [*]
+  Alive --> Released : dispose
   Released --> [*]
+  Unsupported --> [*]
 
   classDef live fill:#ff5d1a,stroke:#ff5d1a,color:#0b0b0c
   classDef calm fill:#1c1a2e,stroke:#8b7bff,color:#e4e0ff
-  classDef end fill:#161618,stroke:#3a3a40,color:#a6a6ab
+  classDef quiet fill:#161618,stroke:#3a3a40,color:#a6a6ab
   class Running live
   class Still,Paused calm
-  class Released,Unsupported end
+  class Released,Unsupported,Lost quiet
 ```
 
 <br />
@@ -495,11 +495,11 @@ stateDiagram-v2
 **The governor, running.** This chart is not illustrative: it is the real `createGovernor` fed one minute of frames from a simulated device that sustains 16,384 particles but not 32,768. Each probe upward fails and is punished with a longer wait — retries at 3.5 s, 10.2 s, 16.8 s, 27.0 s, 45.1 s — so the field settles where the device is comfortable and stops asking.
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','xyChart':{'backgroundColor':'#0b0b0c','titleColor':'#f2f2f0','xAxisLabelColor':'#a6a6ab','yAxisLabelColor':'#a6a6ab','xAxisTitleColor':'#a6a6ab','yAxisTitleColor':'#a6a6ab','xAxisLineColor':'#3a3a40','yAxisLineColor':'#3a3a40','xAxisTickColor':'#3a3a40','yAxisTickColor':'#3a3a40','plotColorPalette':'#ff5d1a'}}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','xyChart':{'backgroundColor':'#0b0b0c','titleColor':'#f2f2f0','xAxisLabelColor':'#a6a6ab','yAxisLabelColor':'#a6a6ab','xAxisTitleColor':'#a6a6ab','yAxisTitleColor':'#a6a6ab','xAxisLineColor':'#3a3a40','yAxisLineColor':'#3a3a40','xAxisTickColor':'#3a3a40','yAxisTickColor':'#3a3a40','plotColorPalette':'#ff5d1a'}},'xyChart':{'width':900,'height':380,'titleFontSize':17,'plotReservedSpacePercent':55}}}%%
 xychart-beta
-  title "Particle budget over one minute — probes back off exponentially"
-  x-axis "seconds" [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59]
-  y-axis "particles (thousands)" 0 --> 40
+  title "Particle budget, thousands — each failed probe waits twice as long"
+  x-axis "seconds" 0 --> 59
+  y-axis "particles (k)" 0 --> 40
   bar [16, 16, 16, 32, 32, 32, 16, 16, 16, 16, 32, 32, 32, 16, 16, 16, 32, 32, 32, 16, 16, 16, 16, 16, 16, 16, 32, 32, 32, 32, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 32, 32, 32, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16]
 ```
 
@@ -514,25 +514,16 @@ xychart-beta
 Interface motion is specified physically — stiffness, damping, mass — solved **in closed form** for all three damping regimes, and compiled at build time into CSS `linear()` easing functions. Buttons, dialogs, toasts and shared-element view transitions run on them with **zero JavaScript per frame**.
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','clusterBkg':'#0b0b0c','clusterBorder':'#2a2a2f','titleColor':'#a6a6ab','edgeLabelBackground':'#0b0b0c','tertiaryTextColor':'#f2f2f0'}}}%%
-flowchart LR
-  subgraph SOLVE["Solve"]
-    direction TB
-    K["<b>k, c, m, v₀</b>"]:::in --> Z{"ζ = c / 2√(km)"}:::q
-    Z -- "ζ < 1" --> UD["underdamped<br/><small>e^(−ζω₀t)(A cos ω_d t + B sin ω_d t)</small>"]:::f
-    Z -- "ζ ≈ 1" --> CD["critical<br/><small>(A + Bt) e^(−ω₀t)</small>"]:::f
-    Z -- "ζ > 1" --> OD["overdamped<br/><small>slow root via Vieta: r₁ = ω₀² / r₂</small>"]:::f
-  end
-  subgraph COMPILE["Compile"]
-    direction TB
-    ST["<b>settling time</b><br/><small>analytic envelope,<br/>then backward scan</small>"]:::f --> SM["<b>sample</b><br/><small>every 1 ms</small>"]:::f --> RDP["<b>Ramer–Douglas–Peucker</b><br/><small>vertical error ≤ 0.2 %</small>"]:::f
-  end
-  subgraph SHIP["Ship"]
-    direction TB
-    CSS["<b>linear(0, 0.097 2.4%, …, 1)</b><br/><small>--spring-bouncy · 1015 ms</small>"]:::out --> SUP["<b>@supports</b> guard<br/><small>cubic-bezier fallback</small>"]:::out
-  end
-  UD & CD & OD --> ST
-  RDP --> CSS
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'15px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','clusterBkg':'#0b0b0c','clusterBorder':'#2a2a2f','titleColor':'#a6a6ab','edgeLabelBackground':'#0b0b0c','tertiaryTextColor':'#f2f2f0'},'flowchart':{'curve':'basis','nodeSpacing':28,'rankSpacing':44,'padding':14}}}%%
+flowchart TB
+  K(["<b>stiffness k · damping c · mass m · velocity v₀</b>"]):::in --> Z{"damping ratio<br/>ζ = c / 2√(km)"}:::q
+  Z -- "ζ < 1" --> UD["<b>underdamped</b><br/>e^(−ζω₀t) · (A cos ω_d t + B sin ω_d t)"]:::f
+  Z -- "ζ ≈ 1" --> CD["<b>critical</b><br/>(A + Bt) · e^(−ω₀t)"]:::f
+  Z -- "ζ > 1" --> OD["<b>overdamped</b><br/>slow root by Vieta, r₁ = ω₀² / r₂"]:::f
+  UD & CD & OD --> ST["<b>settling time</b><br/>analytic envelope, then a backward scan"]:::f
+  ST --> SM["<b>sample every 1 ms</b>"]:::f --> RDP["<b>Ramer–Douglas–Peucker</b><br/>fewest stops within 0.2 %"]:::f
+  RDP --> CSS["<b>--spring-bouncy: linear(0, 0.0721 2.46%, …, 1)</b><br/>1015 ms · inline at build time"]:::out
+  CSS --> SUP["<b>@supports</b> guard · cubic-bezier fallback"]:::out
 
   classDef in fill:#ff5d1a,stroke:#ff5d1a,color:#0b0b0c
   classDef q fill:#161618,stroke:#ff5d1a,color:#f2f2f0
@@ -543,10 +534,10 @@ flowchart LR
 The three springs that ship, solved by the code above. Gentle and bouncy overshoot, snappy barely does:
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','xyChart':{'backgroundColor':'#0b0b0c','titleColor':'#f2f2f0','xAxisLabelColor':'#a6a6ab','yAxisLabelColor':'#a6a6ab','xAxisTitleColor':'#a6a6ab','yAxisTitleColor':'#a6a6ab','xAxisLineColor':'#3a3a40','yAxisLineColor':'#3a3a40','xAxisTickColor':'#3a3a40','yAxisTickColor':'#3a3a40','plotColorPalette':'#f2f2f0, #8b7bff, #ff5d1a'}}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','xyChart':{'backgroundColor':'#0b0b0c','titleColor':'#f2f2f0','xAxisLabelColor':'#a6a6ab','yAxisLabelColor':'#a6a6ab','xAxisTitleColor':'#a6a6ab','yAxisTitleColor':'#a6a6ab','xAxisLineColor':'#3a3a40','yAxisLineColor':'#3a3a40','xAxisTickColor':'#3a3a40','yAxisTickColor':'#3a3a40','plotColorPalette':'#f2f2f0, #8b7bff, #ff5d1a'}},'xyChart':{'width':900,'height':380,'titleFontSize':17,'plotReservedSpacePercent':55}}}%%
 xychart-beta
-  title "Position over time — snappy (white) · gentle (violet) · bouncy (orange)"
-  x-axis "milliseconds" [0, 25, 50, 75, 100, 125, 150, 175, 200, 225, 250, 275, 300, 325, 350, 375, 400, 425, 450, 475, 500, 525, 550, 575, 600, 625, 650, 675, 700, 725, 750, 775, 800]
+  title "Position over time — snappy · gentle · bouncy"
+  x-axis "milliseconds" 0 --> 800
   y-axis "progress" 0 --> 1.3
   line [0.000, 0.097, 0.290, 0.488, 0.656, 0.782, 0.870, 0.928, 0.964, 0.985, 0.996, 1.001, 1.003, 1.003, 1.003, 1.002, 1.001, 1.001, 1.001, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000]
   line [0.000, 0.045, 0.153, 0.292, 0.437, 0.575, 0.696, 0.797, 0.877, 0.936, 0.979, 1.007, 1.024, 1.033, 1.035, 1.034, 1.030, 1.025, 1.020, 1.015, 1.011, 1.007, 1.005, 1.002, 1.001, 1.000, 0.999, 0.999, 0.999, 0.999, 0.999, 0.999, 0.999]
@@ -603,35 +594,38 @@ flowchart LR
 A `//` inside an embedded shader is code, not prose — so the parser needs to know, at the end of every line, whether it is inside a template literal. A small lexer tracks exactly enough of JavaScript to answer:
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'13px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','transitionColor':'#8b8b92','transitionLabelColor':'#f2f2f0','compositeBackground':'#0b0b0c','compositeTitleBackground':'#0b0b0c','stateLabelColor':'#f2f2f0','edgeLabelBackground':'#0b0b0c','tertiaryColor':'#0b0b0c','tertiaryTextColor':'#f2f2f0'}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'15px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','transitionColor':'#8b8b92','transitionLabelColor':'#f2f2f0','compositeBackground':'#0b0b0c','compositeTitleBackground':'#0b0b0c','stateLabelColor':'#f2f2f0','edgeLabelBackground':'#0b0b0c','tertiaryColor':'#0b0b0c','tertiaryTextColor':'#f2f2f0','noteBkgColor':'#1f1410','noteBorderColor':'#ff5d1a','noteTextColor':'#ffd9c7'}}}%%
 stateDiagram-v2
   direction LR
-  state "createTemplateTracker" as Lexer {
+  state "createTemplateTracker — one context stack" as Lexer {
     [*] --> Code
-    Code --> String : ' or "
-    String --> Code : closing quote
-    Code --> Regex : / after operator or keyword
-    Regex --> Code : closing / outside [class]
-    Code --> Block : /*
-    Block --> Code : */  (may span lines)
-    Code --> Code : JSX &lt;/tag&gt; · /&gt; · // line comment
-    Code --> Template : `
-    Template --> Code : `
-    Template --> Substitution : ${
-    Substitution --> Template : } at depth 0
-    Substitution --> Template2 : nested `
-    Template2 --> Substitution : `
+    Code --> Str : quote
+    Str --> Code : matching quote
+    Code --> Regex : slash after an operator or keyword
+    Regex --> Code : slash outside a class
+    Code --> Block : slash star
+    Block --> Code : star slash, any line later
+    Code --> Template : backtick
+    Template --> Code : backtick
+    Template --> Subst : dollar brace
+    Subst --> Template : brace at depth 0
+    Subst --> Nested : backtick
+    Nested --> Subst : backtick
   }
   note right of Lexer
-    A stack of contexts: each ${…} counts its
-    own braces, so templates nest to any depth.
-    Look-behind runs only on a slash — 8× faster.
+    A JSX closing tag or a self-closing
+    slash is not a regex. The keyword
+    look-behind runs only on a slash:
+    parsing became 8× faster.
   end note
 
+  state "String" as Str
+  state "Substitution" as Subst
+  state "Nested template" as Nested
   classDef tmpl fill:#ff5d1a,stroke:#ff5d1a,color:#0b0b0c
   classDef sub fill:#1c1a2e,stroke:#8b7bff,color:#e4e0ff
-  class Template,Template2 tmpl
-  class Substitution sub
+  class Template,Nested tmpl
+  class Subst sub
 ```
 
 <br />
@@ -698,26 +692,26 @@ flowchart LR
 Every feature is placed deliberately: paid once at build time where possible, moved off the main thread where it runs every frame, and on the main thread only when it must touch the DOM — and then only while it can be seen.
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','quadrant1Fill':'#2a1608','quadrant2Fill':'#1c1a2e','quadrant3Fill':'#161618','quadrant4Fill':'#1b1b1e','quadrant1TextFill':'#ffd9c7','quadrant2TextFill':'#e4e0ff','quadrant3TextFill':'#a6a6ab','quadrant4TextFill':'#a6a6ab','quadrantPointFill':'#ff5d1a','quadrantPointTextFill':'#f2f2f0','quadrantXAxisTextFill':'#a6a6ab','quadrantYAxisTextFill':'#a6a6ab','quadrantInternalBorderStrokeFill':'#3a3a40','quadrantExternalBorderStrokeFill':'#3a3a40','quadrantTitleFill':'#a6a6ab'}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','quadrant1Fill':'#2a1608','quadrant2Fill':'#1c1a2e','quadrant3Fill':'#161618','quadrant4Fill':'#1b1b1e','quadrant1TextFill':'#ffd9c7','quadrant2TextFill':'#e4e0ff','quadrant3TextFill':'#a6a6ab','quadrant4TextFill':'#a6a6ab','quadrantPointFill':'#ff5d1a','quadrantPointTextFill':'#f2f2f0','quadrantXAxisTextFill':'#8b8b92','quadrantYAxisTextFill':'#8b8b92','quadrantInternalBorderStrokeFill':'#3a3a40','quadrantExternalBorderStrokeFill':'#3a3a40','quadrantTitleFill':'#8b8b92'},'quadrantChart':{'chartWidth':760,'chartHeight':560,'pointRadius':6,'pointLabelFontSize':14,'quadrantLabelFontSize':15}}}%%
 quadrantChart
   title Cost map — how often each part runs, and where
-  x-axis Once or on demand --> Every frame
-  y-axis On the main thread --> Off it - GPU, worker, compositor, build
+  x-axis Once, or on demand --> Every frame
+  y-axis On the main thread --> Off the main thread
   quadrant-1 Every frame, off the main thread
   quadrant-2 Paid once, never again
-  quadrant-3 On demand, on the main thread
+  quadrant-3 On demand, main thread
   quadrant-4 Every frame, only while visible
-  Field simulation: [0.94, 0.94]
-  Governor: [0.86, 0.74]
-  Spring playback: [0.70, 0.86]
-  View transitions: [0.40, 0.68]
-  Spring compiler: [0.06, 0.90]
-  Literate parser: [0.12, 0.80]
-  Shiki highlighting: [0.18, 0.66]
-  Command menu ranking: [0.24, 0.16]
-  Vitals observers: [0.32, 0.28]
-  HUD sparkline: [0.84, 0.22]
-  Artwork loops: [0.74, 0.34]
+  Field simulation · GPU: [0.88, 0.92]
+  Governor · worker: [0.8, 0.7]
+  Spring playback · compositor: [0.64, 0.84]
+  View transitions: [0.4, 0.62]
+  Spring compiler · build: [0.12, 0.9]
+  Literate parser · build: [0.18, 0.78]
+  Shiki · build: [0.26, 0.66]
+  Command ranking · keystroke: [0.24, 0.16]
+  Vitals observers: [0.34, 0.32]
+  HUD sparkline · while open: [0.78, 0.22]
+  Artwork loops · while visible: [0.7, 0.38]
 ```
 
 <br />
@@ -727,7 +721,7 @@ quadrantChart
 Content is typed data, not markup. Case studies, posts and readable modules each generate their pages, Open Graph images, sitemap entries and command-menu results from one source of truth.
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'13px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','tertiaryColor':'#1c1c1f','attributeBackgroundColorOdd':'#161618','attributeBackgroundColorEven':'#1c1c1f','edgeLabelBackground':'#0b0b0c','tertiaryTextColor':'#f2f2f0'}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'13px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','tertiaryColor':'#1c1c1f','attributeBackgroundColorOdd':'#161618','attributeBackgroundColorEven':'#1c1c1f','rowOdd':'#161618','rowEven':'#1c1c1f','nodeBorder':'#3a3a40','mainBkg':'#161618','edgeLabelBackground':'#0b0b0c','tertiaryTextColor':'#f2f2f0'}}}%%
 erDiagram
   PORTFOLIO_PROJECT ||--|{ METRIC : reports
   PORTFOLIO_PROJECT ||--|{ PRINCIPLE : states
@@ -779,18 +773,18 @@ erDiagram
 `npm run check` is exactly what CI runs on every pull request, with property tests searching 1,000 cases each. Times are measured locally on Apple Silicon with a warm cache:
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'13px','primaryColor':'#ff5d1a','primaryTextColor':'#0b0b0c','primaryBorderColor':'#ff5d1a','secondaryColor':'#8b7bff','tertiaryColor':'#161618','taskBkgColor':'#ff5d1a','taskBorderColor':'#ff5d1a','taskTextColor':'#0b0b0c','taskTextOutsideColor':'#8b8b92','taskTextLightColor':'#0b0b0c','activeTaskBkgColor':'#8b7bff','activeTaskBorderColor':'#8b7bff','doneTaskBkgColor':'#3a3a40','doneTaskBorderColor':'#3a3a40','critBkgColor':'#ff5d1a','critBorderColor':'#ffd9c7','sectionBkgColor':'#0b0b0c','altSectionBkgColor':'#121214','sectionBkgColor2':'#0b0b0c','gridColor':'#2a2a2f','titleColor':'#8b8b92','todayLineColor':'#ff5d1a'}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','taskBkgColor':'#ff5d1a','taskBorderColor':'#ff5d1a','taskTextColor':'#0b0b0c','taskTextDarkColor':'#0b0b0c','taskTextOutsideColor':'#8b8b92','taskTextLightColor':'#0b0b0c','taskTextClickableColor':'#0b0b0c','activeTaskBkgColor':'#f2f2f0','activeTaskBorderColor':'#f2f2f0','doneTaskBkgColor':'#8b7bff','doneTaskBorderColor':'#8b7bff','critBkgColor':'#ff5d1a','critBorderColor':'#ff5d1a','sectionBkgColor':'#0b0b0c','altSectionBkgColor':'#121214','sectionBkgColor2':'#0b0b0c','gridColor':'#2a2a2f','titleColor':'#8b8b92','todayLineColor':'#ff5d1a'},'gantt':{'barHeight':30,'barGap':8,'topPadding':56,'leftPadding':110,'fontSize':14,'sectionFontSize':14,'numberSectionStyles':2}}}%%
 gantt
-  title npm run check — 13.5 s end to end
+  title npm run check — 13.5 s, measured
   dateFormat x
-  axisFormat %S.%L s
+  axisFormat %S s
   section Static
-    ESLint · next/core-web-vitals         :done, lint, 0, 1800ms
-    next typegen + tsc --noEmit (strict)  :done, types, after lint, 1900ms
+    ESLint                          :done, lint, 0, 1800ms
+    typegen + tsc, strict           :done, types, after lint, 1900ms
   section Tests
-    55 tests · node:test                  :active, test, after types, 500ms
+    55 tests                        :active, test, after types, 500ms
   section Build
-    next build · 58 static pages          :crit, build, after test, 9300ms
+    next build · 58 static pages    :crit, build, after test, 9300ms
 ```
 
 ### Property-based tests, without a framework
@@ -819,7 +813,7 @@ flowchart LR
 It has earned its place. At 1,000 runs it found a 17.7-second spring whose compiled stops were 0.0066 off the true motion, because percentages printed to two decimals could not resolve 1 ms on a long curve. Stop precision now scales with duration.
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','pieTitleTextColor':'#8b8b92','pieSectionTextColor':'#0b0b0c','pieLegendTextColor':'#8b8b92','pieStrokeColor':'#0b0b0c','pieOuterStrokeColor':'#3a3a40','pie1':'#ff5d1a','pie2':'#ff7a3d','pie3':'#ff9761','pie4':'#8b7bff','pie5':'#a597ff','pie6':'#c0b5ff','pie7':'#f2f2f0','pie8':'#cfcfd2','pie9':'#a6a6ab','pie10':'#8b8b92'}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','pieTitleTextColor':'#8b8b92','pieSectionTextColor':'#0b0b0c','pieLegendTextColor':'#8b8b92','pieStrokeColor':'#0b0b0c','pieOuterStrokeColor':'#3a3a40','pieOpacity':'1','pieTitleTextSize':'18px','pieSectionTextSize':'14px','pieLegendTextSize':'14px','pie1':'#ff5d1a','pie2':'#ff7a3d','pie3':'#ff9761','pie4':'#8b7bff','pie5':'#a597ff','pie6':'#c0b5ff','pie7':'#f2f2f0','pie8':'#cfcfd2','pie9':'#a6a6ab','pie10':'#8b8b92'}}}%%
 pie showData
   title 55 tests by suite
   "literate · lexer & parser" : 10
@@ -889,7 +883,7 @@ Audited with axe-core 4.11 on **14 routes, in light and dark: 0 violations**. ax
 <sub>Lines in tracked TypeScript, TSX, SCSS and MDX.</sub>
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'13px'},'sankey':{'showValues':true,'linkColor':'gradient','nodeAlignment':'justify'}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','textColor':'#8b8b92'},'sankey':{'width':900,'height':520,'showValues':true,'linkColor':'gradient','nodeAlignment':'justify'}}}%%
 sankey-beta
 Commonline,src/styles,3864
 Commonline,src/components,2524
@@ -897,12 +891,12 @@ Commonline,src/lib/field,1880
 Commonline,src/app,1727
 Commonline,src/lib,1563
 Commonline,tests,831
-Commonline,scripts + content,101
-src/lib/field,WebGPU · webgpu + wgsl,600
-src/lib/field,WebGL2 · renderer + shaders,613
-src/lib/field,Loop · loop + governor,466
-src/lib/field,Contract · backend + select + protocol,152
-src/lib/field,Glue · worker + stats,49
+Commonline,"scripts, content",101
+src/lib/field,"WebGPU: webgpu, wgsl",600
+src/lib/field,"WebGL2: renderer, shaders",613
+src/lib/field,"Loop: loop, governor",466
+src/lib/field,"Contract: backend, select, protocol",152
+src/lib/field,"Glue: worker, stats",49
 src/styles,_instruments.scss,888
 src/styles,_home.scss,630
 src/styles,_pages.scss,612
