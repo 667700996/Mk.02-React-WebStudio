@@ -109,3 +109,19 @@ Identity: Mk.02 is the **React / WebGPU** entry of the series. The series sectio
 * The README stays the main stage.
 * `docs/field-uniforms.md`: the full byte-level reference for the three uniform blocks and the particle record. It is too detailed for the README, which keeps the packet diagram of `Simulation` and links here.
 * `docs/next-steps.md` is not rewritten (owner's document). The README roadmap supersedes it, and the final report lists it as stale.
+
+## 8. Changes after review
+
+Review round 1 found that the requirement diagram repeated the decision → test table, and the quadrant chart repeated the spring token table. Both were removed, because the rule against duplicated information outranks type variety. After round 1, the README had 22 diagrams of 16 types.
+
+Later rounds removed five more diagrams, for the same reason or because they were unreadable on GitHub:
+
+* the sankey (its links vanish in dark mode);
+* the governor tier state diagram (it repeated the tier table);
+* the architecture-beta diagram (it repeated the owner table and used off-brand default icons);
+* the timeline (lost in dark mode; it became a dated table of commit links);
+* the mindmap (it repeated the At-a-glance table; its leaves became a "Built from" column).
+
+Round 7 also replaced the pie with one sentence, because its largest slice was a catch-all and the sentence carried the same data.
+
+The shipped README has **16 diagrams of 11 types**: sequence, flowchart (×4), block, packet, class, state, xychart (×3), er, gantt, treemap and kanban. Its mmdc and GitHub-viewer validation is recorded in `README_REVIEW.md`.

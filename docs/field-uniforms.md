@@ -1,8 +1,8 @@
 # Field memory reference
 
-This is the byte-level contract between the CPU and the two GPU backends of the particle field. The README shows the `Simulation` block as a packet diagram. This page lists everything else.
+This is the byte-level contract between the CPU and the two GPU backends of the particle field. The README draws the `Simulation` block as a packet diagram. This page lists every block, that one included.
 
-[← Back to the README](../README.md#-1--a-gpu-particle-field-off-the-main-thread)
+[← Back to the README](../README.md#1--a-gpu-particle-field-off-the-main-thread)
 
 Sources: [`src/lib/field/wgsl.ts`](../src/lib/field/wgsl.ts) (structs and size constants), [`src/lib/field/webgpu.ts`](../src/lib/field/webgpu.ts) (writes), [`src/lib/field/shaders.ts`](../src/lib/field/shaders.ts) and [`src/lib/field/renderer.ts`](../src/lib/field/renderer.ts) (the WebGL2 equivalents).
 
@@ -18,6 +18,7 @@ One `vec4<f32>` per particle, 16 bytes. The GPU owns it; the CPU writes it once,
 | 12 | `seed` | f32 | fixed per particle; picks the lifespan, `mix(5, 11, fract(seed · 7.31))` s, and whether the particle is drawn in the accent colour (`seed < accentRatio`) |
 
 Buffer size = capacity × 16 B. At the top tier (65,536 particles) that is **1 MiB**.
+
 * **WebGPU**: one `STORAGE` buffer, updated in place by the compute pass (`array<vec4f>`, `read_write`).
 * **WebGL2**: two buffers that alternate as transform-feedback source and target.
 

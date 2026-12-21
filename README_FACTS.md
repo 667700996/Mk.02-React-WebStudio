@@ -86,7 +86,7 @@ From `package.json` `scripts`:
 | Command | Runs | Measured here (wall, `time -p`) |
 |---|---|---|
 | `npm run dev` | `next dev` | not timed |
-| `npm run build` | `next build` | **8.89 s** (warm `.next` cache); 58 static pages |
+| `npm run build` | `next build` | **8.89 s** (warm `.next` cache); Next's progress counter says 58; `.next/prerender-manifest.json` lists 55 routes (29 pages, 21 OG images, `/_not-found`, feed, sitemap, robots, favicon) |
 | `npm start` | `next start` | used for every capture on port 3124 |
 | `npm run lint` | `eslint` | **1.56 s** (4.94 s with a server and Chrome running) |
 | `npm run typecheck` | `next typegen && tsc --noEmit` | **1.08 s** (4.27 s under load) |
@@ -289,7 +289,7 @@ The same bench with `next start` and Chrome running gave 0.576 ms / 0.091 / 3.38
 **Accessibility**: axe-core 4.11.0 injected into the production build. **15 routes × 2 themes = 30 runs, 0 violations**: `/`, `/work/halo`, `/work/flux`, `/work/axiom`, `/about`, `/blog`, `/blog/first-post`, `/blog/second-post`, `/blog/third-post`, `/contact`, `/colophon`, `/source`, `/source/spring`, `/privacy`, `/terms`. Script: `/private/tmp/claude-501/s/837825930927/scratchpad/tools/measure.mjs`.
 
 **Build output** (`npm run build`):
-* 58 static pages.
+* Next's progress counter: 58. Prerender manifest: 55 routes (29 pages, 21 OG images, `/_not-found`, feed, sitemap, robots, favicon); `/api/contact` is dynamic.
 * Page JS: `/` 5.52 kB (116 kB first load), `/colophon` 4.17 kB, `/contact` 3.19 kB, `/work/[slug]` 1.96 kB.
 * Shared first-load JS: 103 kB.
 
@@ -351,3 +351,19 @@ The same bench with `next start` and Chrome running gave 0.576 ms / 0.091 / 3.38
 2. Is the copyright holder "Hwan" (LICENSE) the name to show in the README footer?
 3. `x.com/commonlinestudio` and `youtube.com/@commonlinestudio` are configured in `siteConfig.ts`. Are they real accounts? The README does not link them until confirmed.
 4. Is adding `"engines": { "node": ">=22.18" }` to `package.json` wanted? It is a code change, so it was not made.
+
+## 16. GitHub rendering behaviour (verified 2026-12-21)
+
+Checked against GitHub itself, not against a local renderer: the `/markdown` API (`mode: gfm`, `context: 667700996/Mk.02-React-WebStudio`), the live repository page, and GitHub's Mermaid viewer (`viewscreen.githubusercontent.com/markdown/mermaid`, driven with the same messages github.com sends it, client-side only).
+
+| Finding | Evidence | Consequence in the README |
+| :-- | :-- | :-- |
+| `$…$` and `$$…$$` math goes through Markdown escaping first: `\,` `\;` `\!` lose their backslash | live page HTML of commit `19121afd`: `$f=e^{-\lvert\mathbf{d}\rvert^{2}/0.045},s$` | all math uses `` $`…`$ `` (inline) and ```` ```math ```` (display); API output now keeps `\,` |
+| `\operatorname` is refused: "The following macros are not allowed: operatorname" | MathJax error box in the rendered preview | `\mathrm{snoise}`, `\mathrm{mix}`, `\mathrm{fract}` |
+| `<` and `>` inside `` $`…`$ `` are escaped twice (`&amp;lt;`) | API output | `\lt` and `\gt` |
+| Math inside footnotes is not rendered | API output: the footnote kept `$<code>…</code>$` | the Vieta footnote uses Unicode, r₁r₂ = ω₀² |
+| A custom `fontFamily` in a Mermaid init clips the last glyph of node labels | viewer screenshots ("WebGPURendere", "Governoı") | no `fontFamily`; Mermaid's default face |
+| Sankey links are drawn with `mix-blend-mode: multiply`, so they nearly vanish on `#0d1117`; `themeCSS` is ignored | dark viewer screenshots, with and without `themeCSS` | static fallback (links visible) in `<details>` |
+| Heading anchors for `✦ Demo` and `◆ 1 · A GPU …` are `#-demo` and `#-1--a-gpu-particle-field-off-the-main-thread` | `id="user-content-…"` on the live page | all 68 in-page links (30 distinct anchors) resolve against the live page |
+| Heading glyphs were later removed (round 4), so anchors are now `#demo` and `#1--a-gpu-particle-field-off-the-main-thread` | link check against the heading slugs | all in-page links resolve |
+| The `/markdown` API in `gfm` mode turns soft line breaks into `<br>`; the repository page does not | API output | the badge row is written on one line, so both agree |
