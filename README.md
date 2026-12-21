@@ -1,993 +1,1502 @@
+<a id="top"></a>
+
 <div align="center">
 
-<img src="public/og-commonline-2026.png" alt="Commonline — Make complexity feel inevitable. Design engineering · Seoul / Worldwide" width="100%" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-dark.svg">
+  <img src="docs/media/hero-light.svg" width="100%" alt="Commonline Studio, Mk.02 React WebStudio. The tagline “Make complexity feel inevitable.” over curl-noise flow lines stirred by a pointer, the particle field from the site’s hero.">
+</picture>
 
-<br />
-<br />
+<br>
 
-# Commonline Studio
+**A design-engineering portfolio built with Next.js 15 and React 19, whose hero is a 65,536-particle GPU simulation and whose every claim links to the code that makes it true.**
 
-### A design-engineering portfolio that proves every claim it makes — in code the site typesets itself.
+<br>
 
-<br />
+[![CI](https://github.com/667700996/Mk.02-React-WebStudio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/667700996/Mk.02-React-WebStudio/actions/workflows/ci.yml)
+[![Next.js 15.5](https://img.shields.io/badge/Next.js-15.5-111112?logo=nextdotjs&logoColor=white)](package.json)
+[![React 19.1](https://img.shields.io/badge/React-19.1-111112?logo=react&logoColor=61DAFB)](package.json)
+[![TypeScript strict](https://img.shields.io/badge/TypeScript-strict-111112?logo=typescript&logoColor=3178C6)](tsconfig.json)
+[![WebGPU + WebGL2](https://img.shields.io/badge/GPU-WebGPU_%2B_WebGL2-ff5d1a)](src/lib/field)
+[![MIT](https://img.shields.io/badge/license-MIT-4f4f55)](LICENSE)
 
-[![Next.js](https://img.shields.io/badge/Next.js-15.5-0b0b0c?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org)
-[![React](https://img.shields.io/badge/React-19.1-0b0b0c?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-strict-0b0b0c?style=for-the-badge&logo=typescript&logoColor=3178C6)](tsconfig.json)
-[![WebGPU](https://img.shields.io/badge/WebGPU-compute-0b0b0c?style=for-the-badge&logo=webgpu&logoColor=ff5d1a)](src/lib/field/webgpu.ts)
-[![WebGL2](https://img.shields.io/badge/WebGL2-fallback-0b0b0c?style=for-the-badge&logo=webgl&logoColor=ff5d1a)](src/lib/field/renderer.ts)
-
-[![Tests](https://img.shields.io/badge/tests-55_passing-ff5d1a?style=flat-square)](tests)
-[![Property runs](https://img.shields.io/badge/property_runs-1000_in_CI-ff5d1a?style=flat-square)](tests/support/property.ts)
-[![axe](https://img.shields.io/badge/axe--core-0_violations-ff5d1a?style=flat-square)](#-accessibility)
-[![Runtime deps](https://img.shields.io/badge/UI_%26_animation_libraries-0-ff5d1a?style=flat-square)](package.json)
-[![Page JS](https://img.shields.io/badge/home_page_JS-5.5_kB-ff5d1a?style=flat-square)](#-budgets)
-[![License](https://img.shields.io/badge/license-MIT-3a3a40?style=flat-square)](LICENSE)
-
-<br />
-
-**[Architecture](#-architecture)** &nbsp;·&nbsp;
-**[The field](#-1--a-gpu-particle-field-off-the-main-thread)** &nbsp;·&nbsp;
-**[Governor](#-2--a-quality-governor-not-a-guess)** &nbsp;·&nbsp;
-**[Springs](#-3--springs-compiled-to-css)** &nbsp;·&nbsp;
-**[Literate source](#-4--literate-source)** &nbsp;·&nbsp;
-**[Instruments](#-5--instruments)** &nbsp;·&nbsp;
-**[Quality](#-quality)**
-
-</div>
-
-<br />
+<br>
 
 <table>
   <tr>
-    <td align="center" width="16.6%"><h3>65,536</h3><sub>particles, simulated<br />entirely on the GPU</sub></td>
-    <td align="center" width="16.6%"><h3>60 fps</h3><sub>p99 frame 17.5 ms<br />at full quality</sub></td>
-    <td align="center" width="16.6%"><h3>≈ 3 ms</h3><sub>GPU time per frame,<br />measured by timer queries</sub></td>
-    <td align="center" width="16.6%"><h3>≈ 100 ms</h3><sub>LCP in a production<br />build · CLS 0</sub></td>
-    <td align="center" width="16.6%"><h3>4 paths</h3><sub>WebGPU · WebGL2 ×<br />worker · main thread</sub></td>
-    <td align="center" width="16.6%"><h3>0</h3><sub>UI kits, animation<br />libraries, 3D engines</sub></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/particles-dark.svg"><img src="docs/media/metrics/particles-light.svg" width="200" alt="65,536 particles on the GPU, simulated per frame"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/paths-dark.svg"><img src="docs/media/metrics/paths-light.svg" width="200" alt="4 rendering paths: WebGPU or WebGL2, in a worker or on the main thread"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/tests-dark.svg"><img src="docs/media/metrics/tests-light.svg" width="200" alt="55 tests, with 1,000 property runs per property in CI"></picture></td>
+  </tr>
+  <tr>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/axe-dark.svg"><img src="docs/media/metrics/axe-light.svg" width="200" alt="0 axe-core violations across 15 routes in both themes"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/js-dark.svg"><img src="docs/media/metrics/js-light.svg" width="200" alt="5.5 kB of page JavaScript on the home route, production build"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/deps-dark.svg"><img src="docs/media/metrics/deps-light.svg" width="200" alt="8 runtime dependencies, no UI or animation kit"></picture></td>
   </tr>
 </table>
 
-<br />
+**[Demo](#-demo)** · **[Gallery](#-gallery)** · **[Quick start](#-quick-start)** · **[Architecture](#-architecture)** · **[Deep dives](#-1--a-gpu-particle-field-off-the-main-thread)** · **[Performance](#-performance)** · **[Quality](#-quality)** · **[The Mk series](#-the-mk-series)**
 
-> [!NOTE]
-> **The site is its own case study.** Every engineering claim on it links to the code that makes it true, and that code is rendered — from its own comments — as readable, literate pages at [`/source`](src/app/source). Nothing in the runtime dependency list was added for the work described here: below Next.js, React and SCSS everything is platform API, written by hand.
+</div>
 
-<br />
+<br>
 
-## ✦ Contents
+Commonline Studio is the portfolio site of an independent design-engineering practice in Seoul. Its hero is a particle field computed on the GPU, its motion comes from physical springs compiled to CSS, and its source modules are typeset on the site itself.
 
-<table>
-<tr>
-<td valign="top" width="33%">
+This README is for two readers. People evaluating the work can stay in the demo and the gallery. Engineers can follow any claim down to a file, a line and the test that keeps it true.
 
-**Overview**
-- [The system in one picture](#-the-system-in-one-picture)
-- [Architecture](#-architecture)
-- [Quick start](#-quick-start)
+Every number below was measured for this README, and the environment is given next to each one.
 
-</td>
-<td valign="top" width="33%">
-
-**Deep dives**
-1. [GPU particle field](#-1--a-gpu-particle-field-off-the-main-thread)
-2. [Quality governor](#-2--a-quality-governor-not-a-guess)
-3. [Springs compiled to CSS](#-3--springs-compiled-to-css)
-4. [Literate source](#-4--literate-source)
-5. [Instruments](#-5--instruments)
-
-</td>
-<td valign="top" width="33%">
-
-**Engineering**
-- [Where the work happens](#-where-the-work-happens)
-- [Content model](#-content-model)
-- [Quality](#-quality) · [Benchmarks](#-benchmarks)
-- [Accessibility](#-accessibility) · [Budgets](#-budgets)
-- [Codebase](#-codebase) · [History](#-history)
-
-</td>
-</tr>
-</table>
-
-<br />
-
-## ✦ The system in one picture
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'15px','lineColor':'#8b8b92','git0':'#ff5d1a','gitBranchLabel0':'#0b0b0c','cScale0':'#ff5d1a','cScale1':'#26262a','cScale2':'#1c1a2e','cScale3':'#26262a','cScale4':'#1c1a2e','cScale5':'#26262a','cScale6':'#1c1a2e','cScale7':'#26262a','cScale8':'#1c1a2e','cScale9':'#26262a','cScale10':'#1c1a2e','cScale11':'#26262a','cScaleLabel0':'#0b0b0c','cScaleLabel1':'#f2f2f0','cScaleLabel2':'#f2f2f0','cScaleLabel3':'#f2f2f0','cScaleLabel4':'#f2f2f0','cScaleLabel5':'#f2f2f0','cScaleLabel6':'#f2f2f0','cScaleLabel7':'#f2f2f0','cScaleLabel8':'#f2f2f0','cScaleLabel9':'#f2f2f0','cScaleLabel10':'#f2f2f0','cScaleLabel11':'#f2f2f0'}}}%%
-mindmap
-  root((**Commonline**))
-    GPU field
-      WebGPU compute shader
-      WebGL2 transform feedback
-      OffscreenCanvas worker
-      Curl of simplex noise
-    Governor
-      Learned refresh rate
-      p90 overrun · headroom
-      Exponential backoff
-      GPU-time veto
-    Motion
-      Closed-form springs
-      CSS linear easing tokens
-      View Transitions
-    Literate source
-      Comments become prose
-      Template-aware lexer
-      Shiki, both themes
-    Instruments
-      LCP · CLS · INP · TTFB
-      Long Animation Frames
-      Frame histogram
-    Craft
-      Property-based tests
-      Benchmarks
-      axe-clean, both themes
-```
-
-<br />
-
-## ✦ Architecture
-
-Four execution contexts, each doing only what it is best at. Build time precomputes everything that can be precomputed; the main thread owns the DOM and nothing else; a worker owns the frame loop; the GPU owns every particle.
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'15px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','clusterBkg':'#0b0b0c','clusterBorder':'#2a2a2f','titleColor':'#a6a6ab','edgeLabelBackground':'#0b0b0c','tertiaryTextColor':'#f2f2f0'},'flowchart':{'curve':'basis','nodeSpacing':28,'rankSpacing':44,'padding':14}}}%%
-flowchart TB
-  subgraph BUILD["⚙️&nbsp; BUILD TIME · Node — paid once"]
-    S["<b>spring.ts</b><br/>closed-form oscillator"]:::code -- "RDP → linear()" --> T["<b>motion tokens</b><br/>inline CSS"]:::out
-    L["<b>literate.ts</b><br/>comments → prose"]:::code -- "Shiki · both themes" --> P["<b>/source/*</b><br/>15 pages · OG cards"]:::out
-    M["<b>MDX posts</b>"]:::code --> B["<b>/blog · /feed.xml</b>"]:::out
-  end
-
-  DOC[["📄&nbsp; static HTML + CSS — prerendered at build time"]]:::doc
-
-  subgraph MAIN["🖥️&nbsp; MAIN THREAD — owns the DOM, nothing else"]
-    F["<b>Field.tsx</b><br/>observers · pointer · theme"]:::code
-    V["<b>vitals.ts</b><br/>LCP · CLS · INP · LoAF"]:::code
-    FS[("field stats")]:::store
-    H["<b>HUD</b><br/>press P"]:::out
-  end
-
-  subgraph WORKER["🧵&nbsp; WORKER — owns the frame loop"]
-    W["<b>field.worker.ts</b>"]:::code --> LP["<b>loop.ts</b><br/>rAF · lifecycle"]:::code
-    LP <--> G["<b>governor.ts</b><br/>quality tiers"]:::code
-    LP --> SEL{"<b>select.ts</b>"}:::decide
-  end
-
-  subgraph GPU["⚡&nbsp; GPU — owns every particle"]
-    WG["<b>webgpu.ts</b><br/>WGSL compute, in place"]:::gpu
-    GL["<b>renderer.ts</b><br/>WebGL2 transform feedback"]:::gpu2
-  end
-
-  T & P & B --> DOC
-  DOC --> F
-  DOC --> V
-  F == "postMessage · ToField" ==> W
-  W -. "FromField · stats" .-> FS
-  V --> H
-  FS --> H
-  SEL == "first" ==> WG
-  SEL -- "fallback" --> GL
-
-  classDef code fill:#161618,stroke:#3a3a40,color:#f2f2f0
-  classDef out fill:#1f1410,stroke:#ff5d1a,color:#ffd9c7
-  classDef doc fill:#0b0b0c,stroke:#8b8b92,color:#f2f2f0
-  classDef store fill:#1c1a2e,stroke:#8b7bff,color:#e4e0ff
-  classDef decide fill:#2a1608,stroke:#ff5d1a,color:#ffffff
-  classDef gpu fill:#ff5d1a,stroke:#ff5d1a,color:#0b0b0c
-  classDef gpu2 fill:#2a1608,stroke:#ff5d1a,color:#ffd9c7
-```
-
-<br />
-
-## ✦ Quick start
-
-```bash
-npm install
-npm run dev        # → http://localhost:3000
-```
-
-| Command | What it does |
-| :-- | :-- |
-| `npm run dev` | Development server |
-| `npm test` | 55 unit and property tests — `node:test` with type stripping, no framework (Node 22.18+) |
-| `npm run bench` | Micro-benchmarks for the hot paths, median and p10–p90 |
-| `npm run check` | Lint → types → tests → production build: exactly what CI runs |
-
-| On the site | |
-| :-- | :-- |
-| <kbd>P</kbd> | Performance monitor: vitals, frame histogram, field telemetry |
-| <kbd>G</kbd> | 12-column grid and 8-pt rhythm overlay |
-| <kbd>⌘</kbd> <kbd>K</kbd> &nbsp;or&nbsp; <kbd>/</kbd> | Command menu with fuzzy ranking |
-| <kbd>←</kbd> <kbd>→</kbd> | Step through case studies with shared-element transitions |
-| `/?field=webgl2` · `?field=main` · `?field=webgl2,main` | Force any of the field's four rendering paths |
-
-<br />
-
----
-
-<br />
-
-## ◆ 1 · A GPU particle field, off the main thread
-
-<sub>[`src/lib/field/`](src/lib/field) · readable at `/source/field-*` · tested in [`tests/loop.test.ts`](tests/loop.test.ts)</sub>
-
-Behind the hero, up to **65,536 particles** flow through a divergence-free velocity field — the curl of two octaves of 3D simplex noise, with time as the third axis — and the pointer stirs it as a soft-cored vortex. Not one particle is touched by the CPU.
-
-### Boot: nothing competes with first paint
-
-The canvas is created only when the browser is idle, transferred to a worker, and the GPU device is acquired *and every pipeline compiled* before the canvas is committed to an API — because a canvas can never switch APIs afterwards.
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','actorBkg':'#161618','actorBorder':'#3a3a40','actorTextColor':'#f2f2f0','actorLineColor':'#3a3a40','signalColor':'#a6a6ab','signalTextColor':'#f2f2f0','labelBoxBkgColor':'#ff5d1a','labelBoxBorderColor':'#ff5d1a','labelTextColor':'#0b0b0c','loopTextColor':'#ffd9c7','noteBkgColor':'#1f1410','noteBorderColor':'#ff5d1a','noteTextColor':'#ffd9c7','activationBkgColor':'#ff5d1a','activationBorderColor':'#ff5d1a','sequenceNumberColor':'#0b0b0c'}}}%%
-sequenceDiagram
-  autonumber
-  participant P as 🖥️ Field.tsx
-  participant W as 🧵 Worker
-  participant S as select.ts
-  participant D as ⚡ GPU
-  participant L as loop.ts
-
-  rect rgb(17, 17, 19)
-  Note over P: requestIdleCallback — never an LCP candidate
-  P->>P: create canvas · transferControlToOffscreen()
-  P->>W: init { canvas, size, theme, tier, prefer }
-  P-)W: resize · visible · theme · motion
-  Note right of W: state messages queue until<br/>the backend exists — none are lost
-  W->>S: createRenderer(canvas, 65 536)
-  S->>D: requestAdapter({ powerPreference: 'low-power' })
-  D-->>S: adapter (+ timestamp-query)
-  S->>D: create*PipelineAsync × 3
-  alt WGSL accepted
-    D-->>S: pipelines
-    S->>D: canvas.getContext('webgpu')
-  else rejected by this engine's compiler
-    S->>D: canvas.getContext('webgl2')
-  end
-  S-->>L: FieldRenderer
-  L-->>P: ready { api, gpuTimer, capacity }
-  end
-
-  rect rgb(31, 20, 16)
-  loop every animation frame, while visible
-    L->>D: simulate · persist · deposit
-    D-->>L: GPU time (timer query)
-    L->>L: governor.sample()
-    L--)P: stats every 500 ms
-  end
-  end
-```
-
-### Four ways to draw, one picture
-
-[`select.ts`](src/lib/field/select.ts) and [`Field.tsx`](src/components/Field.tsx) choose a path on every device; all of them render the same image. Each can be forced from the URL, so all four run on one machine — and the [colophon](src/app/colophon/page.tsx) links to each.
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'15px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','clusterBkg':'#0b0b0c','clusterBorder':'#2a2a2f','titleColor':'#a6a6ab','edgeLabelBackground':'#0b0b0c','tertiaryTextColor':'#f2f2f0'},'flowchart':{'curve':'basis','nodeSpacing':28,'rankSpacing':44,'padding':14}}}%%
-flowchart TD
-  START(["Field mounts when the browser is idle"]):::start --> GPU0{"any GPU API?"}:::q
-  GPU0 -- no --> NONE["Hero is plain type<br/>nothing missing, nothing broken"]:::none
-  GPU0 -- yes --> OFF{"can transfer<br/>to a worker?"}:::q
-  OFF -- yes --> WK["🧵 Worker thread"]:::thread
-  OFF -- no --> MT["🖥️ Main thread<br/>same loop, imported on demand"]:::thread
-  WK -. "worker fails, or has no GPU" .-> MT
-  WK --> A1{{"WebGPU adapter +<br/>WGSL compiles?"}}:::q
-  MT --> A2{{"WebGPU adapter +<br/>WGSL compiles?"}}:::q
-  A1 -- yes --> P1["<b>WebGPU · worker</b><br/>the default"]:::best
-  A1 -- no --> P2["<b>WebGL2 · worker</b>"]:::path
-  A2 -- yes --> P3["<b>WebGPU · main</b>"]:::path
-  A2 -- no --> P4["<b>WebGL2 · main</b>"]:::path
-  P1 & P2 & P3 & P4 --> RM{{"prefers-reduced-motion?"}}:::q
-  RM -- yes --> STILL["One pre-simulated still<br/>180 steps, then never a frame"]:::none
-  RM -- no --> LIVE(["Live field, governed"]):::start
-
-  classDef start fill:#ff5d1a,stroke:#ff5d1a,color:#0b0b0c
-  classDef q fill:#161618,stroke:#ff5d1a,color:#f2f2f0
-  classDef thread fill:#1c1a2e,stroke:#8b7bff,color:#e4e0ff
-  classDef best fill:#1f1410,stroke:#ff5d1a,stroke-width:2px,color:#ffffff
-  classDef path fill:#161618,stroke:#3a3a40,color:#f2f2f0
-  classDef none fill:#161618,stroke:#3a3a40,stroke-dasharray:4 3,color:#a6a6ab
-```
-
-### Anatomy of a frame
-
-Both backends do the same work in different shapes. WebGPU updates particles **in place** in a storage buffer and draws them as instanced quads (WebGPU has no point size); WebGL2 ping-pongs between two buffers with transform feedback. Either way the CPU writes 144 bytes of uniforms per frame, and nothing else.
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','clusterBkg':'#0b0b0c','clusterBorder':'#2a2a2f','titleColor':'#a6a6ab','edgeLabelBackground':'#0b0b0c','tertiaryTextColor':'#f2f2f0'}}}%%
-flowchart LR
-  U["<b>CPU</b><br/><small>144 bytes of<br/>uniforms per frame</small>"]:::cpu
-
-  subgraph WEBGPU["WebGPU · one command buffer"]
-    direction LR
-    C["<b>Compute pass</b><br/><small>256 per workgroup<br/>curl · vortex · respawn</small>"]:::pass --> R["<b>Render pass</b><br/><small>① fade previous trail<br/>② instanced quads, draw(4, n)</small>"]:::pass --> CP["<b>copyTextureToTexture</b><br/><small>trail → swap chain</small>"]:::pass
-    C -. "timestamp 0" .- TS(("GPU ms")):::time
-    R -. "timestamp 1" .- TS
-  end
-
-  subgraph WEBGL["WebGL2 · four passes"]
-    direction LR
-    G1["<b>Simulate</b><br/><small>transform feedback<br/>RASTERIZER_DISCARD</small>"]:::pass --> G2["<b>Persist</b><br/><small>decay × trail − floor</small>"]:::pass --> G3["<b>Deposit</b><br/><small>gl.POINTS, premultiplied</small>"]:::pass --> G4["<b>Blit</b><br/><small>blitFramebuffer</small>"]:::pass
-    G1 -. "buffer A ⇄ B" .- G1
-  end
-
-  U ==> C
-  U ==> G1
-
-  classDef cpu fill:#ff5d1a,stroke:#ff5d1a,color:#0b0b0c
-  classDef pass fill:#161618,stroke:#3a3a40,color:#f2f2f0
-  classDef time fill:#1c1a2e,stroke:#8b7bff,color:#e4e0ff
-```
+<br>
 
 <details>
-<summary><b>Why trails need a floor, not just a decay</b></summary>
-<br />
+<summary><b>Contents</b></summary>
 
-Persistence multiplies last frame by a per-*second* decay — identical at 60 and 120 Hz — **and** subtracts a floor of 1.5/255. Multiplication alone stalls in 8-bit storage: once a channel reaches 1/255, `round(1 × 0.9)` is still 1, and every particle leaves a ghost forever.
+<br>
+
+| Showcase | Use it | How it works | Proof | Project |
+| :-- | :-- | :-- | :-- | :-- |
+| [Demo](#-demo) | [Quick start](#-quick-start) | [Architecture](#-architecture) | [Performance](#-performance) | [Design decisions](#-design-decisions) |
+| [Gallery](#-gallery) | [Installation](#-installation) | [◆ 1 GPU field](#-1--a-gpu-particle-field-off-the-main-thread) | [Quality](#-quality) | [Lineage](#-lineage) |
+| [At a glance](#-at-a-glance) | [Usage](#-usage) | [◆ 2 Governor](#-2--a-quality-governor-not-a-guess) | [Accessibility](#-accessibility) | [Codebase](#-codebase) |
+| [Why](#-why) | [Reference](#-reference) | [◆ 3 Springs](#-3--springs-compiled-to-css) | | [Development](#-development) |
+| | [FAQ](#-faq-and-troubleshooting) | [◆ 4 Literate source](#-4--literate-source) | | [History](#-history) · [Roadmap](#-roadmap) |
+| | [Glossary](#-glossary) | [◆ 5 Instruments](#-5--instruments) | | [Mk series](#-the-mk-series) · [License](#-license-and-credits) |
+| | | [Data model](#-data-model) | | |
 
 </details>
 
-### The bytes on the wire to the GPU
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/divider-dark.svg"><img src="docs/media/divider-light.svg" width="100%" alt=""></picture>
 
-Uniform structs are laid out by hand to WGSL's alignment rules — a `vec4f` must start on a 16-byte boundary — and written with typed-array views at exact offsets ([`wgsl.ts`](src/lib/field/wgsl.ts), [`webgpu.ts`](src/lib/field/webgpu.ts)).
+## ✦ Demo
+
+Nine seconds of the home page in a production build. The pointer drags a vortex through 65,536 particles, and the trails fade at the same rate whatever the refresh rate.
+
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/field-demo-dark.webp">
+  <img src="docs/media/field-demo-light.webp" width="100%" alt="Screen recording of the home page: the headline “Make complexity feel inevitable.” over a fine grain of particles whose trails swirl around the moving pointer. The caption at the bottom right reads “Field 65,536 particles, WebGPU compute, off main thread” with the live GPU time.">
+</picture>
+<sub>Recorded from <code>npm start</code> in headless Chrome 159 on an Apple M4 (1280×720, 2× density), 20 fps WebP. The caption in the corner is live. It is the site’s own <a href="src/components/FieldCaption.tsx"><code>FieldCaption</code></a>.</sub>
+</div>
+
+> [!NOTE]
+> The field is meant to stay faint behind the text, so a 960-pixel recording undersells it. Open the site and press <kbd>P</kbd> for the live numbers.
+
+<p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
+
+## ✦ Gallery
+
+Real screenshots of the production build at 1440×900, 2× density, in both themes. GitHub shows the set that matches your theme.
+
+<table>
+  <tr>
+    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/home-dark.webp"><img src="docs/media/home-light.webp" alt="Home page: the headline, a four-column status row with availability, location, coordinates and local time, and the live field caption"></picture><br><sub><b>Home.</b> The particle field runs behind the headline. Its caption reports the backend, the thread and the GPU time.</sub></td>
+    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/hud-dark.webp"><img src="docs/media/hud-light.webp" alt="Home page with the performance HUD open on the left: 60 fps, a frame-interval histogram, LCP, CLS, INP, TTFB, long frames, JS bytes, DOM size, and the field's backend, particles, buffer size and GPU time"></picture><br><sub><b>HUD (<kbd>P</kbd>).</b> Frame histogram, Web Vitals for this visit, and field telemetry.</sub></td>
+  </tr>
+  <tr>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/command-menu-dark.webp"><img src="docs/media/command-menu-light.webp" alt="Command menu open with the query “gov”, showing the source module “Quality governor”, the action “Toggle layout grid” and the page “Colophon”, grouped by Source, Actions and Navigate"></picture><br><sub><b>Command menu (<kbd>⌘</kbd> <kbd>K</kbd>).</b> Fuzzy ranking across source modules, actions and pages.</sub></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/home-work-dark.webp"><img src="docs/media/home-work-light.webp" alt="Selected work section: “Three systems. Three kinds of complexity.” with the HALO orbital artwork and its case-study summary"></picture><br><sub><b>Selected work.</b> Three concept case studies, each with its own generative artwork.</sub></td>
+  </tr>
+  <tr>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/case-study-dark.webp"><img src="docs/media/case-study-light.webp" alt="HALO case study: a spatial mission interface with orbits drawn around a central body and a labelled object OBJ-07"></picture><br><sub><b>Case study.</b> <kbd>←</kbd> <kbd>→</kbd> step between cases with shared-element view transitions.</sub></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/colophon-springs-dark.webp"><img src="docs/media/colophon-springs-light.webp" alt="Colophon section “Springs, compiled to CSS” with three plotted springs, Snappy, Gentle and Bouncy, each with stiffness, damping, mass, damping ratio, settling time, overshoot and stop count"></picture><br><sub><b>Colophon: springs.</b> Each token plotted from its closed form, with its <code>linear()</code> stops.</sub></td>
+  </tr>
+  <tr>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/colophon-field-dark.webp"><img src="docs/media/colophon-field-light.webp" alt="Colophon section about the field, describing two APIs and two threads behind one contract, with buttons to run each rendering path"></picture><br><sub><b>Colophon: field.</b> Four rendering paths, each one link away.</sub></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/source-module-dark.webp"><img src="docs/media/source-module-light.webp" alt="Literate source page for the WebGPU renderer: prose on the left, highlighted TypeScript on the right with line numbers"></picture><br><sub><b>Literate source.</b> <code>/source/field-webgpu</code>, rendered from the file on disk at build time.</sub></td>
+  </tr>
+  <tr>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/source-index-dark.webp"><img src="docs/media/source-index-light.webp" alt="Source index listing the fifteen modules in reading order with summaries and sizes"></picture><br><sub><b>Source index.</b> Fifteen modules in reading order.</sub></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/home-system-dark.webp"><img src="docs/media/home-system-light.webp" alt="Home page system section describing the design system's principles"></picture><br><sub><b>System.</b> The design system, as it appears on the home page.</sub></td>
+  </tr>
+  <tr>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/about-dark.webp"><img src="docs/media/about-light.webp" alt="About page headline “I design systems you can feel.” with three principles below"></picture><br><sub><b>About.</b></sub></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/blog-post-dark.webp"><img src="docs/media/blog-post-light.webp" alt="A blog post page with its title, date, reading time and body text"></picture><br><sub><b>Insights.</b> MDX posts with build-time highlighting, also published as RSS.</sub></td>
+  </tr>
+</table>
+
+<details>
+<summary>One more: the contact page</summary>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/contact-dark.webp"><img src="docs/media/contact-light.webp" width="100%" alt="Contact page with a form for name, email, company, reason and message"></picture>
+
+The form validates on both sides with one shared function ([`src/lib/contact.ts`](src/lib/contact.ts)). The API route deliberately answers **501** until a delivery provider is connected (see [Reference](#contact-api)).
+
+</details>
+
+<p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
+
+## ✦ At a glance
+
+The site is six systems. Five are custom engines, each with its own module and tests. The sixth is the content layer they serve.
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-monospace, SFMono-Regular, Menlo, monospace','fontSize':'13px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92'}}}%%
-block-beta
-  columns 16
-  H1["struct Simulation · 64 bytes · @group(0) @binding(0)"]:16
-  a0["time f32<br/>0"]:4 a1["dt f32<br/>4"]:4 a2["aspect f32<br/>8"]:4 a3["count u32<br/>12"]:4
-  b0["pointer vec4f · xy, strength · 16"]:16
-  c0["velocity vec4f · pointer velocity · 32"]:16
-  d0["frame u32<br/>48"]:4 d1["padding to 64"]:12
-  H2["array&lt;vec4f&gt; particles · 16 bytes each · storage, read_write"]:16
-  p0["x"]:4 p1["y"]:4 p2["age 0 → 1"]:4 p3["seed"]:4
-
-  classDef head fill:#0b0b0c,stroke:#0b0b0c,color:#a6a6ab
-  classDef f32 fill:#161618,stroke:#3a3a40,color:#f2f2f0
-  classDef vec fill:#1f1410,stroke:#ff5d1a,color:#ffd9c7
-  classDef u32 fill:#1c1a2e,stroke:#8b7bff,color:#e4e0ff
-  classDef pad fill:#0b0b0c,stroke:#2a2a2f,stroke-dasharray:3 3,color:#66666c
-  class H1,H2 head
-  class a0,a1,a2,p0,p1,p2,p3 f32
-  class b0,c0 vec
-  class a3,d0 u32
-  class d1 pad
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','git0':'#ff5d1a','gitBranchLabel0':'#111112','cScale1':'#ffe3d6','cScale2':'#f4f4f2','cScale3':'#ffe3d6','cScale4':'#f4f4f2','cScale5':'#ffe3d6','cScale6':'#f4f4f2','cScaleLabel1':'#111112','cScaleLabel2':'#111112','cScaleLabel3':'#111112','cScaleLabel4':'#111112','cScaleLabel5':'#111112','cScaleLabel6':'#111112'}}}%%
+mindmap
+  root((Commonline))
+    GPU field
+      WebGPU compute
+      WebGL2 transform feedback
+      OffscreenCanvas worker
+      Curl of simplex noise
+    Quality governor
+      Learned refresh rate
+      Five tiers
+      Exponential backoff
+    Springs
+      Closed-form solver
+      Curve simplification
+      CSS linear easing
+    Literate source
+      Fifteen modules
+      Template-aware lexer
+      Build-time highlighting
+    Instruments
+      Web Vitals HUD
+      Frame histogram
+      Command menu
+      Grid overlay
+    Content
+      Three case studies
+      Three posts and RSS
+      Generated social cards
 ```
 
-### One contract, two implementations
+| | System | Where | What it proves | Tests |
+| :-: | :-- | :-- | :-- | :-: |
+| <img src="docs/media/icons/field.svg" width="20" alt=""> | GPU particle field | [`src/lib/field/`](src/lib/field) | 65,536 particles at 60 fps, with the main thread kept free | [9](tests/loop.test.ts) |
+| <img src="docs/media/icons/governor.svg" width="20" alt=""> | Quality governor | [`governor.ts`](src/lib/field/governor.ts) | Picks quality by measuring frames, never by sniffing the device | [9](tests/governor.test.ts) |
+| <img src="docs/media/icons/spring.svg" width="20" alt=""> | Springs → CSS | [`spring.ts`](src/lib/spring.ts) | Physical motion with zero animation JavaScript per frame | [9](tests/spring.test.ts) |
+| <img src="docs/media/icons/source.svg" width="20" alt=""> | Literate source | [`literate.ts`](src/lib/literate.ts) | The site documents its own code, and the pages cannot drift from it | [10](tests/literate.test.ts) |
+| <img src="docs/media/icons/instruments.svg" width="20" alt=""> | Instruments | [`vitals.ts`](src/lib/vitals.ts), [`DevOverlays.tsx`](src/components/DevOverlays.tsx) | Performance is shown live, never just asserted | [2](tests/vitals.test.ts) + [5](tests/fuzzy.test.ts) + [2](tests/keyboard.test.ts) |
 
-The loop and the governor never know which API is drawing. [`backend.ts`](src/lib/field/backend.ts) defines the contract; the messages across the thread boundary are discriminated unions whose handlers end in a compile-time exhaustiveness check ([`protocol.ts`](src/lib/field/protocol.ts)).
+## ✦ Why
+
+A portfolio claims craft, and a claim is easy to make. This one is built so that each claim can be checked by running something.
+
+| The usual claim | Here, it is | Check it |
+| :-- | :-- | :-- |
+| "Performant" | A live HUD with a frame histogram and Web Vitals for your own visit | Press <kbd>P</kbd> on any page |
+| "Attention to motion" | Springs solved in closed form, compiled to CSS `linear()` at build time | [`/colophon`](src/app/colophon/page.tsx), [`spring.ts`](src/lib/spring.ts) |
+| "Engineering depth" | Two complete GPU backends behind one contract, chosen at runtime | `/?field=webgl2`, `/?field=main` |
+| "Clean code" | Fifteen modules typeset on the site, parsed straight from disk | [`/source`](src/lib/sourceIndex.ts) |
+| "Tested" | 55 tests; property tests with replayable seeds; RK4 and CSS oracles | `npm test`, [`tests/`](tests) |
+| "Accessible" | axe-core 4.11: 0 violations on 15 routes × 2 themes; reduced motion respected everywhere | [Accessibility](#-accessibility) |
+| "Lightweight" | 8 runtime dependencies; 5.5 kB of page JS on the home route | [`package.json`](package.json), [Performance](#-performance) |
+
+<p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
+
+## ✦ Quick start
+
+You need **Node 22.18 or newer**. The test and benchmark scripts run `.ts` files with Node's built-in type stripping.
+
+```bash
+git clone https://github.com/667700996/Mk.02-React-WebStudio.git
+cd Mk.02-React-WebStudio
+npm ci
+npm run dev          # → http://localhost:3000
+```
+
+Then press <kbd>P</kbd> for the HUD, <kbd>⌘</kbd> <kbd>K</kbd> for the command menu and <kbd>G</kbd> for the grid.
+
+## ✦ Installation
+
+<details>
+<summary><b>Requirements, production build and offline notes</b></summary>
+
+<br>
+
+| Requirement | Why |
+| :-- | :-- |
+| **Node ≥ 22.18** | `npm test` and `npm run bench` execute TypeScript directly (`node --test "tests/**/*.test.ts"`). Next 15.5 alone would accept Node 18.18+, but the full `npm run check` needs 22.18. CI uses Node 22. `package.json` declares no `engines` field. |
+| npm (the lockfile is `package-lock.json`) | `npm ci` reproduces the exact tree, as CI does |
+| Network access **during `next build`** | the social-card routes fetch the Geist fonts from Google Fonts at build time ([`src/lib/og.tsx`](src/lib/og.tsx)) |
+| A browser with WebGPU or WebGL2, for the field | without either, the page is complete and the field is simply absent |
+
+```bash
+npm ci               # exact dependency tree from package-lock.json
+npm run build        # prerenders all 58 pages
+npm start            # serves the production build on http://localhost:3000
+```
+
+> [!WARNING]
+> **The build fails without network access.** The code comment in `og.tsx` says offline builds fall back to a default face. In practice, `next/og` stops with `Error: No fonts are loaded` when every font fetch fails, and the whole build exits. This happened once in CI (run on `b489d753`). See [FAQ](#-faq-and-troubleshooting).
+
+</details>
+
+## ✦ Usage
+
+Everything below works on the running site, development or production.
+
+| Keys | Where | Action |
+| :-- | :-- | :-- |
+| <kbd>⌘</kbd> <kbd>K</kbd> · <kbd>Ctrl</kbd> <kbd>K</kbd> · <kbd>/</kbd> | anywhere | Open the command menu |
+| <kbd>↑</kbd> <kbd>↓</kbd> · <kbd>Alt</kbd> <kbd>Home</kbd> / <kbd>End</kbd> · <kbd>Enter</kbd> · <kbd>Esc</kbd> | command menu | Move · jump to first or last · open · close |
+| <kbd>P</kbd> | anywhere | Performance HUD |
+| <kbd>G</kbd> | anywhere | 12-column grid and 8-pt rhythm overlay |
+| <kbd>←</kbd> <kbd>→</kbd> | case studies | Previous or next case |
+| Arrow keys | theme switch, artwork playground | Move within the control group |
+| <kbd>Esc</kbd> | mobile navigation | Close the menu |
+
+Global shortcuts stay quiet while you type in a field or a dialog is open ([`isTypingContext`](src/lib/keyboard.ts)). Letter shortcuts also work on non-Latin keyboard layouts, because they fall back to the physical key ([`tests/keyboard.test.ts`](tests/keyboard.test.ts)).
+
+| URL | Field runs as |
+| :-- | :-- |
+| `/` | WebGPU if available, else WebGL2; in a worker if `OffscreenCanvas` transfer is available, else on the main thread |
+| `/?field=webgpu` | WebGPU first (the default order) |
+| `/?field=webgl2` | WebGL2, in the worker |
+| `/?field=main` | the default backend, on the main thread |
+| `/?field=webgl2,main` | WebGL2, on the main thread |
+
+<p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
+
+## ✦ Architecture
+
+Four places do work: the build, the main thread, a worker and the GPU. Each piece of state has exactly one of them as its owner.
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'13px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','classText':'#f2f2f0','tertiaryTextColor':'#f2f2f0','edgeLabelBackground':'#0b0b0c'}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','textColor':'#78787e','titleColor':'#78787e','archEdgeColor':'#8b8b92','archEdgeArrowColor':'#8b8b92','archGroupBorderColor':'#8b8b92'}}}%%
+architecture-beta
+  group build(server)[Build time]
+  service pages(disk)[58 prerendered pages] in build
+  service tokens(disk)[Spring tokens in CSS] in build
+
+  group browser(internet)[Browser]
+  group main(server)[Main thread] in browser
+  service ui(server)[React UI and HUD] in main
+  service field(server)[Field component] in main
+
+  group worker(server)[Worker] in browser
+  service loop(server)[Loop and governor] in worker
+
+  group gpu(database)[GPU] in browser
+  service particles(database)[Particle buffer] in gpu
+  service canvas(disk)[OffscreenCanvas] in gpu
+
+  pages:R --> L:ui
+  tokens:B --> T:pages
+  ui:B --> T:field
+  field:R --> L:loop
+  loop:R --> L:particles
+  particles:B --> T:canvas
+```
+
+<details>
+<summary>Static fallback for this diagram</summary>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/architecture-dark.svg"><img src="docs/media/diagrams/architecture-light.svg" alt="Architecture diagram as a static image"></picture>
+
+</details>
+
+| Owner | Owns | Never touches |
+| :-- | :-- | :-- |
+| **Build** (`next build`) | pages, posts, literate source, social cards, spring easings | anything per visit |
+| **Main thread** | the DOM, React state, input events, the HUD | particle state, GPU calls (in the worker path) |
+| **Worker** ([`field.worker.ts`](src/lib/field/field.worker.ts)) | the frame loop, the governor, the GPU context | the DOM |
+| **GPU** | every particle: 65,536 × 16 B = 1 MiB that the CPU never reads back | |
+
+The two threads talk only in the typed messages of [`protocol.ts`](src/lib/field/protocol.ts). This is the boot sequence; the field waits for the browser to go idle, so it never competes with first paint:
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','actorBkg':'#f4f4f2','actorBorder':'#8b8b92','actorTextColor':'#111112','actorLineColor':'#8b8b92','signalColor':'#8b8b92','signalTextColor':'#78787e','labelBoxBkgColor':'#f4f4f2','labelBoxBorderColor':'#8b8b92','labelTextColor':'#111112','loopTextColor':'#78787e','noteBkgColor':'#ffe3d6','noteBorderColor':'#ff5d1a','noteTextColor':'#111112','activationBkgColor':'#ffe3d6','activationBorderColor':'#ff5d1a','sequenceNumberColor':'#111112'}}}%%
+sequenceDiagram
+  autonumber
+  participant P as Page (prerendered)
+  participant F as Field.tsx
+  participant W as field.worker.ts
+  participant G as GPU
+  P->>F: hydrated
+  F->>F: requestIdleCallback, timeout 2.5 s
+  F->>W: init · OffscreenCanvas (transferred) · size · theme · tier
+  W->>G: createRenderer: WebGPU, else WebGL2
+  alt a renderer starts
+    W-->>F: ready · api · gpuTimer · capacity
+    loop every animation frame while visible
+      W->>G: frame(time, dt, pointer)
+      G-->>W: GPU time, when timer queries exist
+    end
+    W-->>F: stats every 500 ms
+  else the worker has no GPU context
+    W-->>F: unsupported
+    F->>F: retry once on the main thread, fresh canvas
+  end
+  F->>W: resize · pointer · theme · motion · visible · dispose
+```
+
+<p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
+
+## ◆ 1 · A GPU particle field, off the main thread
+
+**Motivation.** A hero animation is usually a video or a canvas loop on the main thread, and both cost the page something: bytes, or input latency. This one is computed where pixels are made, and it keeps the main thread free.
+
+**Principle.** Each particle is advected by the curl of a scalar potential built from two octaves of 3D simplex noise[^gustavson], with time as the third axis. A curl field is divergence-free, so particles neither clump nor thin out:
+
+$$
+\psi(\mathbf{p},t)=\operatorname{snoise}(0.62\,\mathbf{p},\;0.05\,t)+0.28\,\operatorname{snoise}(1.7\,\mathbf{p}+17,\;0.09\,t),\qquad
+\mathbf{v}=0.06\left(\frac{\partial\psi}{\partial y},\;-\frac{\partial\psi}{\partial x}\right)
+$$
+
+The derivatives are central differences with $e=0.0035$. The pointer adds a vortex with a Gaussian falloff $f=e^{-\lvert\mathbf{d}\rvert^{2}/0.045}\,s$, where $\mathbf{d}$ is the offset from the pointer and $s$ its eased-in strength:
+
+$$
+\mathbf{v}\;\leftarrow\;\mathbf{v}+f\left(2.4\,\mathbf{d}^{\perp}+0.6\,\mathbf{d}+0.35\,\mathbf{v}_{\text{pointer}}\right)
+$$
+
+Each particle lives $\operatorname{mix}(5,11,\operatorname{fract}(7.31\cdot\text{seed}))$ seconds, then respawns at a PCG-hashed position[^pcg] ([`wgsl.ts:105-145`](src/lib/field/wgsl.ts#L105-L145), [`shaders.ts:117-150`](src/lib/field/shaders.ts#L117-L150)).
+
+Trails come from persistence, not geometry. Every frame dims the previous one by a per-second factor and subtracts a floor:
+
+$$
+c' = \max\!\left(c\cdot p^{\,\Delta t}-\tfrac{1.5}{255},\;0\right),\qquad p = 0.1
+$$
+
+Raising $p$ to $\Delta t$ makes the fade identical at 60 Hz and 120 Hz. The floor matters because multiplication alone stalls in an 8-bit target: a texel of 1/255 times 0.99 rounds back to 1/255, and ghosts never clear. Ink per particle is normalised by on-screen density, so a phone and an ultrawide display look equally dense:
+
+$$
+\text{opacity}=\min\!\left(0.2,\;0.11\left(\frac{\rho_{\text{ref}}}{\rho}\right)^{0.75}\right),\qquad \rho_{\text{ref}}=\frac{16384}{1440\times 900}
+$$
+
+**Choosing a path.** A canvas accepts exactly one kind of context for its whole life. So WebGPU takes the context only after it holds a device and every pipeline has compiled, and a refusal anywhere still leaves the canvas free for WebGL2 ([`select.ts`](src/lib/field/select.ts)):
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'transparent','clusterBorder':'#8b8b92','titleColor':'#78787e','edgeLabelBackground':'#f4f4f2','textColor':'#78787e'}}}%%
+flowchart TD
+  idle(["browser idle"]) --> transfer{{"OffscreenCanvas transfer<br/>and Worker available,<br/>main not forced?"}}
+  transfer -- yes --> worker["worker thread"]
+  transfer -- no --> main["main thread"]
+  worker --> pick
+  main --> pick
+  pick{{"?field=webgl2 ?"}} -- no --> gpu["WebGPU: adapter → device →<br/>async pipelines → context"]
+  pick -- yes --> gl["WebGL2: context → programs →<br/>transform feedback buffers"]
+  gpu -- "refused anywhere" --> gl
+  gpu -- ok --> run(["running"]):::sig
+  gl -- ok --> run
+  gl -- "no context" --> retry{{"in the worker and<br/>not yet retried?"}}
+  retry -- yes --> main
+  retry -- no --> none(["field absent, page complete"]):::soft
+  classDef sig fill:#ff5d1a,stroke:#ff5d1a,color:#111112
+  classDef soft fill:#ffe3d6,stroke:#ff5d1a,color:#111112
+```
+
+**Implementation.** Both backends draw the same picture in different shapes. WebGPU updates particles **in place** in one storage buffer with a 256-wide compute workgroup and draws them as instanced quads, because WebGPU has no point size. WebGL2 ping-pongs two buffers through transform feedback with rasterization off:
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'transparent','clusterBorder':'#8b8b92','titleColor':'#78787e','edgeLabelBackground':'#f4f4f2','textColor':'#78787e'}}}%%
+block-beta
+  columns 5
+  h1["WebGPU · one command buffer"]:5
+  a1["write uniforms<br/>144 B"] a2["compute pass<br/>simulate in place<br/>⏱ timestamp 0"] a3["render pass<br/>fade previous trail"] a4["same pass<br/>instanced quads<br/>⏱ timestamp 1"] a5["copyTextureToTexture<br/>→ canvas"]
+  h2["WebGL2 · four passes"]:5
+  b1["set uniforms"] b2["1 · simulate<br/>transform feedback<br/>RASTERIZER_DISCARD"] b3["2 · persist<br/>fade into the other<br/>framebuffer"] b4["3 · deposit<br/>points, premultiplied"] b5["4 · present<br/>blitFramebuffer"]
+  classDef sig fill:#ff5d1a,stroke:#ff5d1a,color:#111112
+  classDef soft fill:#ffe3d6,stroke:#ff5d1a,color:#111112
+  class h1,h2 soft
+  class a2,b2 sig
+```
+
+<details>
+<summary>Static fallback for this diagram</summary>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/frame-anatomy-dark.svg"><img src="docs/media/diagrams/frame-anatomy-light.svg" alt="Frame anatomy diagram as a static image"></picture>
+
+</details>
+
+Uniform blocks are laid out by hand to WGSL's alignment rules, where a `vec4f` must start on a 16-byte boundary. They are written through one `ArrayBuffer` with `Float32Array` and `Uint32Array` views, so integers keep their bit patterns. This is the simulation block, 32 bits per row ([`wgsl.ts:86-98`](src/lib/field/wgsl.ts#L86-L98)); the other blocks are in [`docs/field-uniforms.md`](docs/field-uniforms.md):
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','primaryTextColor':'#111112','textColor':'#78787e','packet':{'blockFillColor':'#f4f4f2','blockStrokeColor':'#8b8b92','labelColor':'#111112','titleColor':'#78787e','startByteColor':'#78787e','endByteColor':'#78787e'}}}}%%
+packet-beta
+  title struct Simulation · 64 bytes · @group(0) @binding(0)
+  0-31: "time · f32"
+  32-63: "dt · f32"
+  64-95: "aspect · f32"
+  96-127: "count · u32"
+  128-255: "pointer · vec4f (xy, strength)"
+  256-383: "velocity · vec4f (xy per second)"
+  384-415: "frame · u32"
+  416-511: "padding to 16-byte multiple"
+```
+
+<details>
+<summary>Static fallback for this diagram</summary>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/simulation-packet-dark.svg"><img src="docs/media/diagrams/simulation-packet-light.svg" alt="Simulation uniform byte layout as a static image"></picture>
+
+</details>
+
+The loop, the governor and the page talk only to one interface. The GPU API underneath is a runtime detail, not a fork in the code ([`backend.ts`](src/lib/field/backend.ts)):
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','textColor':'#78787e','classText':'#111112'}}}%%
 classDiagram
   direction LR
   class FieldRenderer {
     <<interface>>
-    +api : 'webgpu' | 'webgl2'
-    +capacity : number
-    +gpuTimer : boolean
-    +lost : boolean
-    +maxDimension : number
-    +setCount(n)
-    +setColors(colors)
-    +setOpacity(alpha)
-    +resize(w, h)
-    +frame(input) gpuMs | null
-    +dispose()
+    +api FieldApi
+    +capacity number
+    +gpuTimer boolean
+    +lost boolean
+    +count number
+    +resolution readonly tuple
+    +maxDimension number
+    +setCount(count) void
+    +setColors(colors) void
+    +setOpacity(opacity) void
+    +resize(width, height) void
+    +frame(input) gpuMs or null
+    +dispose() void
   }
   class WebGPURenderer {
-    storage buffer, in place
-    timestamp-query
-    device.lost → rebuild
+    webgpu.ts
+    compute 256 · storage buffer
+    timestamp-query · device.lost
   }
-  class WebGLRenderer {
-    ping-pong buffers
-    EXT_disjoint_timer_query
-    contextrestored → rebuild
+  class WebGL2Renderer {
+    renderer.ts
+    transform feedback ping-pong
+    EXT_disjoint_timer_query_webgl2
   }
-  class Loop {
-    +handle(ToField)
-    -drive(renderer, scheduler)
-    -still()
+  class FieldLoop {
+    loop.ts
+    +handle(ToField) void
+    emits FromField
   }
   class Governor {
-    +tier : number
-    +refresh : ms
-    +sample(interval, now, gpuMs)
-  }
-  class ToField {
-    <<union>>
-    init · resize · pointer
-    theme · motion · visible
-    dispose
-  }
-  class FromField {
-    <<union>>
-    ready · stats
-    tier · unsupported
+    governor.ts
+    +tier number
+    +refresh number
+    +sample(interval, now, gpuMs) decision
   }
   FieldRenderer <|.. WebGPURenderer
-  FieldRenderer <|.. WebGLRenderer
-  Loop --> FieldRenderer : draws through
-  Loop --> Governor : asks
-  ToField ..> Loop : consumed by
-  Loop ..> FromField : emits
+  FieldRenderer <|.. WebGL2Renderer
+  FieldLoop --> FieldRenderer : draws through
+  FieldLoop --> Governor : asks for a tier
 ```
 
-### The loop is a state machine — and it is tested as one
-
-The renderer factory and the frame scheduler are injected, so [`tests/loop.test.ts`](tests/loop.test.ts) drives the whole lifecycle in Node with a fake GPU and a fake clock: queueing before the backend exists, visibility, reduced motion, dispose races, governor-driven tier changes, pointer easing.
+The loop that drives it is a small state machine, and each edge below is pinned by a test in [`tests/loop.test.ts`](tests/loop.test.ts):
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'15px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','transitionColor':'#8b8b92','transitionLabelColor':'#f2f2f0','compositeBackground':'#0b0b0c','compositeTitleBackground':'#0b0b0c','stateLabelColor':'#f2f2f0','edgeLabelBackground':'#0b0b0c','tertiaryColor':'#0b0b0c','tertiaryTextColor':'#f2f2f0','noteBkgColor':'#1f1410','noteBorderColor':'#ff5d1a','noteTextColor':'#ffd9c7'}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','textColor':'#78787e','edgeLabelBackground':'#f4f4f2','compositeBackground':'transparent','compositeTitleBackground':'#f4f4f2','compositeBorder':'#8b8b92','stateLabelColor':'#111112','transitionColor':'#8b8b92','transitionLabelColor':'#78787e'}}}%%
 stateDiagram-v2
   direction LR
-  [*] --> Creating
-  Creating --> Unsupported : no GPU API
-  Creating --> Released : dispose arrived first
-  Creating --> Alive : renderer resolves
-  state "Alive — every message handled" as Alive {
-    direction LR
-    [*] --> Ready
-    Ready --> Running : visible
-    Ready --> Still : reduced motion
-    Running --> Paused : off-screen or hidden tab
-    Paused --> Running : visible again
-    Running --> Still : reduced motion on
-    Still --> Running : reduced motion off
-    Running --> Lost : context or device lost
-    Lost --> Running : rebuilt
+  [*] --> Booting: init
+  Booting --> Ready: renderer resolves, queued messages replayed in order
+  Booting --> Unsupported: no GPU API, reported not thrown
+  Booting --> Released: dispose arrives first, GPU freed when it lands
+  state Ready {
+    direction TB
+    Running --> Paused: hidden
+    Paused --> Running: visible
+    Running --> Still: reduced motion, one still frame
+    Still --> Still: resize burst, one still
+    Still --> Running: motion allowed
   }
-  Alive --> Released : dispose
+  Ready --> Released: dispose, nothing reaches the renderer after
   Released --> [*]
   Unsupported --> [*]
-
-  classDef live fill:#ff5d1a,stroke:#ff5d1a,color:#0b0b0c
-  classDef calm fill:#1c1a2e,stroke:#8b7bff,color:#e4e0ff
-  classDef quiet fill:#161618,stroke:#3a3a40,color:#a6a6ab
-  class Running live
-  class Still,Paused calm
-  class Released,Unsupported,Lost quiet
 ```
 
-<br />
+**Performance.** On an Apple M4 with headless Chrome 159 at a 2880×1718 drawing buffer, all four paths hold 60 fps at 65,536 particles with **3.2–3.8 ms of GPU time** per frame ([Performance](#-performance)). The field's code, both backends and their shaders, is fetched by the worker after first paint: **≈ 11.0 kB gzipped**, outside the page bundle.
+
+**Testing.** [`tests/loop.test.ts`](tests/loop.test.ts) drives the real loop with a fake renderer and a fake clock: queued messages, visibility, reduced motion, disposal races, missing backends, tier steps and pointer easing. The shaders themselves are exercised by running each path in the browser (see the four-path table).
+
+**Source.** [`wgsl.ts`](src/lib/field/wgsl.ts) · [`webgpu.ts`](src/lib/field/webgpu.ts) · [`shaders.ts`](src/lib/field/shaders.ts) · [`renderer.ts`](src/lib/field/renderer.ts) · [`loop.ts`](src/lib/field/loop.ts) · [`select.ts`](src/lib/field/select.ts) · [`Field.tsx`](src/components/Field.tsx) · [byte reference](docs/field-uniforms.md)
+
+<p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
 
 ## ◆ 2 · A quality governor, not a guess
 
-<sub>[`src/lib/field/governor.ts`](src/lib/field/governor.ts) · [`tests/governor.test.ts`](tests/governor.test.ts)</sub>
+**Motivation.** User-agent sniffing and device lists age badly, and they say nothing about a laptop on battery or a tab beside a video call. The field asks a better question: *are frames arriving on time right now?*
 
-The field never asks what the device can do; it watches what it does. Frame intervals are collected in windows of 30. The panel's refresh interval is **learned** as their 10th percentile — 60, 90, 120 Hz — and capped at 60 Hz, so a struggling device cannot redefine "on time" as 30 fps. A steady 30 Hz is accepted only when GPU time proves the GPU idle (a battery-saver cap, not overload). Quality steps down quickly on sustained overrun and up slowly on sustained headroom, vetoed when GPU time says there is none. A tier that failed is retried only after an **exponentially growing backoff** — the idea behind TCP congestion control — so the governor converges instead of oscillating.
+**Principle.** Frame intervals are collected in windows of 30. The display's refresh interval is **learned** as the windows' 10th percentile, clamped to the 240–60 Hz range, so a 120 Hz panel is held to a 120 Hz budget. Then quality moves one tier at a time. A step down is quick, because a dropped frame is felt at once. A step up is slow. A tier that failed is retried only after an exponentially growing backoff, the same idea as TCP congestion control[^tcp]:
+
+| Rule | Value | Source |
+| :-- | :-- | :-- |
+| Overrun | p90 > 1.45 × refresh, in **2** consecutive windows → down one tier | [`governor.ts:139-149`](src/lib/field/governor.ts#L139-L149) |
+| Headroom | p90 < 1.2 × refresh for **3 s**, and GPU time ≤ ½ refresh → up one tier | [`governor.ts:151-166`](src/lib/field/governor.ts#L151-L166) |
+| Cooldown | 1 s after any change | `cooldown = 1_000` |
+| Backoff | 2 s for a failed tier, doubling to a 60 s cap | `backoff = 2_000` |
+| Pause | intervals > 250 ms restart the window: a hidden tab is not load | `PAUSE` |
+| 30 Hz | a steady 30 fps counts as a 30 Hz panel only if the GPU is idle (< 8 ms) | [`governor.ts:95-102`](src/lib/field/governor.ts#L95-L102) |
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','transitionColor':'#8b8b92','transitionLabelColor':'#f2f2f0','compositeBackground':'#0b0b0c','compositeTitleBackground':'#0b0b0c','stateLabelColor':'#f2f2f0','edgeLabelBackground':'#0b0b0c','tertiaryColor':'#0b0b0c','tertiaryTextColor':'#f2f2f0'}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','textColor':'#78787e','edgeLabelBackground':'#f4f4f2','compositeBackground':'transparent','compositeTitleBackground':'#f4f4f2','compositeBorder':'#8b8b92','stateLabelColor':'#111112','transitionColor':'#8b8b92','transitionLabelColor':'#78787e'}}}%%
 stateDiagram-v2
   direction LR
-  state "Quality tiers · particles × resolution" as Tiers {
-    T0 : 4,096 · ½ res
-    T1 : 8,192 · ¾ res
-    T2 : 16,384 · full
-    T3 : 32,768 · full
-    T4 : 65,536 · full
-    T0 --> T1 : headroom 3 s
-    T1 --> T2 : headroom 3 s
-    T2 --> T3 : headroom 3 s ∧ backoff served
-    T3 --> T4 : headroom 3 s ∧ backoff served
-    T4 --> T3 : p90 > 1.45 × refresh, twice
-    T3 --> T2 : overrun → backoff ×2
-    T2 --> T1 : overrun
-    T1 --> T0 : overrun
-  }
-  [*] --> T2 : initialTier — T1 to T3 from cores, memory, pointer
-
-  classDef top fill:#ff5d1a,stroke:#ff5d1a,color:#0b0b0c
-  classDef mid fill:#1f1410,stroke:#ff5d1a,color:#ffd9c7
-  classDef low fill:#161618,stroke:#3a3a40,color:#f2f2f0
-  class T4 top
-  class T2,T3 mid
-  class T0,T1 low
+  T0: T0 · 4,096 · ½ res
+  T1: T1 · 8,192 · ¾ res
+  T2: T2 · 16,384
+  T3: T3 · 32,768
+  T4: T4 · 65,536
+  [*] --> T1: coarse pointer, ≤ 4 GB or ≤ 4 cores
+  [*] --> T2: otherwise
+  [*] --> T3: ≥ 10 cores
+  T0 --> T1: headroom
+  T1 --> T2: headroom
+  T2 --> T3: headroom
+  T3 --> T4: headroom
+  T4 --> T3: overrun
+  T3 --> T2: overrun
+  T2 --> T1: overrun
+  T1 --> T0: overrun
 ```
 
-**The governor, running.** This chart is not illustrative: it is the real `createGovernor` fed one minute of frames from a simulated device that sustains 16,384 particles but not 32,768. Each probe upward fails and is punished with a longer wait — retries at 3.5 s, 10.2 s, 16.8 s, 27.0 s, 45.1 s — so the field settles where the device is comfortable and stops asking.
+**Implementation.** The governor is pure and clock-free. Time is passed in, so every policy above can be tested frame by frame. The first guess comes from what the platform reveals ([`initialTier`](src/lib/field/governor.ts#L177-L181)) and is corrected within seconds.
+
+The chart below is the real `createGovernor` on the simulated device from the repository's own test ([`tests/governor.test.ts:34`](tests/governor.test.ts#L34)). Tiers up to T2 fit a 60 Hz budget; T3 and above drop to 38 fps. Each bar is the richest tier reached in that second:
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','xyChart':{'backgroundColor':'#0b0b0c','titleColor':'#f2f2f0','xAxisLabelColor':'#a6a6ab','yAxisLabelColor':'#a6a6ab','xAxisTitleColor':'#a6a6ab','yAxisTitleColor':'#a6a6ab','xAxisLineColor':'#3a3a40','yAxisLineColor':'#3a3a40','xAxisTickColor':'#3a3a40','yAxisTickColor':'#3a3a40','plotColorPalette':'#ff5d1a'}},'xyChart':{'width':900,'height':380,'titleFontSize':17,'plotReservedSpacePercent':55}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'13px','xyChart':{'backgroundColor':'transparent','titleColor':'#78787e','xAxisLabelColor':'#78787e','xAxisTitleColor':'#78787e','xAxisLineColor':'#8b8b92','xAxisTickColor':'#8b8b92','yAxisLabelColor':'#78787e','yAxisTitleColor':'#78787e','yAxisLineColor':'#8b8b92','yAxisTickColor':'#8b8b92','plotColorPalette':'#ff5d1a'}}}}%%
 xychart-beta
-  title "Particle budget, thousands — each failed probe waits twice as long"
-  x-axis "seconds" 0 --> 59
-  y-axis "particles (k)" 0 --> 40
-  bar [16, 16, 16, 32, 32, 32, 16, 16, 16, 16, 32, 32, 32, 16, 16, 16, 32, 32, 32, 16, 16, 16, 16, 16, 16, 16, 32, 32, 32, 32, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 32, 32, 32, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16]
-```
-
-<sub>Reproduce: feed `createGovernor({ tierCount: 5, initial: 2 })` frames of `max(16.7, cost[tier] + 6)` ms with `cost = [3, 5, 9, 18, 34]`; each bar is the highest tier reached in that second.</sub>
-
-<br />
-
-## ◆ 3 · Springs compiled to CSS
-
-<sub>[`src/lib/spring.ts`](src/lib/spring.ts) · [`src/lib/motionTokens.ts`](src/lib/motionTokens.ts) · plotted live at `/colophon`</sub>
-
-Interface motion is specified physically — stiffness, damping, mass — solved **in closed form** for all three damping regimes, and compiled at build time into CSS `linear()` easing functions. Buttons, dialogs, toasts and shared-element view transitions run on them with **zero JavaScript per frame**.
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'15px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','clusterBkg':'#0b0b0c','clusterBorder':'#2a2a2f','titleColor':'#a6a6ab','edgeLabelBackground':'#0b0b0c','tertiaryTextColor':'#f2f2f0'},'flowchart':{'curve':'basis','nodeSpacing':28,'rankSpacing':44,'padding':14}}}%%
-flowchart TB
-  K(["<b>stiffness k · damping c · mass m · velocity v₀</b>"]):::in --> Z{{"damping ratio  ζ = c / 2√(km)"}}:::q
-  Z -- "ζ < 1" --> UD["<b>underdamped</b><br/>e^(−ζω₀t) · (A cos ω_d t + B sin ω_d t)"]:::f
-  Z -- "ζ ≈ 1" --> CD["<b>critical</b><br/>(A + Bt) · e^(−ω₀t)"]:::f
-  Z -- "ζ > 1" --> OD["<b>overdamped</b><br/>slow root by Vieta, r₁ = ω₀² / r₂"]:::f
-  UD & CD & OD --> ST["<b>settling time</b><br/>analytic envelope, then a backward scan"]:::f
-  ST --> SM["<b>sample every 1 ms</b>"]:::f --> RDP["<b>Ramer–Douglas–Peucker</b><br/>fewest stops within 0.2 %"]:::f
-  RDP --> CSS["<b>--spring-bouncy: linear(0, 0.002 0.39%, 0.0101 0.89%, …, 0.9966 80.89%, 1)</b><br/>46 stops · 1015 ms · inlined at build time"]:::out
-  CSS --> SUP["<b>@supports</b> guard · cubic-bezier fallback"]:::out
-
-  classDef in fill:#ff5d1a,stroke:#ff5d1a,color:#0b0b0c
-  classDef q fill:#161618,stroke:#ff5d1a,color:#f2f2f0
-  classDef f fill:#161618,stroke:#3a3a40,color:#f2f2f0
-  classDef out fill:#1f1410,stroke:#ff5d1a,color:#ffd9c7
-```
-
-The three springs that ship, solved by the code above. Gentle and bouncy overshoot, snappy barely does:
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','xyChart':{'backgroundColor':'#0b0b0c','titleColor':'#f2f2f0','xAxisLabelColor':'#a6a6ab','yAxisLabelColor':'#a6a6ab','xAxisTitleColor':'#a6a6ab','yAxisTitleColor':'#a6a6ab','xAxisLineColor':'#3a3a40','yAxisLineColor':'#3a3a40','xAxisTickColor':'#3a3a40','yAxisTickColor':'#3a3a40','plotColorPalette':'#f2f2f0, #8b7bff, #ff5d1a'}},'xyChart':{'width':900,'height':380,'titleFontSize':17,'plotReservedSpacePercent':55}}}%%
-xychart-beta
-  title "Position over time — snappy (white) · gentle (violet) · bouncy (orange)"
-  x-axis "milliseconds" 0 --> 800
-  y-axis "progress" 0 --> 1.3
-  line [0.000, 0.097, 0.290, 0.488, 0.656, 0.782, 0.870, 0.928, 0.964, 0.985, 0.996, 1.001, 1.003, 1.003, 1.003, 1.002, 1.001, 1.001, 1.001, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000, 1.000]
-  line [0.000, 0.045, 0.153, 0.292, 0.437, 0.575, 0.696, 0.797, 0.877, 0.936, 0.979, 1.007, 1.024, 1.033, 1.035, 1.034, 1.030, 1.025, 1.020, 1.015, 1.011, 1.007, 1.005, 1.002, 1.001, 1.000, 0.999, 0.999, 0.999, 0.999, 0.999, 0.999, 0.999]
-  line [0.000, 0.072, 0.251, 0.483, 0.721, 0.932, 1.093, 1.197, 1.245, 1.246, 1.213, 1.160, 1.100, 1.043, 0.996, 0.962, 0.943, 0.937, 0.941, 0.953, 0.967, 0.982, 0.995, 1.006, 1.012, 1.015, 1.015, 1.013, 1.010, 1.006, 1.003, 1.000, 0.998]
-```
-
-| Token | Stiffness · damping · mass | Damping ratio ζ | Settles in | `linear()` stops | Used for |
-| :-- | :-- | :-: | :-: | :-: | :-- |
-| `--spring-snappy` | 420 · 36 · 1 | 0.878 | 425 ms | 22 | Buttons, icons — feedback with a whisper of overshoot |
-| `--spring-gentle` | 170 · 19 · 1 | 0.729 | 763 ms | 24 | Dialogs, command menu, view transitions |
-| `--spring-bouncy` | 260 · 13 · 1 | 0.403 | 1015 ms | 46 | Toasts and expressive entrances |
-
-The tests check the closed form against an independent RK4 integrator across random springs, prove the simplification bound on random curves, evaluate the emitted CSS the way a browser would and compare it with the true motion, and prove that a spring never leaves its rest band after its computed settling time. Springs that would ring for minutes are refused with a reason — never aliased into a wrong curve.
-
-<br />
-
-## ◆ 4 · Literate source
-
-<sub>[`src/lib/literate.ts`](src/lib/literate.ts) · [`src/app/source`](src/app/source) · the parser is, naturally, one of the pages</sub>
-
-The site typesets its own modules. Top-level comments become prose — a strict Markdown subset with headings, lists, inline code and display equations — and the code beneath each becomes its listing, highlighted at build time in both themes and numbered with the file's real line numbers. Pages are generated from the files on disk; **they cannot drift**.
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','clusterBkg':'#0b0b0c','clusterBorder':'#2a2a2f','titleColor':'#a6a6ab','edgeLabelBackground':'#0b0b0c','tertiaryTextColor':'#f2f2f0'}}}%%
-flowchart LR
-  subgraph IN[" "]
-    IDX["<b>sourceIndex.ts</b><br/><small>15 modules · topics</small>"]:::in
-    FS[("files on disk")]:::store
-  end
-  subgraph PARSE["parseLiterate"]
-    direction TB
-    LEX["template-aware lexer<br/><small>is this line inside a `…`?</small>"]:::f --> SEC["sections<br/><small>column-0 comments open one;<br/>directives stay with the code</small>"]:::f
-    SEC --> PROSE["parseProse<br/><small>headings · lists · math · inline</small>"]:::f
-  end
-  subgraph RENDER["Render at build time"]
-    direction TB
-    SH["<b>Shiki</b><br/><small>github high-contrast,<br/>light + dark in one pass</small>"]:::f
-    PG["<b>/source/[slug]</b><br/><small>prose ↔ code, real line numbers</small>"]:::out
-    OG["<b>opengraph-image</b><br/><small>per module</small>"]:::out
-    SH --> PG
-  end
-  IDX --> FS --> LEX
-  PROSE --> PG
-  SEC --> SH
-  IDX --> OG
-
-  classDef in fill:#ff5d1a,stroke:#ff5d1a,color:#0b0b0c
-  classDef store fill:#161618,stroke:#8b7bff,color:#e4e0ff
-  classDef f fill:#161618,stroke:#3a3a40,color:#f2f2f0
-  classDef out fill:#1f1410,stroke:#ff5d1a,color:#ffd9c7
-  style IN fill:#0b0b0c,stroke:#2a2a2f
-```
-
-A `//` inside an embedded shader is code, not prose — so the parser needs to know, at the end of every line, whether it is inside a template literal. A small lexer tracks exactly enough of JavaScript to answer, with a stack of contexts so templates nest to any depth. JSX closing tags are recognised, never mistaken for a regex; the keyword look-behind runs only on a slash, which made parsing 8× faster:
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'15px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','clusterBkg':'#0b0b0c','clusterBorder':'#2a2a2f','titleColor':'#a6a6ab','edgeLabelBackground':'#0b0b0c','tertiaryTextColor':'#f2f2f0'},'flowchart':{'curve':'basis','nodeSpacing':36,'rankSpacing':90,'padding':14}}}%%
-flowchart LR
-  START(( )):::dot --> CODE(["<b>Code</b>"]):::code
-  CODE -- "quote" --> STR["String"]:::st
-  STR -- "matching quote" --> CODE
-  CODE -- "slash after an<br/>operator or keyword" --> RE["Regex literal"]:::st
-  RE -- "slash outside<br/>a character class" --> CODE
-  CODE -- "slash star" --> BLK["Block comment<br/>may span lines"]:::st
-  BLK -- "star slash" --> CODE
-  CODE -- "backtick" --> TPL["<b>Template</b>"]:::tpl
-  TPL -- "backtick" --> CODE
-  TPL -- "dollar brace" --> SUB["<b>Substitution</b><br/>counts its own braces"]:::sub
-  SUB -- "closing brace<br/>at depth 0" --> TPL
-  SUB -- "backtick" --> NEST["<b>Nested template</b><br/>to any depth"]:::tpl
-  NEST -- "backtick" --> SUB
-
-  classDef dot fill:#8b8b92,stroke:#8b8b92
-  classDef code fill:#161618,stroke:#f2f2f0,color:#f2f2f0
-  classDef st fill:#161618,stroke:#3a3a40,color:#f2f2f0
-  classDef tpl fill:#ff5d1a,stroke:#ff5d1a,color:#0b0b0c
-  classDef sub fill:#1c1a2e,stroke:#8b7bff,color:#e4e0ff
-```
-
-<br />
-
-## ◆ 5 · Instruments
-
-<sub>[`src/components/DevOverlays.tsx`](src/components/DevOverlays.tsx) · [`src/lib/vitals.ts`](src/lib/vitals.ts) · press <kbd>P</kbd> anywhere</sub>
-
-A performance monitor that reports on the page it lives in. It reads FPS and a rolling frame-interval histogram, LCP, CLS by session windows, INP, TTFB, and Long Animation Frames with script attribution. The field reports its own telemetry: GPU API, thread, quality tier, particle count, drawing-buffer size, GPU time and learned refresh rate.
-
-```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','clusterBkg':'#0b0b0c','clusterBorder':'#2a2a2f','titleColor':'#a6a6ab','edgeLabelBackground':'#0b0b0c','tertiaryTextColor':'#f2f2f0'}}}%%
-flowchart LR
-  subgraph SOURCES["Browser signals"]
-    direction TB
-    PO1["PerformanceObserver<br/><small>largest-contentful-paint</small>"]:::src
-    PO2["PerformanceObserver<br/><small>layout-shift → session windows</small>"]:::src
-    PO3["PerformanceObserver<br/><small>event → INP</small>"]:::src
-    PO4["PerformanceObserver<br/><small>long-animation-frame · longtask</small>"]:::src
-    RAF["requestAnimationFrame<br/><small>frame intervals</small>"]:::src
-    WK["field worker<br/><small>stats every 500 ms</small>"]:::src
-  end
-  subgraph STORES["Stores the HUD reads"]
-    direction TB
-    VS[("vitals")]:::store
-    FR[("frame stats<br/>p50 · p99 · histogram<br/>only while open")]:::store
-    FS[("field stats")]:::store
-  end
-  HUD["<b>HUD</b><br/><small>sparkline · 60/120 Hz guides<br/>tier meter · worst script</small>"]:::out
-  PO1 & PO2 & PO3 & PO4 --> VS
-  RAF --> FR
-  WK --> FS
-  VS & FR & FS --> HUD
-
-  classDef src fill:#161618,stroke:#3a3a40,color:#f2f2f0
-  classDef store fill:#1c1a2e,stroke:#8b7bff,color:#e4e0ff
-  classDef out fill:#ff5d1a,stroke:#ff5d1a,color:#0b0b0c
+  title "Thousand particles: probes of T3 at 3.5, 9.9, 16.3, 27.1, 46.0, 80.8 s"
+  x-axis "seconds" 0 --> 89
+  y-axis "particles (×1024)" 0 --> 36
+  bar [16, 16, 16, 32, 32, 32, 16, 16, 16, 32, 32, 32, 32, 16, 16, 16, 32, 32, 32, 16, 16, 16, 16, 16, 16, 16, 16, 32, 32, 32, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 32, 32, 32, 32, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 32, 32, 32, 32, 16, 16, 16, 16, 16, 16]
 ```
 
 <details>
-<summary><b>Everything else in the interface</b></summary>
-<br />
+<summary>Static fallback and how to reproduce</summary>
 
-| Area | Where | Notes |
-| :-- | :-- | :-- |
-| Command menu | `src/components/CommandMenu.tsx` | Native `<dialog>`, ARIA combobox and listbox, IME-safe keys, fuzzy ranking with highlights (`src/lib/fuzzy.ts`) |
-| Theme | `src/lib/theme.ts`, `src/lib/themeScript.ts` | System, light or dark before first paint, synced across tabs via `useSyncExternalStore`; the field re-reads its colours on change |
-| Shared-element transitions | `src/components/ViewTransitions.tsx` | View Transitions held open until the next App Router route commits; <kbd>←</kbd> <kbd>→</kbd> step through cases |
-| Artworks and playground | `src/components/artwork`, `src/components/work` | rAF loops that write straight to the DOM, run only while visible, and expose their parameters as accessible controls |
-| Colophon | `src/app/colophon` | A living spec: tokens read from the running theme, fluid type resolved at the current viewport, easing and spring plots, the field's four paths |
-| Contact | `src/lib/contact.ts` | Validation shared by the client and `/api/contact`, which treats bodies as untrusted |
-| SEO and feeds | `sitemap.ts`, `robots.ts`, `feed.xml/route.ts`, `src/lib/og.tsx` | Typed metadata routes, canonical URLs, JSON-LD, per-page Open Graph images, RSS |
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/governor-run-dark.svg"><img src="docs/media/diagrams/governor-run-light.svg" alt="Governor simulation chart as a static image"></picture>
+
+The gaps between probes grow (6.4, 6.4, 10.8, 18.9, 34.8 s) because every failure doubles the tier's backoff. The device: `noisy(tier <= 2 ? 1000 / 60 : 1000 / 38)` with jitter from `mulberry32(7)`, fed to `createGovernor({ tierCount: 5, initial: 2 })` one interval at a time, exactly as in `simulate()` in [`tests/governor.test.ts`](tests/governor.test.ts).
 
 </details>
 
-<br />
+**Performance.** 10,000 frame samples take **0.95 ms** (`npm run bench`, Apple M4, Node 22.18), about 0.1 µs per frame.
 
----
+**Testing.** Nine tests in [`tests/governor.test.ts`](tests/governor.test.ts):
+* climbs when frames are on time, and falls when they are not;
+* converges without oscillating, with retry gaps that must grow;
+* learns 120 Hz;
+* refuses to read an overloaded 30 fps as a 30 Hz panel;
+* ignores spikes and pauses;
+* lets a busy GPU veto upgrades;
+* never leaves the tier range (property test);
+* starts conservatively on constrained hardware.
 
-<br />
+<p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
 
-## ✦ Where the work happens
+## ◆ 3 · Springs compiled to CSS
 
-Every feature is placed deliberately: paid once at build time where possible, moved off the main thread where it runs every frame, and on the main thread only when it must touch the DOM — and then only while it can be seen.
+**Motivation.** Spring physics usually means a JavaScript animation library running every frame. Here the physics runs once, at build time. The browser receives plain CSS that its compositor can run on its own.
+
+**Principle.** A damped harmonic oscillator, $m\ddot{x}+c\dot{x}+kx=0$, with natural frequency $\omega_0=\sqrt{k/m}$ and damping ratio $\zeta=c/(2\sqrt{km})$. Each regime is solved exactly ([`spring.ts:48-100`](src/lib/spring.ts#L48-L100)), so sampling has no integration error:
+
+| Regime | Displacement $x(t)$ from the target |
+| :-- | :-- |
+| $\zeta<1$ (underdamped) | $e^{-\zeta\omega_0 t}\left(A\cos\omega_d t+B\sin\omega_d t\right)$, with $\omega_d=\omega_0\sqrt{1-\zeta^2}$ |
+| $\lvert\zeta-1\rvert<10^{-6}$ (critical) | $(A+Bt)\,e^{-\omega_0 t}$ |
+| $\zeta>1$ (overdamped) | $C_1e^{r_1t}+C_2e^{r_2t}$, with $r_2=-\zeta\omega_0-\omega_0\sqrt{\zeta^2-1}$ and $r_1=\omega_0^2/r_2$ |
+
+The overdamped slow root $r_1$ comes from Vieta's formula[^vieta] ($r_1r_2=\omega_0^2$). Written the textbook way, $-\zeta\omega_0+\omega_0\sqrt{\zeta^2-1}$, it is a difference of nearly equal numbers and cancels to zero for large $\zeta$.
+
+**Implementation.**
+1. Solve the spring in closed form.
+2. Find the settling time: the first $t$ after which $\lvert 1-x\rvert<10^{-3}$ and $\lvert\dot{x}\rvert<10^{-3}\,\omega_0$.
+3. Sample every millisecond.
+4. Simplify with a vertical-error Ramer–Douglas–Peucker pass[^rdp] to the fewest points within 0.002 of the true curve.
+5. Print a CSS `linear()` easing whose percentages carry as many digits as the duration needs.
+
+[`motionTokens.ts`](src/lib/motionTokens.ts) compiles the three shipped springs into custom properties. Browsers without `linear()` get `cubic-bezier(0.16, 1, 0.3, 1)`.
+
+| Token | $k \cdot c \cdot m$ | $\zeta$ | Settles | Overshoot | Stops | Used for |
+| :-- | :-- | --: | --: | --: | --: | :-- |
+| `--spring-snappy` | 420 · 36 · 1 | 0.878 | 425 ms | 0.3 % | 22 | buttons, toggles, icons |
+| `--spring-gentle` | 170 · 19 · 1 | 0.729 | 763 ms | 3.5 % | 24 | dialogs, menus, view transitions |
+| `--spring-bouncy` | 260 · 13 · 1 | 0.403 | 1015 ms | 25.1 % | 46 | toasts, expressive entrances |
+
+The three curves, sampled from `solveSpring` every 25 ms:
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','quadrant1Fill':'#2a1608','quadrant2Fill':'#1c1a2e','quadrant3Fill':'#161618','quadrant4Fill':'#1b1b1e','quadrant1TextFill':'#ffd9c7','quadrant2TextFill':'#e4e0ff','quadrant3TextFill':'#a6a6ab','quadrant4TextFill':'#a6a6ab','quadrantPointFill':'#ff5d1a','quadrantPointTextFill':'#f2f2f0','quadrantXAxisTextFill':'#8b8b92','quadrantYAxisTextFill':'#8b8b92','quadrantInternalBorderStrokeFill':'#3a3a40','quadrantExternalBorderStrokeFill':'#3a3a40','quadrantTitleFill':'#8b8b92'},'quadrantChart':{'chartWidth':760,'chartHeight':560,'pointRadius':6,'pointLabelFontSize':14,'quadrantLabelFontSize':15}}}%%
-quadrantChart
-  title Cost map — how often each part runs, and where
-  x-axis Once, or on demand --> Every frame
-  y-axis On the main thread --> Off the main thread
-  quadrant-1 Every frame, off the main thread
-  quadrant-2 Paid once, never again
-  quadrant-3 On demand, main thread
-  quadrant-4 Every frame, only while visible
-  Field simulation · GPU: [0.88, 0.92]
-  Governor · worker: [0.8, 0.7]
-  Spring playback · compositor: [0.64, 0.84]
-  View transitions: [0.4, 0.62]
-  Spring compiler · build: [0.12, 0.9]
-  Literate parser · build: [0.18, 0.78]
-  Shiki · build: [0.26, 0.66]
-  Command ranking · keystroke: [0.24, 0.16]
-  Vitals observers: [0.34, 0.32]
-  HUD sparkline · while open: [0.78, 0.22]
-  Artwork loops · while visible: [0.7, 0.38]
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'13px','xyChart':{'backgroundColor':'transparent','titleColor':'#78787e','xAxisLabelColor':'#78787e','xAxisTitleColor':'#78787e','xAxisLineColor':'#8b8b92','xAxisTickColor':'#8b8b92','yAxisLabelColor':'#78787e','yAxisTitleColor':'#78787e','yAxisLineColor':'#8b8b92','yAxisTickColor':'#8b8b92','plotColorPalette':'#8b8b92, #ffa37a, #ff5d1a'}}}}%%
+xychart-beta
+  title "Progress over time: snappy (grey), gentle (light orange), bouncy (orange)"
+  x-axis "milliseconds" 0 --> 1100
+  y-axis "progress" 0 --> 1.3
+  line [0, 0.097, 0.29, 0.488, 0.656, 0.782, 0.87, 0.928, 0.964, 0.985, 0.996, 1.001, 1.003, 1.003, 1.003, 1.002, 1.001, 1.001, 1.001, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  line [0, 0.045, 0.153, 0.292, 0.437, 0.575, 0.696, 0.797, 0.877, 0.936, 0.979, 1.007, 1.024, 1.033, 1.035, 1.034, 1.03, 1.025, 1.02, 1.015, 1.011, 1.007, 1.005, 1.002, 1.001, 1, 0.999, 0.999, 0.999, 0.999, 0.999, 0.999, 0.999, 0.999, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+  line [0, 0.072, 0.251, 0.483, 0.721, 0.932, 1.093, 1.197, 1.245, 1.246, 1.213, 1.16, 1.1, 1.043, 0.996, 0.962, 0.943, 0.937, 0.941, 0.953, 0.967, 0.982, 0.995, 1.006, 1.012, 1.015, 1.015, 1.013, 1.01, 1.006, 1.003, 1, 0.998, 0.996, 0.996, 0.996, 0.997, 0.998, 0.999, 1, 1, 1.001, 1.001, 1.001, 1.001]
 ```
 
-<br />
+<details>
+<summary>Static fallback for this chart</summary>
 
-## ✦ Content model
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/spring-curves-dark.svg"><img src="docs/media/diagrams/spring-curves-light.svg" alt="Spring curves chart as a static image"></picture>
 
-Content is typed data, not markup. Case studies, posts and readable modules each generate their pages, Open Graph images, sitemap entries and command-menu results from one source of truth.
+</details>
+
+Placed by damping ratio and settling time, the tokens cover three different jobs. The axes run from 0 to 1 for $\zeta$ and from 0 to 1,100 ms for settling:
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'13px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','tertiaryColor':'#1c1c1f','attributeBackgroundColorOdd':'#161618','attributeBackgroundColorEven':'#1c1c1f','rowOdd':'#161618','rowEven':'#1c1c1f','nodeBorder':'#3a3a40','mainBkg':'#161618','edgeLabelBackground':'#0b0b0c','tertiaryTextColor':'#f2f2f0'}}}%%
-erDiagram
-  PORTFOLIO_PROJECT ||--|{ METRIC : reports
-  PORTFOLIO_PROJECT ||--|{ PRINCIPLE : states
-  PORTFOLIO_PROJECT ||--|| WORK_PAGE : "renders /work/[slug]"
-  POST ||--|| BLOG_PAGE : "renders /blog/[slug]"
-  POST ||--|| FEED_ITEM : "appears in /feed.xml"
-  SOURCE_MODULE ||--|{ SECTION : "parsed into"
-  SOURCE_MODULE }|--|{ TOPIC : "tagged with"
-  SOURCE_MODULE ||--|| SOURCE_PAGE : "renders /source/[slug]"
-  SECTION ||--o{ BLOCK : "prose of"
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'13px','quadrant1Fill':'#f4f4f2','quadrant2Fill':'#ffe3d6','quadrant3Fill':'#f4f4f2','quadrant4Fill':'#ffe3d6','quadrant1TextFill':'#111112','quadrant2TextFill':'#111112','quadrant3TextFill':'#111112','quadrant4TextFill':'#111112','quadrantPointFill':'#ff5d1a','quadrantPointTextFill':'#111112','quadrantXAxisTextFill':'#78787e','quadrantYAxisTextFill':'#78787e','quadrantInternalBorderStrokeFill':'#8b8b92','quadrantExternalBorderStrokeFill':'#8b8b92','quadrantTitleFill':'#78787e'}}}%%
+quadrantChart
+  title Spring tokens: damping ratio against settling time
+  x-axis "Lively (ζ → 0)" --> "Damped (ζ → 1)"
+  y-axis "Quick to settle" --> "Slow to settle"
+  quadrant-1 Smooth and unhurried
+  quadrant-2 Expressive
+  quadrant-3 Lively and quick
+  quadrant-4 Crisp feedback
+  bouncy: [0.403, 0.923]
+  gentle: [0.729, 0.694]
+  snappy: [0.878, 0.386]
+```
 
-  PORTFOLIO_PROJECT {
+**Performance.** Compiling the bouncy spring (solve, sample 1,016 points, simplify to 46) takes **0.14 ms**. Simplifying a 1,000-point curve takes **0.024 ms** (`npm run bench`, Apple M4). It runs once per token, at build time.
+
+**Testing.** Nine tests in [`tests/spring.test.ts`](tests/spring.test.ts). The headline ones are oracles:
+* The closed form must match a classical RK4 integrator[^rk4] on random springs in every regime.
+* The emitted CSS, evaluated the way a browser interpolates `linear()`, must track the true motion.
+
+At 1,000 property runs this harness found a 17.7-second spring whose stops were 0.0066 off. Percentages printed to two decimals could not resolve 1 ms on a long curve, so precision now scales with the duration (commit [`394eae0f`](https://github.com/667700996/Mk.02-React-WebStudio/commit/394eae0f)). Springs longer than 20 s are refused instead of exhausting memory.
+
+<p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
+
+## ◆ 4 · Literate source
+
+**Motivation.** A portfolio that says "clean code" should let you read the code without leaving the site, and the pages must never drift from the repository.
+
+**Principle.** Fifteen modules, listed in reading order in [`sourceIndex.ts`](src/lib/sourceIndex.ts), are read from disk at build time and split into prose and code. A top-level comment becomes prose; JSDoc becomes structured prose, with lists and emphasis. Everything else stays code with its original line numbers. Shiki highlights it with the high-contrast GitHub themes.
+
+The hard part is knowing whether a `//` is a comment or code inside an embedded shader. The parser has to know, at the end of every line, whether it is still inside a template literal. A small lexer tracks exactly that much of JavaScript ([`literate.ts:111-205`](src/lib/literate.ts#L111-L205)):
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'transparent','clusterBorder':'#8b8b92','titleColor':'#78787e','edgeLabelBackground':'#f4f4f2','textColor':'#78787e'}}}%%
+flowchart LR
+  code(["code<br/>(brace depth counted)"]):::sig
+  str["string"]
+  tpl["template literal"]:::soft
+  sub["substitution<br/>(code, depth 0)"]
+  blk["block comment"]
+  rgx["regex literal"]
+  eol(["rest of line ignored"])
+  code -- "quote" --> str -- "matching quote" --> code
+  code -- "backtick" --> tpl -- "backtick" --> code
+  tpl -- "dollar brace" --> sub -- "closing brace at depth 0" --> tpl
+  code -- "slash star" --> blk -- "star slash" --> code
+  code -- "slash after an operator,<br/>bracket or keyword;<br/>not a JSX tag" --> rgx -- "slash outside<br/>a character class" --> code
+  code -- "slash slash" --> eol
+  classDef sig fill:#ff5d1a,stroke:#ff5d1a,color:#111112
+  classDef soft fill:#ffe3d6,stroke:#ff5d1a,color:#111112
+```
+
+The regex rule is the classic one: a `/` that follows an operator, an opening bracket or a keyword such as `return` starts a regex, unless it is plainly a JSX tag (`</tag>` or `/>`).
+
+**Performance.** Parsing all fifteen modules (2,718 lines) takes **1.76 ms** (`npm run bench`, Apple M4). It used to take 42 ms. The benchmark harness exposed a keyword look-behind that ran on every character, and now it runs only on a slash (commit [`a0ad22fe`](https://github.com/667700996/Mk.02-React-WebStudio/commit/a0ad22fe)).
+
+**Testing.** Ten tests in [`tests/literate.test.ts`](tests/literate.test.ts):
+* The round-trip test parses **every** listed module and fails if a single code line is lost.
+* Backticks inside strings, regexes and nested substitutions must not fool the lexer.
+* Neither must JSX closing tags.
+
+<p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
+
+## ◆ 5 · Instruments
+
+**Motivation.** "Fast" is a claim. A frame histogram for the visit you are in is evidence.
+
+**Principle.** The HUD reads raw browser signals through `PerformanceObserver`, with no analytics script and no library. It holds them in small external stores that React reads with `useSyncExternalStore`, so a measurement never causes a render of its own:
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'transparent','clusterBorder':'#8b8b92','titleColor':'#78787e','edgeLabelBackground':'#f4f4f2','textColor':'#78787e'}}}%%
+flowchart LR
+  subgraph signals ["Browser signals"]
+    direction TB
+    lcp["largest-contentful-paint"]
+    cls["layout-shift<br/>session windows"]
+    evt["event<br/>worst interaction"]
+    nav["navigation<br/>responseStart"]
+    loaf["long-animation-frame<br/>or longtask"]
+    res["resource<br/>script bytes"]
+    raf["requestAnimationFrame<br/>intervals"]
+    wk["worker stats<br/>every 500 ms"]
+  end
+  subgraph stores ["External stores"]
+    direction TB
+    vit["vitals.ts"]:::soft
+    fst["field/stats.ts"]:::soft
+    ovl["overlays.ts"]:::soft
+  end
+  subgraph views ["Views"]
+    direction TB
+    hud["DevOverlays · HUD"]:::sig
+    live["LiveVitals"]
+    cap["FieldCaption"]
+  end
+  lcp & cls & evt & nav & loaf & res --> vit
+  wk --> fst
+  vit --> hud & live
+  fst --> hud & cap
+  ovl --> hud
+  raf --> hud
+  classDef sig fill:#ff5d1a,stroke:#ff5d1a,color:#111112
+  classDef soft fill:#ffe3d6,stroke:#ff5d1a,color:#111112
+```
+
+**Implementation.**
+* CLS uses the metric's session-window definition: gaps under 1 s, windows under 5 s, the largest window wins ([`vitals.ts:103`](src/lib/vitals.ts#L103)).
+* INP here is the longest event duration of the worst interaction. That is a simplification of the field metric, which drops outliers on long visits ([`vitals.ts:124-135`](src/lib/vitals.ts#L124-L135)).
+* Long animation frames come from the LoAF API where it exists, and from `longtask` elsewhere.
+* Frame intervals are kept only while the HUD is open. They live in component state, not a store, because nothing else needs them.
+* The command menu ranks with a subsequence matcher ([`fuzzy.ts`](src/lib/fuzzy.ts)): word starts beat inner matches, and substrings beat scattered letters.
+
+**Testing.** [`tests/vitals.test.ts`](tests/vitals.test.ts) pins the ratings to the published Core Web Vitals thresholds, inclusive at the boundary. [`tests/fuzzy.test.ts`](tests/fuzzy.test.ts) checks ranking and that highlight indices always point at the query's characters.
+
+<p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
+
+## ✦ Data model
+
+Content is plain files and typed arrays. No CMS and no database; every page is prerendered from these:
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'13px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','textColor':'#78787e','edgeLabelBackground':'#f4f4f2','rowOdd':'#f4f4f2','rowEven':'#ffffff','attributeBackgroundColorOdd':'#f4f4f2','attributeBackgroundColorEven':'#ffffff'}}}%%
+erDiagram
+  PROJECT {
     string slug PK
     string title
+    string type
     string year
-    string accent "acid | violet | blue"
-    string challenge
-    string idea
-    string outcome
+    string role
+    string[] tags
+    object[] metrics
+    object[] principles
   }
   POST {
-    string slug PK "content/posts/*.mdx"
+    string slug PK "file name in content/"
     string title
     date date
+    string excerpt
     string category
     string[] tags
+    number readingTimeMinutes
   }
   SOURCE_MODULE {
     string slug PK
-    string path "real file on disk"
+    string path "file on disk"
     string title
     string summary
+    string[] topics
   }
   SECTION {
-    int line "first line of code"
+    number line
+    string prose
     string code
   }
-  BLOCK {
-    string kind "heading | paragraph | list | pre"
-    inline[] content "text | code | strong | em"
+  OG_CARD {
+    string route "opengraph-image"
   }
+  PROJECT ||--|| OG_CARD : "has"
+  POST ||--|| OG_CARD : "has"
+  SOURCE_MODULE ||--|| OG_CARD : "has"
+  SOURCE_MODULE ||--|{ SECTION : "parsed into"
 ```
 
-<br />
+| Entity | Defined in | Instances | Routes |
+| :-- | :-- | --: | :-- |
+| `PROJECT` | [`portfolioProjects.ts`](src/lib/portfolioProjects.ts) | 3 (halo, flux, axiom) | `/work/[slug]` |
+| `POST` | [`content/`](content) (`.md` / `.mdx` with front matter, read by [`posts.ts`](src/lib/posts.ts)) | 3 | `/blog/[slug]`, `/feed.xml` |
+| `SOURCE_MODULE` | [`sourceIndex.ts`](src/lib/sourceIndex.ts) | 15 | `/source/[slug]` |
+| `OG_CARD` | [`og.tsx`](src/lib/og.tsx) | one per page above | `…/opengraph-image` |
+
+A post's front matter:
+
+```yaml
+---
+title: "Post title"          # required
+date: 2026-01-31             # required; YAML dates are normalised to ISO strings
+excerpt: "One line."         # optional; else `description`, else the body's first 160 characters
+category: "Engineering"      # optional
+tags: [webgpu, motion]       # optional
+---
+```
+
+<p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
+
+## ✦ Reference
+
+Every knob the project exposes. There is no `.env`, and the app reads no environment variables of its own.
+
+<details open>
+<summary><b>npm scripts</b></summary>
+
+<br>
+
+| Script | Runs | Time on Apple M4 (idle, warm cache) |
+| :-- | :-- | --: |
+| `npm run dev` | `next dev` | |
+| `npm run build` | `next build` → 58 static pages | 8.9 s |
+| `npm start` | `next start` | |
+| `npm run lint` | `eslint` (`next/core-web-vitals` + `next/typescript`) | 1.6 s |
+| `npm run typecheck` | `next typegen && tsc --noEmit` (strict) | 1.1 s |
+| `npm test` | `node --test "tests/**/*.test.ts"` | 0.5 s |
+| `npm run check` | lint → typecheck → test → build | 11.4 s |
+| `npm run bench` | `node scripts/bench.ts` | ≈ 1 s |
+
+</details>
+
+<details>
+<summary><b>Environment variables (tests only)</b></summary>
+
+<br>
+
+| Variable | Default | Effect |
+| :-- | :-- | :-- |
+| `PROPERTY_RUNS` | `200` | cases per property; CI sets `1000` |
+| `PROPERTY_SEED` | `24301` (`0x5eed`) | base seed; a failure prints the seed that reproduces it |
+
+```bash
+PROPERTY_RUNS=5000 npm test        # search harder
+PROPERTY_SEED=24301 npm test       # replay a reported failure exactly
+```
+
+</details>
+
+<details>
+<summary><b>Site configuration</b></summary>
+
+<br>
+
+[`src/lib/siteConfig.ts`](src/lib/siteConfig.ts) holds the name, tagline, location, canonical URL (`https://commonline.studio`), navigation and social links. The canonical URL feeds the sitemap, the RSS feed and the social cards.
+
+The theme choice is stored in `localStorage['theme']` (`light` or `dark`; removed means "follow the system"). An inline script applies it before first paint, so the page never flashes ([`themeScript.ts`](src/lib/themeScript.ts)).
+
+[`next.config.ts`](next.config.ts) turns on React strict mode, removes `X-Powered-By`, and sends four security headers: `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, and a `Permissions-Policy` that disables camera, microphone and geolocation.
+
+</details>
+
+<details>
+<summary><b>Contact API</b></summary>
+
+<a id="contact-api"></a>
+
+<br>
+
+`POST /api/contact` with a JSON body. The same validator runs in the form and on the server ([`contact.ts`](src/lib/contact.ts)).
+
+| Field | Rule |
+| :-- | :-- |
+| `name` | required |
+| `email` | required, `^[^\s@]+@[^\s@]+\.[^\s@]{2,}$` |
+| `company` | optional |
+| `reason` | one of `Opportunity`, `Project`, `Collaboration`, `Something else` |
+| `message` | 10 to 2,000 characters |
+
+| Status | When |
+| :-- | :-- |
+| `400` | the body is not JSON |
+| `422` | validation failed; `errors` names each field |
+| `501` | valid, but **no delivery provider is configured**. The route never claims receipt and never logs personal data ([`route.ts`](src/app/api/contact/route.ts)) |
+
+</details>
+
+<p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
+
+## ✦ Performance
+
+All figures were measured on 2026-12-21 on an **Apple M4 (Mac16,12), Node 22.18.0, Google Chrome 159 headless**, against `npm start`. Browser runs used a 1440×900 viewport at 2× density, giving a 2880×1718 drawing buffer on a 60 Hz display. They show what the code does on capable hardware. They are not a promise for every device; the governor exists for the rest.
+
+**The field, from the live HUD** (three loads of `/`, read 16 s after load):
+
+| | Load 1 | Load 2 | Load 3 |
+| :-- | --: | --: | --: |
+| Frame rate · p50 · p99 | 60 fps · 16.7 · 16.8 ms | 60 · 16.7 · 16.8 | 60 · 16.7 · 16.8 |
+| GPU time (WebGPU, worker) | 4.06 ms | 4.19 ms | 3.20 ms |
+| Largest Contentful Paint | 128 ms | 80 ms | 72 ms |
+| Cumulative Layout Shift | 0.000 | 0.000 | 0.000 |
+| Long animation frames | 1 (92 ms, first load on a cold profile) | 0 | 0 |
+
+**Four paths, one picture.** Each path held all 65,536 particles at 60 Hz. GPU time stays under a quarter of the 16.7 ms budget, and the governor's busy veto would trigger at half:
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'13px','xyChart':{'backgroundColor':'transparent','titleColor':'#78787e','xAxisLabelColor':'#78787e','xAxisTitleColor':'#78787e','xAxisLineColor':'#8b8b92','xAxisTickColor':'#8b8b92','yAxisLabelColor':'#78787e','yAxisTitleColor':'#78787e','yAxisLineColor':'#8b8b92','yAxisTickColor':'#8b8b92','plotColorPalette':'#ff5d1a'}}}}%%
+xychart-beta
+  title "GPU time per frame at 65,536 particles (ms)"
+  x-axis ["WebGPU · worker", "WebGL2 · worker", "WebGPU · main", "WebGL2 · main"]
+  y-axis "milliseconds" 0 --> 8.4
+  bar [3.22, 3.72, 3.20, 3.81]
+```
+
+<details>
+<summary>Static fallback for this chart</summary>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/four-paths-dark.svg"><img src="docs/media/diagrams/four-paths-light.svg" alt="GPU time on four paths chart as a static image"></picture>
+
+</details>
+
+**Hot paths** (`npm run bench`: warm-up, 30 batches, median and p10–p90; idle machine, three runs agreed within 2 %):
+
+| Benchmark | Median | p10–p90 |
+| :-- | --: | :-- |
+| Compile the bouncy spring to `linear()`: solve, sample, simplify | 0.144 ms | 0.141–0.156 |
+| Simplify a 1,000-point spring curve | 0.024 ms | 0.024–0.025 |
+| Governor, 10,000 frame samples | 0.947 ms | 0.929–1.015 |
+| Parse all 15 `/source` modules (2,718 lines) | 1.760 ms | 1.717–1.831 |
+| Fuzzy-rank 5 labels for 4 queries | 1.93 µs | 1.91–1.97 |
+
+> [!TIP]
+> Load matters. With a server and a browser running on the same machine, the same benchmark reads 3–4× slower (0.58 ms, 0.09 ms, 3.4 ms, 5.5 ms, 6.1 µs). Compare runs on an idle machine.
+
+**Bundle** (`npm run build`):
+
+| | Size |
+| :-- | --: |
+| Home route page JS | 5.52 kB (116 kB first load) |
+| Shared first-load JS, all routes | 103 kB |
+| Field code, both backends and shaders, fetched by the worker after first paint | 11.0 kB gzip (3.0 kB + 26.1 kB raw) |
+| Pages | 58, all prerendered except `/api/contact` |
+
+Not measured: Lighthouse, other devices, Firefox and Safari. Lighthouse budgets in CI are on the [roadmap](#-roadmap).
+
+<p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
 
 ## ✦ Quality
 
-### The check pipeline
-
-`npm run check` is exactly what CI runs on every pull request, with property tests searching 1,000 cases each. Times are measured locally on Apple Silicon with a warm cache:
+Each design decision that could silently regress is held in place by a test. This diagram maps the five main requirements to the module that satisfies each one and the suite that verifies it:
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','taskBkgColor':'#ff5d1a','taskBorderColor':'#ff5d1a','taskTextColor':'#0b0b0c','taskTextDarkColor':'#0b0b0c','taskTextOutsideColor':'#8b8b92','taskTextLightColor':'#0b0b0c','taskTextClickableColor':'#0b0b0c','activeTaskBkgColor':'#f2f2f0','activeTaskBorderColor':'#f2f2f0','doneTaskBkgColor':'#8b7bff','doneTaskBorderColor':'#8b7bff','critBkgColor':'#ff5d1a','critBorderColor':'#ff5d1a','sectionBkgColor':'#0b0b0c','altSectionBkgColor':'#121214','sectionBkgColor2':'#0b0b0c','gridColor':'#2a2a2f','titleColor':'#8b8b92','textColor':'#8b8b92','todayLineColor':'#ff5d1a'},'gantt':{'barHeight':30,'barGap':8,'topPadding':56,'leftPadding':110,'fontSize':14,'sectionFontSize':14,'numberSectionStyles':2}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'13px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','requirementBackground':'#f4f4f2','requirementBorderColor':'#8b8b92','requirementTextColor':'#111112','relationColor':'#8b8b92','relationLabelBackground':'#f4f4f2','relationLabelColor':'#111112'}}}%%
+requirementDiagram
+  performanceRequirement frame_budget {
+    id: R1
+    text: "Hold the display's own frame budget"
+    risk: High
+    verifymethod: Test
+  }
+  functionalRequirement exact_motion {
+    id: R2
+    text: "CSS easing tracks the true spring"
+    risk: Medium
+    verifymethod: Test
+  }
+  functionalRequirement no_drift {
+    id: R3
+    text: "Source pages lose no line of code"
+    risk: Medium
+    verifymethod: Test
+  }
+  functionalRequirement gpu_lifecycle {
+    id: R4
+    text: "GPU is released whatever the message order"
+    risk: High
+    verifymethod: Test
+  }
+  interfaceRequirement untrusted_input {
+    id: R5
+    text: "Contact input is untrusted"
+    risk: Medium
+    verifymethod: Test
+  }
+  element governor_ts {
+    type: module
+    docref: src/lib/field/governor.ts
+  }
+  element spring_ts {
+    type: module
+    docref: src/lib/spring.ts
+  }
+  element literate_ts {
+    type: module
+    docref: src/lib/literate.ts
+  }
+  element loop_ts {
+    type: module
+    docref: src/lib/field/loop.ts
+  }
+  element contact_ts {
+    type: module
+    docref: src/lib/contact.ts
+  }
+  element governor_test {
+    type: suite
+    docref: tests/governor.test.ts
+  }
+  element spring_test {
+    type: suite
+    docref: tests/spring.test.ts
+  }
+  element literate_test {
+    type: suite
+    docref: tests/literate.test.ts
+  }
+  element loop_test {
+    type: suite
+    docref: tests/loop.test.ts
+  }
+  element contact_test {
+    type: suite
+    docref: tests/contact.test.ts
+  }
+  governor_ts - satisfies -> frame_budget
+  governor_test - verifies -> frame_budget
+  spring_ts - satisfies -> exact_motion
+  spring_test - verifies -> exact_motion
+  literate_ts - satisfies -> no_drift
+  literate_test - verifies -> no_drift
+  loop_ts - satisfies -> gpu_lifecycle
+  loop_test - verifies -> gpu_lifecycle
+  contact_ts - satisfies -> untrusted_input
+  contact_test - verifies -> untrusted_input
+```
+
+The finer-grained version, one decision per row, with the exact test that fails if it is undone:
+
+| Decision | Guarded by |
+| :-- | :-- |
+| The governor must converge, not oscillate | [`governor` · converges on the richest sustainable tier and stops oscillating](tests/governor.test.ts#L34) |
+| A slow device must not redefine its own budget | [`governor` · a steady 30 fps cannot redefine the budget as 30 Hz](tests/governor.test.ts#L59) |
+| A busy GPU vetoes upgrades | [`governor` · a busy GPU vetoes upgrades even while frames are on time](tests/governor.test.ts#L84) |
+| Messages before the backend exists are not lost | [`loop` · messages sent before the backend exists are queued and replayed in order](tests/loop.test.ts#L96) |
+| Reduced motion means no animation frames at all | [`loop` · reduced motion renders one still and never schedules a frame](tests/loop.test.ts#L126) |
+| A dispose race never leaks a GPU device | [`loop` · a dispose that arrives first still releases the GPU when it lands](tests/loop.test.ts#L144) |
+| Closed-form springs are correct | [`spring` · the closed form agrees with numerical integration in every damping regime](tests/spring.test.ts#L31) |
+| The compiled CSS is the motion, not an approximation of it | [`spring` · the compiled CSS, as a browser would evaluate it, tracks the true motion](tests/spring.test.ts#L127) |
+| Extreme springs stay finite | [`spring` · extreme springs stay finite](tests/spring.test.ts#L145) |
+| `/source` never drops code | [`literate` · every listed module parses without losing a single code line](tests/literate.test.ts#L82) |
+| JSX does not break the lexer | [`literate` · JSX closing and self-closing tags are not mistaken for regular expressions](tests/literate.test.ts#L117) |
+| Dates never shift with the build machine's timezone | [`format` · formats date-only strings without shifting the day](tests/format.test.ts#L8) |
+| Shortcuts work on non-Latin layouts | [`keyboard` · falls back to the physical key on non-Latin layouts](tests/keyboard.test.ts#L12) |
+| Malformed requests never throw | [`contact` · treats malformed request bodies as missing fields instead of throwing](tests/contact.test.ts#L11) |
+
+### The check pipeline
+
+`npm run check` runs the same four steps as CI; CI also sets `PROPERTY_RUNS=1000` ([`ci.yml`](.github/workflows/ci.yml)). Timed locally on an idle Apple M4 with a warm cache:
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'13px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','textColor':'#78787e','titleColor':'#78787e','sectionBkgColor':'transparent','altSectionBkgColor':'transparent','sectionBkgColor2':'transparent','gridColor':'#8b8b92','taskBkgColor':'#ffe3d6','taskBorderColor':'#ff5d1a','taskTextColor':'#111112','taskTextLightColor':'#111112','taskTextDarkColor':'#111112','taskTextOutsideColor':'#78787e','doneTaskBkgColor':'#f4f4f2','doneTaskBorderColor':'#8b8b92','activeTaskBkgColor':'#ffe3d6','activeTaskBorderColor':'#ff5d1a','critBkgColor':'#ff5d1a','critBorderColor':'#ff5d1a','todayLineColor':'transparent'}}}%%
 gantt
-  title npm run check — 13.5 s, measured
+  title npm run check, 11.4 s
   dateFormat x
   axisFormat %S s
   section Static
-    ESLint                          :done, lint, 0, 1800ms
-    typegen + tsc, strict           :done, types, after lint, 1900ms
+    ESLint                     :done, lint, 0, 1560ms
+    typegen and tsc strict     :done, types, after lint, 1080ms
   section Tests
-    55 tests                        :active, test, after types, 500ms
+    55 tests                   :active, test, after types, 470ms
   section Build
-    next build · 58 static pages    :crit, build, after test, 9300ms
+    next build, 58 pages       :crit, build, after test, 8280ms
 ```
 
-### Property-based tests, without a framework
+### Property tests without a framework
 
-[`tests/support/property.ts`](tests/support/property.ts) is a 66-line property-testing harness built on seeded mulberry32 generators. Every failure prints its seed and input, so any failure can be replayed exactly:
+[`tests/support/property.ts`](tests/support/property.ts) is a 66-line harness on seeded mulberry32 generators[^mulberry]. When a property fails, the report names the run, the seed and the input, so any failure replays exactly:
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'15px','primaryColor':'#161618','primaryTextColor':'#f2f2f0','primaryBorderColor':'#3a3a40','lineColor':'#8b8b92','clusterBkg':'#0b0b0c','clusterBorder':'#2a2a2f','titleColor':'#a6a6ab','edgeLabelBackground':'#0b0b0c','tertiaryTextColor':'#f2f2f0'},'flowchart':{'curve':'basis','nodeSpacing':40,'rankSpacing':44,'padding':14}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'transparent','clusterBorder':'#8b8b92','titleColor':'#78787e','edgeLabelBackground':'#f4f4f2','textColor':'#78787e'}}}%%
 flowchart TB
-  SEED(["<b>mulberry32</b>( PROPERTY_SEED )"]):::in --> GEN["<b>generate an input</b><br/>a spring · a curve · a label · a stream of frames"]:::f
-  GEN --> CHK{{"does the property hold?"}}:::q
-  CHK -- "yes — next of PROPERTY_RUNS" --> GEN
-  CHK -- "every run passed" --> OK(["✓ pass"]):::ok
-  CHK -- "no" --> FAIL["<b>fail with a replayable report</b><br/>run 15/40 · PROPERTY_SEED=24301 · input · message"]:::bad
-  FAIL -. "PROPERTY_SEED=24301 npm test" .-> SEED
-
-  classDef in fill:#ff5d1a,stroke:#ff5d1a,color:#0b0b0c
-  classDef f fill:#161618,stroke:#3a3a40,color:#f2f2f0
-  classDef q fill:#161618,stroke:#ff5d1a,color:#f2f2f0
-  classDef ok fill:#1c1a2e,stroke:#8b7bff,color:#e4e0ff
-  classDef bad fill:#2a1608,stroke:#ff5d1a,stroke-width:2px,color:#ffd9c7
+  seed(["mulberry32(PROPERTY_SEED)"]):::sig --> gen["generate an input<br/>a spring · a curve · a label · a frame stream"]
+  gen --> holds{{"does the property hold?"}}
+  holds -- "yes, next of PROPERTY_RUNS" --> gen
+  holds -- "every run passed" --> pass(["pass"])
+  holds -- "no" --> fail["fail with a replayable report<br/>run n of N · PROPERTY_SEED · input · message"]:::soft
+  fail -. "PROPERTY_SEED=… npm test" .-> seed
+  classDef sig fill:#ff5d1a,stroke:#ff5d1a,color:#111112
+  classDef soft fill:#ffe3d6,stroke:#ff5d1a,color:#111112
 ```
 
-It has earned its place. At 1,000 runs it found a 17.7-second spring whose compiled stops were 0.0066 off the true motion, because percentages printed to two decimals could not resolve 1 ms on a long curve. Stop precision now scales with duration.
+The 55 tests by suite:
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','pieTitleTextColor':'#8b8b92','pieSectionTextColor':'#0b0b0c','pieLegendTextColor':'#8b8b92','pieStrokeColor':'#0b0b0c','pieOuterStrokeColor':'#3a3a40','pieOpacity':'1','pieTitleTextSize':'18px','pieSectionTextSize':'14px','pieLegendTextSize':'14px','pie1':'#ff5d1a','pie2':'#ff7a3d','pie3':'#ff9761','pie4':'#8b7bff','pie5':'#a597ff','pie6':'#c0b5ff','pie7':'#f2f2f0','pie8':'#cfcfd2','pie9':'#a6a6ab','pie10':'#8b8b92'}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'13px','pie1':'#ff5d1a','pie2':'#ffa37a','pie3':'#ffc9b0','pie4':'#ffe3d6','pie5':'#e4e4e0','pie6':'#d0d0cb','pie7':'#bdbdb7','pie8':'#f4f4f2','pie9':'#a9a9a3','pie10':'#ececea','pieStrokeColor':'#8b8b92','pieOuterStrokeColor':'#8b8b92','pieSectionTextColor':'#111112','pieTitleTextColor':'#78787e','pieLegendTextColor':'#78787e','pieOpacity':'1'}}}%%
 pie showData
   title 55 tests by suite
-  "literate · lexer & parser" : 10
-  "governor · simulated devices" : 9
-  "loop · fake GPU & clock" : 9
-  "spring · RK4 & CSS oracle" : 9
-  "fuzzy ranking" : 5
+  "literate" : 10
+  "governor" : 9
+  "loop" : 9
+  "spring" : 9
+  "fuzzy" : 5
   "color" : 3
-  "contact validation" : 3
+  "contact" : 3
   "format" : 3
   "keyboard" : 2
   "vitals" : 2
 ```
 
-```bash
-PROPERTY_SEED=24301 npm test     # replay a reported failure exactly
-PROPERTY_RUNS=5000 npm test      # search harder (CI runs 1,000 per property)
-```
-
-<br />
-
-## ✦ Benchmarks
-
-`npm run bench` warms up, times in batches, and reports the median and p10–p90 (Apple Silicon, Node 22):
-
-| Hot path | Median | |
-| :-- | --: | :-- |
-| Compile a spring to `linear()` — solve, 1 ms sampling, simplify | **≈ 0.4 ms** | runs at build time, once per token |
-| Simplify a 1,000-point curve | **≈ 0.06 ms** | vertical-error RDP, iterative |
-| Governor, 10,000 frame samples | **≈ 2.3 ms** | ≈ 0.23 µs per frame |
-| Parse every `/source` module, ≈ 2,600 lines | **≈ 5 ms** | was 42 ms — see below |
-| Rank 5 commands for 4 queries | **≈ 4 µs** | per keystroke |
-
-> [!TIP]
-> The harness paid for itself on day one: it exposed a quadratic look-behind in the literate lexer, which ran a keyword scan on every character instead of only on a slash. Fixing it made `/source` parsing **8× faster**.
-
-<br />
+<p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
 
 ## ✦ Accessibility
 
-Audited with axe-core 4.11 on **14 routes, in light and dark: 0 violations**. axe-core comes with `eslint-plugin-jsx-a11y`, so nothing extra was fetched. The audit caught low-contrast comment tokens in the dark code theme, which now uses GitHub's high-contrast theme in both modes. It also caught labelled meter elements that had no role.
+Accessibility is part of the definition of done, and it is checked with the same tool on every route.
 
-- Every loop, transition and morph stops under `prefers-reduced-motion`; the field renders one still
-- Keyboard-first: command menu, case-study stepping, HUD and grid all have shortcuts and visible focus
-- Native `<dialog>` and ARIA combobox semantics: no div soup
-- Progressive: without JavaScript nothing is hidden; without a GPU API nothing is missing
+| Audit | Result |
+| :-- | :-- |
+| axe-core 4.11.0, injected into the production build | **0 violations** |
+| Routes | 15: `/`, `/work/halo`, `/work/flux`, `/work/axiom`, `/about`, `/blog`, three posts, `/contact`, `/colophon`, `/source`, `/source/spring`, `/privacy`, `/terms` |
+| Themes | light and dark, 30 runs in total |
 
-<br />
+* **Motion.** Every loop, transition and morph stops under `prefers-reduced-motion`. The field renders a single still frame and schedules no animation frames at all ([tested](tests/loop.test.ts#L126)).
+* **Keyboard.** The command menu, case-study stepping, the HUD and the grid all have shortcuts and visible focus. The theme switch is a radio group with arrow keys.
+* **Semantics.** The command menu is a native `<dialog>` with an ARIA combobox and `aria-activedescendant` ([`CommandMenu.tsx`](src/components/CommandMenu.tsx)).
+* **Contrast.** Code uses Shiki's high-contrast GitHub themes, a change the axe audit prompted (commit [`394eae0f`](https://github.com/667700996/Mk.02-React-WebStudio/commit/394eae0f)).
+* **Progressive.** Content is never hidden without JavaScript: reveal animations apply only under a `.js` class ([`_base.scss:369`](src/styles/_base.scss#L369)). Without a GPU API, nothing but the decoration is missing.
 
-## ✦ Budgets
+> [!IMPORTANT]
+> axe runs locally, not in CI. Adding it to CI is on the [roadmap](#-roadmap).
 
-| Budget | Target | Measured, production build, 2× display |
+<p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
+
+## ✦ Design decisions
+
+The choices that shape the code, the alternative each one rules out, and the reason.
+
+| Decision | Instead of | Because |
 | :-- | :-- | :-- |
-| Largest Contentful Paint | < 1.0 s | **≈ 100 ms** |
-| Cumulative Layout Shift | 0 | **0** |
-| Long animation frames on load | 0 | **0** |
-| Field frame rate at 65,536 particles | 60 fps | **60 fps**, p99 ≈ 17.5 ms |
-| Field GPU time | < ½ frame | **≈ 2–3.5 ms** |
-| Home route page JavaScript | < 10 kB | **5.5 kB** |
-| Field code, both backends and shaders | < 16 kB gz | **≈ 11 kB**, fetched by the worker on idle |
-| Lighthouse, desktop | 100 in every category | — |
+| Simulate on the GPU; never read particles back | CPU particles in a canvas loop | 65,536 particles cost ≈ 3–4 ms of GPU time and nothing on the main thread |
+| Run the loop in a worker through `OffscreenCanvas` | the main thread | input and layout never wait for a frame |
+| Two complete backends behind one interface | WebGPU only, or WebGL2 only | WebGPU where it exists, the same picture everywhere else |
+| Take the WebGPU context only after the pipelines compile | taking it first | a canvas accepts one context type for life; a late refusal must leave WebGL2 possible |
+| Measure frames to pick quality | user-agent or device lists | it adapts to battery, thermals and other tabs, not just to the model |
+| Exact spring solutions sampled at 1 ms | numerical integration | no step-size error; any instant can be evaluated directly |
+| Compile springs to CSS `linear()` at build time | a JS animation library | zero per-frame JavaScript; the compositor runs the motion |
+| Per-second trail decay plus a floor | per-frame decay | the same look at 60 and 120 Hz; 8-bit trails reach zero |
+| Render source pages from the files on disk | hand-written code excerpts | the pages cannot drift from the code |
+| `node:test` with type stripping | Jest or Vitest | no test framework to install; tests run on the toolchain CI already has |
+| A 66-line property harness | a property-testing library | seeds that replay exactly, no dependency |
+| The contact route answers 501 until delivery exists | pretending to accept messages | never claim receipt of a message nobody will read |
 
-<br />
+<p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
+
+## ✦ Lineage
+
+Ideas this code builds on, as cited in its own comments.
+
+* **Simplex noise** in both shader languages is a port of Stefan Gustavson and Ashima Arts' implementation[^gustavson].
+* **PCG hashing** gives the GPU branch-free integer random numbers[^pcg].
+* **Ramer–Douglas–Peucker**, measured vertically, simplifies the spring curves[^rdp].
+* **Vieta's formulas** keep the overdamped solution stable[^vieta].
+* **Runge–Kutta 4** is the independent oracle for the springs[^rk4].
+* **mulberry32** seeds the property tests[^mulberry].
+* **TCP congestion control** is the model for the governor's probe and backoff[^tcp].
+* The **CLS session window** follows the metric's definition[^cls].
+
+<p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
 
 ## ✦ Codebase
 
-<sub>Lines in tracked TypeScript, TSX, SCSS and MDX.</sub>
+Measured from the files tracked by git: 117 text files and 12,751 lines. That is 10,498 lines of code, 659 of comments and 1,594 blank. Where the code lives, by language:
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','textColor':'#8b8b92'},'sankey':{'width':900,'height':460,'showValues':true,'linkColor':'source','nodeAlignment':'left'}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'13px','textColor':'#78787e','primaryTextColor':'#78787e'},'sankey':{'showValues':true,'linkColor':'source','nodeAlignment':'justify'}}}%%
 sankey-beta
-Commonline,src/styles,3864
-Commonline,src/components,2524
-Commonline,src/lib/field,1880
-Commonline,src/app,1727
-Commonline,src/lib,1563
-Commonline,tests,831
-Commonline,"scripts, content",101
-src/lib/field,"WebGPU: webgpu, wgsl",600
-src/lib/field,"WebGL2: renderer, shaders",613
-src/lib/field,"Loop: loop, governor",466
-src/lib/field,"Contract: backend, select, protocol",152
-src/lib/field,"Glue: worker, stats",49
-src/styles,_instruments.scss,888
-src/styles,_home.scss,630
-src/styles,_pages.scss,612
-src/styles,other partials,1734
+SCSS,src/styles,3132
+SCSS,src/app,8
+TSX,src/components,2169
+TSX,src/app,1493
+TSX,src/lib,87
+TypeScript,src/lib/field,1384
+TypeScript,src/lib,1142
+TypeScript,tests,701
+TypeScript,src/app,83
+TypeScript,src/hooks,48
+TypeScript,scripts,42
+TypeScript,root config,19
 ```
 
 <details>
-<summary><b>Repository map</b></summary>
-<br />
+<summary>Static fallback for this diagram</summary>
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/code-sankey-dark.svg"><img src="docs/media/diagrams/code-sankey-light.svg" alt="Code lines by language and area as a static image"></picture>
+
+</details>
+
+Inside `src/lib/field`, the two backends are the largest files, and their shaders are almost as large again:
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'13px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','textColor':'#111112','cScale0':'#ff5d1a','cScale1':'#ffe3d6','cScale2':'#f4f4f2','cScale3':'#e4e4e0','cScaleLabel0':'#111112','cScaleLabel1':'#111112','cScaleLabel2':'#111112','cScaleLabel3':'#111112'}}}%%
+treemap-beta
+"src/lib/field · 1,880 lines"
+    "Backends"
+        "webgpu.ts": 389
+        "renderer.ts · WebGL2": 376
+    "Shaders"
+        "shaders.ts · GLSL": 237
+        "wgsl.ts · WGSL": 211
+    "Control"
+        "loop.ts": 285
+        "governor.ts": 181
+    "Plumbing"
+        "protocol.ts": 66
+        "backend.ts": 63
+        "field.worker.ts": 27
+        "select.ts": 23
+        "stats.ts": 22
 ```
-src/
-├─ app/                  App Router: pages, metadata routes, OG images, /api/contact, /feed.xml
-│  ├─ source/            literate source pages, generated from files on disk
-│  └─ colophon/          the living spec
-├─ components/           Field, HUD, command menu, view transitions, artworks
-├─ lib/
-│  ├─ field/             the GPU particle field
-│  │  ├─ backend.ts      the renderer contract
-│  │  ├─ select.ts       WebGPU first, WebGL2 second
-│  │  ├─ webgpu.ts       WebGPU renderer          ┐
-│  │  ├─ wgsl.ts         WGSL shaders             ┘ compute path
-│  │  ├─ renderer.ts     WebGL2 renderer          ┐
-│  │  ├─ shaders.ts      GLSL ES 3.00 shaders     ┘ transform-feedback path
-│  │  ├─ loop.ts         frame loop and lifecycle state machine
-│  │  ├─ governor.ts     adaptive quality
-│  │  ├─ protocol.ts     typed messages across the thread boundary
-│  │  └─ field.worker.ts worker entry
-│  ├─ spring.ts          closed-form springs → CSS linear()
-│  ├─ literate.ts        comments → prose, template-aware lexer
-│  ├─ vitals.ts          LCP · CLS · INP · TTFB · LoAF
-│  └─ fuzzy.ts           command ranking
-└─ styles/               SCSS tokens and partials
-tests/                   node:test suites + property harness
-scripts/bench.ts         micro-benchmarks
-content/posts/           MDX
+
+<details>
+<summary>Static fallback for this diagram</summary>
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/field-treemap-dark.svg"><img src="docs/media/diagrams/field-treemap-light.svg" alt="Field module file sizes as a static image"></picture>
+
+</details>
+
+| Area | Files | Code | Comments | Blank |
+| :-- | --: | --: | --: | --: |
+| [`src/styles`](src/styles) | 8 | 3,132 | 78 | 654 |
+| [`src/components`](src/components) | 30 | 2,169 | 80 | 275 |
+| [`src/app`](src/app) | 22 | 1,584 | 6 | 137 |
+| [`src/lib/field`](src/lib/field) | 11 | 1,384 | 262 | 234 |
+| [`src/lib`](src/lib), other | 21 | 1,229 | 175 | 159 |
+| [`tests`](tests) | 11 | 701 | 42 | 88 |
+| config, content, hooks, scripts, CI, docs | 14 | 299 | 16 | 47 |
+
+<sub>Method: <code>git ls-files</code> for <code>.ts .tsx .scss .mdx .md .mjs .yml .json</code>, excluding READMEs and the lockfile. A line is blank if empty after trimming, and a comment if it starts with <code>//</code> or lies inside <code>/* … */</code>. Shader source inside template strings counts as code. Per-area totals equal <code>wc -l</code>.</sub>
+
+The field is the most commented area, at 16 % of its non-blank lines against 6 % overall, because its comments carry the reasoning the math needs.
+
+<details>
+<summary><b>Repository layout</b></summary>
+
+```text
+.
+├── .github/workflows/ci.yml   CI: lint, typecheck, test (1,000 runs), build
+├── content/                   three posts (.md / .mdx)
+├── docs/                      this README's assets, references, next steps
+├── public/                    static files, including the OG image
+├── scripts/bench.ts           micro-benchmarks
+├── src/
+│   ├── app/                   routes (App Router), API, feed, sitemap, OG images
+│   ├── components/            UI, HUD, command menu, field host, artwork
+│   ├── hooks/                 animation frame, in-view, reduced motion
+│   ├── lib/
+│   │   ├── field/             the GPU particle field (11 files)
+│   │   ├── spring.ts          springs → CSS linear()
+│   │   ├── literate.ts        source → prose and code
+│   │   └── vitals.ts …        and the other modules
+│   └── styles/                SCSS: tokens, base, pages, instruments
+└── tests/                     node:test suites and the property harness
 ```
 
 </details>
 
-<br />
+<p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
+
+## ✦ Development
+
+What a change needs before it lands on `main`.
+
+- [ ] `npm run check` passes: lint, strict types, 55 tests and a production build
+- [ ] `PROPERTY_RUNS=1000 npm test` passes, as CI will run it
+- [ ] new behaviour comes with a test, as a property where the input space is large
+- [ ] motion respects `prefers-reduced-motion`
+- [ ] a module worth reading is listed in [`sourceIndex.ts`](src/lib/sourceIndex.ts); the round-trip test then covers it
+
+[**CI**](.github/workflows/ci.yml) runs on every push to `main` and on every pull request. One job, on Ubuntu with Node 22 and a 15-minute timeout:
+
+```bash
+npm ci
+npm run lint && npm run typecheck
+PROPERTY_RUNS=1000 npm test
+npm run build
+```
+
+Editor and sync duplicates such as `Field 2.tsx` are ignored by `.gitignore` (`* [2-9].*`), and the codebase statistics on `/source` skip them too ([`sourceFiles.ts`](src/lib/sourceFiles.ts)).
+
+<p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
 
 ## ✦ History
 
+The milestones, from the named commits in `git log` (185 commits, linear history):
+
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'14px','cScale0':'#ff5d1a','cScale1':'#8b7bff','cScale2':'#f2f2f0','cScaleLabel0':'#0b0b0c','cScaleLabel1':'#0b0b0c','cScaleLabel2':'#0b0b0c','primaryTextColor':'#8b8b92'}}}%%
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'13px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','textColor':'#78787e','cScale0':'#ffe3d6','cScale1':'#f4f4f2','cScale2':'#ffe3d6','cScale3':'#ff5d1a','cScale4':'#f4f4f2','cScaleLabel0':'#111112','cScaleLabel1':'#111112','cScaleLabel2':'#111112','cScaleLabel3':'#111112','cScaleLabel4':'#111112','cScaleBorder0':'#8b8b92','cScaleBorder1':'#8b8b92','cScaleBorder2':'#8b8b92','cScaleBorder3':'#ff5d1a','cScaleBorder4':'#8b8b92'}}}%%
 timeline
-  title From portfolio to proof
-  section October 2026
-    Redesign : Systematic, minimal design language
-             : Proof-of-craft layer — live vitals, instruments, transitions, playground
-  section December 2026 · the field
-    GPU field : Curl-noise particles by WebGL2 transform feedback, off the main thread
-              : Quality governor with learned refresh and exponential backoff
-    Literate source : Modules typeset from their own comments
-                    : Open Graph cards per module · RSS · CI
-  section December 2026 · the second backend
-    WebGPU : Compute-shader backend behind one renderer contract
-           : Loop tested with a fake GPU and a fake clock
-    Rigour : Benchmarks — lexer 8× faster
-           : Hardened across engines · axe-clean in both themes
-           : Four rendering paths, runnable from the colophon
+  title Commonline Studio
+  section 2025
+    November : First upload
+    December : Build output ignored
+             : Iteration on the first design
+  section 2026
+    October : Redesign as a systematic, minimal portfolio
+            : Proof-of-craft layer with live vitals, instruments, transitions and playground
+    December 18 : Field and source surfaced in the interface
+                : RSS feed and CI enabled
+                : WebGPU compute backend behind a shared contract
+                : Benchmark harness, lexer 42 ms to 5 ms
+                : Hardening across engines
+    December 21 : README with measured numbers and real screenshots
 ```
+
+<p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
+
+## ✦ Roadmap
+
+Only things that do not exist yet. Each card names what is missing today:
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'13px','git0':'#3a3a40','git1':'#ff5d1a','git2':'#8b7bff','gitBranchLabel0':'#f2f2f0','gitBranchLabel1':'#0b0b0c','gitBranchLabel2':'#0b0b0c','commitLabelColor':'#f2f2f0','commitLabelBackground':'#161618','commitLabelFontSize':'12px','gitInv0':'#f2f2f0','gitInv1':'#0b0b0c','gitInv2':'#0b0b0c','tagLabelColor':'#0b0b0c','tagLabelBackground':'#f2f2f0','tagLabelBorder':'#f2f2f0'},'gitGraph':{'mainBranchName':'main','showCommitLabel':true,'rotateCommitLabel':true}}}%%
-gitGraph
-  commit id: "4003b9c"
-  branch redesign/systematic-minimal
-  checkout redesign/systematic-minimal
-  commit id: "redesign"
-  commit id: "proof-of-craft"
-  commit id: "field + source"
-  commit id: "CI · RSS"
-  commit id: "architecture docs"
-  commit id: "density ink"
-  commit id: "OG cards"
-  commit id: "WebGPU" type: HIGHLIGHT tag: "two backends"
-  commit id: "benchmarks"
-  commit id: "WebGPU docs"
-  commit id: "hardening"
-  commit id: "four paths" tag: "today"
+%%{init: {'theme':'base','themeVariables':{'fontFamily':'ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif','fontSize':'13px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','textColor':'#111112','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2'}}}%%
+kanban
+  gates[Quality gates]
+    g1[axe-core in CI, today a local audit]
+    g2[Lighthouse budgets in CI, never measured]
+    g3[Offline-safe social cards, the build needs Google Fonts]
+    g4[Declare Node 22.18 in package.json engines]
+  delivery[Delivery]
+    d1[Contact delivery provider, the route answers 501]
+    d2[Analytics provider, today a DOM event stub]
+    d3[Observability and error reporting]
+  content[Content engine]
+    c1[CMS or authoring workflow]
+    c2[Author profiles and series taxonomy]
+    c3[MDX component mapping for case-study embeds]
+  services[Services]
+    s1[Client portal]
+    s2[Testimonial media]
 ```
 
-<sub>Every described commit on the feature branch; automated snapshot commits are omitted.</sub>
+<details>
+<summary>Static fallback for this diagram</summary>
 
-<br />
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/roadmap-dark.svg"><img src="docs/media/diagrams/roadmap-light.svg" alt="Roadmap board as a static image"></picture>
 
----
+</details>
+
+<sub>Derived from <a href="docs/next-steps.md"><code>docs/next-steps.md</code></a>, minus what has shipped since it was written (RSS, generated social cards, JSON-LD, sitemap, CI with lint and type checks), plus the gaps this README's audit found.</sub>
+
+<p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
+
+## ✦ FAQ and troubleshooting
+
+<details>
+<summary><b><code>npm test</code> fails with <code>ERR_UNKNOWN_FILE_EXTENSION ".ts"</code></b></summary>
+
+<br>
+
+Your Node is older than 22.18, where type stripping is on by default. Install Node 22.18 or newer (`node -v` to check). Next.js itself runs on older versions, so `npm run dev` may work while the tests do not.
+
+</details>
+
+<details>
+<summary><b><code>npm run build</code> fails with <code>No fonts are loaded</code></b></summary>
+
+<br>
+
+The social-card routes fetch the Geist fonts from Google Fonts during the build ([`og.tsx`](src/lib/og.tsx)). With no network, or when the font host fails, `next/og` throws and the build stops, despite the "offline builds fall back" comment in that file. Build with network access, or retry if the failure was transient. A permanent fix, bundled fonts, is on the [roadmap](#-roadmap).
+
+</details>
+
+<details>
+<summary><b>I see no particle field</b></summary>
+
+<br>
+
+Check, in order:
+* **Is reduced motion on?** Then the field shows one still frame by design.
+* **Does the browser have WebGPU or WebGL2?** Without either, the field is absent and the rest of the page is unaffected.
+* **Is the browser idle yet?** The field mounts after the browser goes idle, within 2.5 s.
+
+The HUD (<kbd>P</kbd>) says which backend and thread are running, or that none is.
+
+</details>
+
+<details>
+<summary><b>How do I compare WebGPU and WebGL2 on my machine?</b></summary>
+
+<br>
+
+Open `/?field=webgl2` and `/` side by side, press <kbd>P</kbd>, and compare the GPU and frame p95 rows. Add `main` (`/?field=main`, `/?field=webgl2,main`) to see the main-thread paths. The [colophon](src/app/colophon/page.tsx) links all four.
+
+</details>
+
+<details>
+<summary><b>The field dropped to fewer particles while I was recording the screen</b></summary>
+
+<br>
+
+That is the governor doing its job. A screen recorder competes for the GPU, frames miss their budget, and the tier steps down. It happened while making this README's demo: the first take ran at 8,192 particles, a re-take at 65,536.
+
+</details>
+
+<details>
+<summary><b>The contact form says delivery is not configured</b></summary>
+
+<br>
+
+Correct: `POST /api/contact` validates and then answers 501 on purpose, so that the site never claims a message was received. Connect an email provider or CRM where the route's comment says, then answer 202 ([`route.ts`](src/app/api/contact/route.ts)).
+
+</details>
+
+<details>
+<summary><b>Why are my benchmark numbers different?</b></summary>
+
+<br>
+
+Micro-benchmarks move with machine load. On the same M4, a busy machine read 3–4× slower. Close other heavy processes and compare medians from repeated runs.
+
+</details>
+
+<p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
+
+## ✦ Glossary
+
+| Term | Meaning here |
+| :-- | :-- |
+| **Curl noise** | A velocity field taken as the curl of a noise potential. It is divergence-free, so particles neither bunch up nor thin out |
+| **Compute shader** | A GPU program that is not tied to drawing; here, the WebGPU pass that moves every particle |
+| **Transform feedback** | WebGL2's way of writing vertex-shader outputs back into a buffer, used as a compute pass with rasterization off |
+| **OffscreenCanvas** | A canvas whose drawing context lives in a worker |
+| **Tier** | One of five quality levels (particles × resolution) the governor moves between |
+| **p10 / p90** | 10th and 90th percentile of frame intervals in a window |
+| **Backoff** | The waiting time before a failed tier is retried; doubles on each failure |
+| **Damping ratio, ζ** | $c/(2\sqrt{km})$: below 1 a spring overshoots, above 1 it creeps |
+| **`linear()`** | A CSS easing function made of straight segments between stops |
+| **RDP** | Ramer–Douglas–Peucker, which keeps the fewest points within a tolerance of a curve |
+| **LCP · CLS · INP · TTFB** | Largest Contentful Paint · Cumulative Layout Shift · Interaction to Next Paint · Time to First Byte |
+| **LoAF** | Long Animation Frames, a browser API reporting frames that took over 50 ms |
+| **Property test** | A test that checks a rule on many generated inputs instead of a few examples |
+| **Type stripping** | Node running `.ts` files by erasing type annotations, with no compile step |
+| **Literate source** | Code rendered with its comments as prose beside it |
+
+<p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
+
+## ✦ The Mk series
+
+Three studio projects, each in a different stack.
+
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <sub>MK.01</sub><br>
+      <b><a href="https://github.com/667700996/Mk.01-SvelteKit-WebStudio">SvelteKit WebStudio</a></b><br>
+      <sub>SvelteKit</sub><br><br>
+      A design engineering portfolio in which every interactive piece runs on an engine written for it.
+    </td>
+    <td width="33%" valign="top">
+      <sub>MK.02 · ◉ YOU ARE HERE</sub><br>
+      <b><a href="https://github.com/667700996/Mk.02-React-WebStudio">React WebStudio</a></b><br>
+      <sub>Next.js · React · WebGPU</sub><br><br>
+      A design-engineering portfolio whose hero is a 65,536-particle GPU simulation and whose every claim links to the code that makes it true.
+    </td>
+    <td width="33%" valign="top">
+      <sub>MK.03</sub><br>
+      <b><a href="https://github.com/667700996/Mk.03-Rust-SystemMonitor">Rust SystemMonitor</a></b><br>
+      <sub>Rust · terminal</sub><br><br>
+      omni: a real-time system observatory for the terminal, with a memory.
+    </td>
+  </tr>
+</table>
+
+## ✦ License and credits
+
+[MIT](LICENSE) © 2025 Hwan.
+
+Built with [Next.js](https://nextjs.org), [React](https://react.dev), [Sass](https://sass-lang.com), [Shiki](https://shiki.style), [gray-matter](https://github.com/jonschlinkert/gray-matter), [next-mdx-remote](https://github.com/hashicorp/next-mdx-remote) and [rehype-pretty-code](https://rehype-pretty.pages.dev). Typeset in [Geist](https://vercel.com/font). The accessibility audit used [axe-core](https://github.com/dequelabs/axe-core).
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/divider-dark.svg"><img src="docs/media/divider-light.svg" width="100%" alt=""></picture>
 
 <div align="center">
 
-<br />
+<sub><b>Commonline Studio</b> · Mk.02 React WebStudio · Seoul</sub>
 
-**No UI kit. No animation library. No 3D engine.**<br />
-<sub>Next.js, React and SCSS — and below them, the platform, written by hand.</sub>
-
-<br />
-
-<sub>Case studies in `src/lib/portfolioProjects.ts` · home copy in `src/lib/homeContent.ts` · posts in `content/posts` · readable modules in `src/lib/sourceIndex.ts`</sub>
-
-<br />
-
-<sub>[MIT](LICENSE) · © 2025 Hwan</sub>
+<sub><a href="#top">↑ Back to top</a> · <a href="https://github.com/667700996/Mk.02-React-WebStudio/issues">Issues</a> · <a href="https://github.com/667700996/Mk.02-React-WebStudio/actions/workflows/ci.yml">CI</a></sub>
 
 </div>
+
+[^gustavson]: Stefan Gustavson and Ashima Arts, 3D simplex noise (MIT), ported line for line to WGSL in [`wgsl.ts:31`](src/lib/field/wgsl.ts#L31) and condensed in GLSL in [`shaders.ts:30`](src/lib/field/shaders.ts#L30).
+[^pcg]: PCG integer hashing, [`wgsl.ts:14`](src/lib/field/wgsl.ts#L14) and [`shaders.ts:12-16`](src/lib/field/shaders.ts#L12-L16), chosen over the classic `fract(sin(x) * 43758.5453)` trick for its precision on mobile GPUs.
+[^rdp]: Ramer–Douglas–Peucker simplification with vertical error, [`spring.ts:140`](src/lib/spring.ts#L140).
+[^vieta]: Vieta's formula $r_1 r_2=\omega_0^2$ for the slow overdamped root, [`spring.ts:86-88`](src/lib/spring.ts#L86-L88).
+[^rk4]: Classical fourth-order Runge–Kutta as an independent oracle, [`tests/spring.test.ts:14`](tests/spring.test.ts#L14).
+[^mulberry]: mulberry32, "a tiny, fast, well-distributed 32-bit PRNG", [`tests/support/property.ts:9-10`](tests/support/property.ts#L9-L10).
+[^tcp]: "The same idea as TCP congestion control", [`governor.ts:9-12`](src/lib/field/governor.ts#L9-L12).
+[^cls]: "Largest session window (gaps < 1s, window < 5s), per the metric definition", [`vitals.ts:103`](src/lib/vitals.ts#L103).
