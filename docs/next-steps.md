@@ -4,8 +4,8 @@ Ideas for the site beyond what it does today. Parts of the original list have sh
 
 ## 1. Experience polish
 
-- Produce a custom cinematic hero illustration and ambient motion that match the Commonline narrative
-- Enrich the case-study pages with interactive metrics and embedded demos
+- Produce a custom cinematic hero illustration that matches the Commonline narrative (the particle field already supplies the ambient motion)
+- Enrich the case-study pages with interactive metrics and embedded demos, beyond the interactive artwork each one already has
 - Add a testimonial section, with video or audio snippets in a lightweight media player
 
 ## 2. Content engine

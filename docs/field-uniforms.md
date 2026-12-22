@@ -8,7 +8,7 @@ Sources: [`src/lib/field/wgsl.ts`](../src/lib/field/wgsl.ts) (structs and size c
 
 ## Particle record
 
-One `vec4f` per particle, 16 bytes. The GPU owns it; the CPU writes it at creation (`mappedAtCreation` in WebGPU, `bufferData` in WebGL2), and again only after a device loss or a context restore, and never reads it back.
+One `vec4f` per particle, 16&nbsp;bytes. The GPU owns it; the CPU writes it at creation (`mappedAtCreation` in WebGPU, `bufferData` in WebGL2), and again only after a device loss or a context restore, and never reads it back.
 
 | Offset | Field | Type | Meaning |
 |---:|---|---|---|
@@ -17,19 +17,19 @@ One `vec4f` per particle, 16 bytes. The GPU owns it; the CPU writes it at creati
 | 8 | `age` | f32 | 0 at birth, 1 at death; advanced by `dt / lifespan` |
 | 12 | `seed` | f32 | fixed per particle; picks the lifespan, `mix(5, 11, fract(seed · 7.31))` s, and whether the particle is drawn in the accent colour (`seed ≤ accentRatio`) |
 
-The buffer holds 65,536 × 16 B = **1 MiB** (2 MiB on WebGL2, which has two buffers). It is allocated once, at the top tier's capacity, whatever the current tier. A tier change only changes how many particles are dispatched and drawn.
+The buffer holds 65,536 × 16&nbsp;B = **1&nbsp;MiB** (2&nbsp;MiB on WebGL2, which has two buffers). It is allocated once, at the top tier's capacity, whatever the current tier. A tier change never reallocates it: it changes how many particles are dispatched and drawn, and the ink opacity; between T0, T1 and T2 it also changes the drawing-buffer scale, which reallocates and clears the trail textures (`loop.ts:129-138`).
 
 * **WebGPU**: one `STORAGE` buffer, updated in place by the compute pass (`array<vec4f>`, `read_write`).
 * **WebGL2**: two buffers that alternate as transform-feedback source and target.
 
 ## `Simulation` (WebGPU `@group(0) @binding(0)` of the compute pass)
 
-64 bytes (`SIMULATION_UNIFORM_SIZE`). It is written through one `ArrayBuffer` that has a `Float32Array` view and a `Uint32Array` view, so the two integer fields keep their bit patterns.
+64&nbsp;bytes (`SIMULATION_UNIFORM_SIZE`). It is written through one `ArrayBuffer` that has a `Float32Array` view and a `Uint32Array` view, so the two integer fields keep their bit patterns.
 
 | Offset | Field | Type | Meaning |
 |---:|---|---|---|
-| 0 | `time` | f32 | seconds of field time; starts at a random point between 0 and 1,000 s on each visit, so every visit sees a different part of the flow |
-| 4 | `dt` | f32 | seconds since the last frame, at most 1/20 s, so a stalled frame does not throw particles across the screen |
+| 0 | `time` | f32 | seconds of field time; starts at a random point between 0 and 1,000&nbsp;s on each visit, so every visit sees a different part of the flow |
+| 4 | `dt` | f32 | seconds since the last frame, at most 1/20&nbsp;s, so a stalled frame does not throw particles across the screen |
 | 8 | `aspect` | f32 | drawing-buffer width / height |
 | 12 | `count` | u32 | particles simulated this frame (the governor's tier) |
 | 16 | `pointer` | vec4f | xy pointer in unit space; z strength 0 → 1 (eases in and out); w unused |
@@ -41,7 +41,7 @@ WebGL2 equivalents: `u_time`, `u_dt`, `u_aspect`, `u_pointer` (vec3), `u_pointer
 
 ## `Look` (WebGPU `@group(0) @binding(1)` of the draw pipeline)
 
-64 bytes (`LOOK_UNIFORM_SIZE`), all f32.
+64&nbsp;bytes (`LOOK_UNIFORM_SIZE`), all f32.
 
 | Offset | Field | Type | Meaning |
 |---:|---|---|---|
@@ -57,13 +57,15 @@ WebGL2 equivalents: `u_ink`, `u_accent` (vec3), `u_opacity`, `u_pointSize`, `u_a
 
 ## Decay (WebGPU `@group(0) @binding(1)` of the fade pipeline)
 
-16 bytes, one `vec4f`. Fade and draw run in one render pass.
+16&nbsp;bytes, one `vec4f`. Fade and draw run in one render pass.
 
 | Offset | Field | Type | Meaning |
 |---:|---|---|---|
-| 0 | `x`: multiplier | f32 | `persistence ^ dt` = `0.1 ^ dt`: the multiplication alone leaves a tenth of a trail after one second, at any frame rate |
-| 4 | `y`: floor | f32 | `1.5 / 255`, subtracted every frame so 8-bit trails reach exactly zero. It is per frame, not per second, and a single deposit (about 10/255 at the top tier) is too faint for the multiplier to change, so such a texel clears in five frames at any rate. Ink is deposited per frame as well, so a texel under a moving particle gets about twice as many deposits at 120 Hz |
+| 0 | `x`: multiplier | f32 | `persistence ^ dt` = `0.1 ^ dt`: in exact arithmetic a tenth of a trail would survive one second at any frame rate; in 8 bits it stalls on faint texels, which is why the floor exists (next row) |
+| 4 | `y`: floor | f32 | `1.5 / 255`, subtracted every frame so 8-bit trails reach exactly zero (see below) |
 | 8 | `z`, `w` | f32 | unused |
+
+The floor is per frame, not per second. Ink per particle depends on the tier and the field's size. On the 1440×859 field a grey particle deposits at most about 10/255 at T4, 16/255 at T3, 27/255 at T2, 46/255 at T1 and the 0.2 cap, 51/255, at T0; at T4 it is about 14/255 on a 1920×1080 field and 22/255 on a 2560×1440 one. An accent particle deposits three times as much, capped at 0.6 rather than 0.2 ([`wgsl.ts:189`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/wgsl.ts#L189)). Up to about 26/255 at 60&nbsp;Hz, and 52/255 at 120&nbsp;Hz, the multiplier cannot change an 8-bit value by a whole level, so each frame removes two levels: at T4 a single grey deposit clears in five, seven or eleven frames at every frame rate from about 43&nbsp;Hz up (at 30&nbsp;Hz the 22/255 one clears in ten). Above the threshold the multiplier shortens a deposit: at T2 on the 1440×859 field one grey deposit clears in 13 frames at 60&nbsp;Hz, against 14 by the floor alone, which is what it takes at 120&nbsp;Hz; at T0 the figures are 21 and 26. At T4, accent deposits (about 29, 42 and 65/255 on the three fields) lie above the 60&nbsp;Hz threshold on every field, and above the 120&nbsp;Hz one on 2560×1440: there one accent deposit (65/255) clears in 25 frames at 60&nbsp;Hz and 30 at 120&nbsp;Hz, against 33 by the floor alone. The README explains why neither the fade nor the ink is the same per second ([§1](../README.md#1--a-gpu-particle-field-off-the-main-thread)).
 
 WebGL2 equivalents: `u_decay` (the multiplier); the floor is the literal `1.5 / 255.0` in the fade shader.
 
