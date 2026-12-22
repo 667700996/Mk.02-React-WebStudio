@@ -15,9 +15,9 @@ One `vec4f` per particle, 16 bytes. The GPU owns it; the CPU writes it at creati
 | 0 | `x` | f32 | position, unit space 0 → 1 |
 | 4 | `y` | f32 | position, unit space 0 → 1 |
 | 8 | `age` | f32 | 0 at birth, 1 at death; advanced by `dt / lifespan` |
-| 12 | `seed` | f32 | fixed per particle; picks the lifespan, `mix(5, 11, fract(seed · 7.31))` s, and whether the particle is drawn in the accent colour (`seed < accentRatio`) |
+| 12 | `seed` | f32 | fixed per particle; picks the lifespan, `mix(5, 11, fract(seed · 7.31))` s, and whether the particle is drawn in the accent colour (`seed ≤ accentRatio`) |
 
-Buffer size = capacity × 16 B, allocated once at the top tier's capacity, 65,536 particles, whatever the current tier: **1 MiB** (2 MiB on WebGL2, which has two buffers). A tier change only changes how many particles are dispatched and drawn.
+The buffer holds 65,536 × 16 B = **1 MiB** (2 MiB on WebGL2, which has two buffers). It is allocated once, at the top tier's capacity, whatever the current tier. A tier change only changes how many particles are dispatched and drawn.
 
 * **WebGPU**: one `STORAGE` buffer, updated in place by the compute pass (`array<vec4f>`, `read_write`).
 * **WebGL2**: two buffers that alternate as transform-feedback source and target.
@@ -62,7 +62,7 @@ WebGL2 equivalents: `u_ink`, `u_accent` (vec3), `u_opacity`, `u_pointSize`, `u_a
 | Offset | Field | Type | Meaning |
 |---:|---|---|---|
 | 0 | `x`: multiplier | f32 | `persistence ^ dt` = `0.1 ^ dt`: the multiplication alone leaves a tenth of a trail after one second, at any frame rate |
-| 4 | `y`: floor | f32 | `1.5 / 255`, subtracted every frame so 8-bit trails reach exactly zero. It is per frame, not per second, so at 120 Hz the faintest texels clear up to twice as fast as at 60 Hz |
+| 4 | `y`: floor | f32 | `1.5 / 255`, subtracted every frame so 8-bit trails reach exactly zero. It is per frame, not per second, and a single deposit (about 10/255 at the top tier) is too faint for the multiplier to change, so most trail texels clear up to twice as fast at 120 Hz as at 60 Hz |
 | 8 | `z`, `w` | f32 | unused |
 
 WebGL2 equivalents: `u_decay` (the multiplier); the floor is the literal `1.5 / 255.0` in the fade shader.

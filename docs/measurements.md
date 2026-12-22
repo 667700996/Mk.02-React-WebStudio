@@ -66,7 +66,7 @@ These come from the site's own HUD, not from an external tool.
 
 1. Start the production build with `npm start`. Open `/` in headless Chrome 159, launched with `--enable-unsafe-webgpu --enable-gpu --use-angle=metal --ignore-gpu-blocklist`, at 1440×900 and 2× density (a 2880×1718 drawing buffer), in the dark theme.
 2. Wait about 16 seconds for the governor to settle, then press <kbd>P</kbd>.
-3. Read the frame rate, the p50 and p99, GPU time, LCP, CLS, INP, TTFB and long frames. Do this for three separate loads.
+3. Read the frame rate, the p50 and p99, GPU time, LCP, CLS and long animation frames, the rows of the README's table. Do this for three separate loads.
 4. For the four paths, open `/`, `/?field=webgl2`, `/?field=main` and `/?field=webgl2,main` once each, in loads separate from step 3, and read the particles, GPU and frame p95 rows of the HUD's Field section.
 
 GPU time needs timer queries: `timestamp-query` in WebGPU, `EXT_disjoint_timer_query_webgl2` in WebGL2. Without them the HUD shows `n/a`.
@@ -75,7 +75,7 @@ GPU time needs timer queries: `timestamp-query` in WebGPU, `EXT_disjoint_timer_q
 
 The demo is a screencast of the same production build, made on 2026-12-22 with Puppeteer and Chrome 159 (`--enable-unsafe-webgpu --enable-gpu --use-angle=metal --ignore-gpu-blocklist`). The scripts are in the README work folder, which is not part of the repository; the steps are:
 
-1. Open `/` at 1440×900 and 1× density, in the light or the dark theme. At 2× density the recorder's own load made the governor step down, so the clip was recorded at 1×.
+1. Open `/` at 1440×900 and 1× density, in the light or the dark theme. At 2× density, with the recorder and other processes loading the machine, the governor stepped down, so the clip was recorded at 1×.
 2. Hide everything but the field with a stylesheet: `body * { visibility: hidden } .field, .field * { visibility: visible }`.
 3. Add a 30 px ring that follows the pointer (the site draws no cursor), then move the pointer in a figure of eight across the middle of the page, and record a 1200×450 crop at (120, 200).
 4. Read the field's own caption, `… particles`, twice a second during the recording.
