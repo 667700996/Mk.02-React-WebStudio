@@ -79,7 +79,7 @@ The demo is a screencast of the same production build, made on 2026-12-22 with P
 2. Hide everything but the field with a stylesheet: `body * { visibility: hidden } .field, .field * { visibility: visible }`.
 3. Add a 30 px ring that follows the pointer (the site draws no cursor), then move the pointer in a figure of eight across the middle of the page, and record a 1200×450 crop at (120, 200).
 4. Read the field's own caption, `… particles`, twice a second during the recording.
-5. Cut 5 seconds in which every caption sample read 65,536, at 15 fps, and stretch the contrast around the page colour, per channel: `(v − 11) × 6 + 11` in the dark theme and `250 − (250 − v) × 7` in the light one (the blue channel uses 12 and 249).
+5. Cut 5 seconds in which every caption sample read 65,536, at 15 fps, and stretch the contrast around the page colour, `(11, 11, 12)` in the dark theme and `(250, 250, 249)` in the light one: each pixel's offset from it is multiplied by 6 (dark) or 7 (light) as one vector, and by less where a channel would clip, so the orange keeps its hue.
 6. Find the ring in each frame and draw it again after the stretch, as a clean 2 px ring in the theme's accent (`#ff5d1a` dark, `#ff4f00` light), so the stretch cannot tint it.
 7. Encode as animated WebP at quality 40, set to play once: five seconds, the most motion WCAG 2.2.2 allows without a pause control. The phone version is a 600×450 crop of the same frames whose window follows the ring.
 

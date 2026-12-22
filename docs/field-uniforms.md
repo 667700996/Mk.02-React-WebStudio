@@ -62,7 +62,7 @@ WebGL2 equivalents: `u_ink`, `u_accent` (vec3), `u_opacity`, `u_pointSize`, `u_a
 | Offset | Field | Type | Meaning |
 |---:|---|---|---|
 | 0 | `x`: multiplier | f32 | `persistence ^ dt` = `0.1 ^ dt`: the multiplication alone leaves a tenth of a trail after one second, at any frame rate |
-| 4 | `y`: floor | f32 | `1.5 / 255`, subtracted every frame so 8-bit trails reach exactly zero. It is per frame, not per second, and a single deposit (about 10/255 at the top tier) is too faint for the multiplier to change, so most trail texels clear up to twice as fast at 120 Hz as at 60 Hz |
+| 4 | `y`: floor | f32 | `1.5 / 255`, subtracted every frame so 8-bit trails reach exactly zero. It is per frame, not per second, and a single deposit (about 10/255 at the top tier) is too faint for the multiplier to change, so such a texel clears in five frames at any rate. Ink is deposited per frame as well, so a texel under a moving particle gets about twice as many deposits at 120 Hz |
 | 8 | `z`, `w` | f32 | unused |
 
 WebGL2 equivalents: `u_decay` (the multiplier); the floor is the literal `1.5 / 255.0` in the fade shader.
