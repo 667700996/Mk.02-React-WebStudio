@@ -33,3 +33,6 @@ Thumbs.db
 
 # Finder / iCloud conflict copies ("file 2.ts")
 * [2-9].*
+
+# README working files (ledger, reviews, tools); remove this line to track them
+.readme-work/

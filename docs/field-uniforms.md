@@ -8,7 +8,7 @@ Sources: [`src/lib/field/wgsl.ts`](../src/lib/field/wgsl.ts) (structs and size c
 
 ## Particle record
 
-One `vec4<f32>` per particle, 16 bytes. The GPU owns it; the CPU writes it once, at creation (`mappedAtCreation`), and never reads it back.
+One `vec4f` per particle, 16 bytes. The GPU owns it; the CPU writes it at creation (`mappedAtCreation` in WebGPU, `bufferData` in WebGL2), and again only after a device loss or a context restore, and never reads it back.
 
 | Offset | Field | Type | Meaning |
 |---:|---|---|---|
@@ -17,7 +17,7 @@ One `vec4<f32>` per particle, 16 bytes. The GPU owns it; the CPU writes it once,
 | 8 | `age` | f32 | 0 at birth, 1 at death; advanced by `dt / lifespan` |
 | 12 | `seed` | f32 | fixed per particle; picks the lifespan, `mix(5, 11, fract(seed · 7.31))` s, and whether the particle is drawn in the accent colour (`seed < accentRatio`) |
 
-Buffer size = capacity × 16 B. At the top tier (65,536 particles) that is **1 MiB**.
+Buffer size = capacity × 16 B, allocated once at the top tier's capacity, 65,536 particles, whatever the current tier: **1 MiB** (2 MiB on WebGL2, which has two buffers). A tier change only changes how many particles are dispatched and drawn.
 
 * **WebGPU**: one `STORAGE` buffer, updated in place by the compute pass (`array<vec4f>`, `read_write`).
 * **WebGL2**: two buffers that alternate as transform-feedback source and target.
@@ -26,10 +26,10 @@ Buffer size = capacity × 16 B. At the top tier (65,536 particles) that is **1 M
 
 64 bytes (`SIMULATION_UNIFORM_SIZE`). It is written through one `ArrayBuffer` that has a `Float32Array` view and a `Uint32Array` view, so the two integer fields keep their bit patterns.
 
-| Offset | Field | Type | Written from |
+| Offset | Field | Type | Meaning |
 |---:|---|---|---|
-| 0 | `time` | f32 | seconds since start |
-| 4 | `dt` | f32 | seconds since the last frame |
+| 0 | `time` | f32 | seconds of field time; starts at a random point between 0 and 1,000 s on each visit, so every visit sees a different part of the flow |
+| 4 | `dt` | f32 | seconds since the last frame, at most 1/20 s, so a stalled frame does not throw particles across the screen |
 | 8 | `aspect` | f32 | drawing-buffer width / height |
 | 12 | `count` | u32 | particles simulated this frame (the governor's tier) |
 | 16 | `pointer` | vec4f | xy pointer in unit space; z strength 0 → 1 (eases in and out); w unused |
@@ -37,16 +37,16 @@ Buffer size = capacity × 16 B. At the top tier (65,536 particles) that is **1 M
 | 48 | `frame` | u32 | frame counter, wraps at 2³²; seeds respawn positions |
 | 52 | (padding) | | struct size rounds up to a 16-byte multiple |
 
-WebGL2 equivalents: `u_time`, `u_dt`, `u_aspect`, `u_pointer` (vec3), `u_pointerVelocity` (vec2). Its particle count is the transform-feedback draw count, not a uniform.
+WebGL2 equivalents: `u_time`, `u_dt`, `u_aspect`, `u_pointer` (vec3), `u_pointerVelocity` (vec2) and `u_frame` (uint). Its particle count is the transform-feedback draw count, not a uniform.
 
-## `Look` (WebGPU `@group(0) @binding(1)` of the draw pass)
+## `Look` (WebGPU `@group(0) @binding(1)` of the draw pipeline)
 
 64 bytes (`LOOK_UNIFORM_SIZE`), all f32.
 
-| Offset | Field | Type | Value |
+| Offset | Field | Type | Meaning |
 |---:|---|---|---|
-| 0 | `ink` | vec4f | theme ink colour, rgb + 1 |
-| 16 | `accent` | vec4f | theme accent colour, rgb + 1 |
+| 0 | `ink` | vec4f | theme ink colour: rgb, with w = 1 |
+| 16 | `accent` | vec4f | theme accent colour: rgb, with w = 1 |
 | 32 | `resolution` | vec2f | drawing-buffer size in device pixels |
 | 40 | `opacity` | f32 | ink per particle per frame: `min(0.2, 0.11 · (ρ_ref / ρ)^0.75)` |
 | 44 | `pointSize` | f32 | `max(1, round(height / 900))` device pixels |
@@ -55,15 +55,15 @@ WebGL2 equivalents: `u_time`, `u_dt`, `u_aspect`, `u_pointer` (vec3), `u_pointer
 
 WebGL2 equivalents: `u_ink`, `u_accent` (vec3), `u_opacity`, `u_pointSize`, `u_accentRatio`.
 
-## Decay (WebGPU `@group(0) @binding(1)` of the fade pass)
+## Decay (WebGPU `@group(0) @binding(1)` of the fade pipeline)
 
-16 bytes, one `vec4f`.
+16 bytes, one `vec4f`. Fade and draw run in one render pass.
 
-| Offset | Field | Value |
-|---:|---|---|
-| 0 | `x`: multiplier | `persistence ^ dt` = `0.1 ^ dt`: a tenth of a trail survives one second, at any frame rate |
-| 4 | `y`: floor | `1.5 / 255`, subtracted so 8-bit trails reach exactly zero |
-| 8 | `z`, `w` | unused |
+| Offset | Field | Type | Meaning |
+|---:|---|---|---|
+| 0 | `x`: multiplier | f32 | `persistence ^ dt` = `0.1 ^ dt`: the multiplication alone leaves a tenth of a trail after one second, at any frame rate |
+| 4 | `y`: floor | f32 | `1.5 / 255`, subtracted every frame so 8-bit trails reach exactly zero. It is per frame, not per second, so at 120 Hz the faintest texels clear up to twice as fast as at 60 Hz |
+| 8 | `z`, `w` | f32 | unused |
 
 WebGL2 equivalents: `u_decay` (the multiplier); the floor is the literal `1.5 / 255.0` in the fade shader.
 

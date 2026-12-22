@@ -1,31 +1,33 @@
-# Commonline Studio: Next Steps
+# Commonline Studio: next steps
+
+Ideas for the site beyond what it does today. Parts of the original list have shipped since it was written: the RSS feed; generated social cards for projects, posts and source modules; JSON-LD; the sitemap; and CI that runs lint, typecheck, tests and the build. Those parts are left out below. The README's [Roadmap](../README.md#roadmap) draws on this list.
 
 ## 1. Experience polish
 
-- Produce custom cinematic hero illustration and ambient motion to match the Commonline narrative
-- Enrich case studies with dedicated detail pages, interactive metrics, and embedded demos
-- Extend testimonial section with video or audio snippets powered by a lightweight media player
+- Produce a custom cinematic hero illustration and ambient motion that match the Commonline narrative
+- Enrich the case-study pages with interactive metrics and embedded demos
+- Add a testimonial section, with video or audio snippets in a lightweight media player
 
 ## 2. Content engine
 
-- Connect a headless CMS (Sanity, Contentful, or Strapi) and migrate MDX posts for editorial workflow
-- Implement author profiles, series taxonomy, and RSS feed for the Insights hub
-- Add MDX component mapping for callouts, charts, and responsive media embeds
+- Connect a headless CMS (Sanity, Contentful or Strapi) and migrate the posts to an editorial workflow
+- Add author profiles and a series taxonomy to the Insights hub
+- Add an MDX component mapping for callouts, charts and responsive media embeds
 
 ## 3. Growth stack
 
-- Wire analytics stub into your provider (Segment, RudderStack, PostHog) with event dictionary
-- Layer in SEO automation: dynamic OG images, JSON-LD schemas, sitemap generation, and canonical rules per locale
-- Launch experimentation harness (Splitbee, GrowthBook) for hero and CTA multivariant testing
+- Wire the analytics stub into a provider (Segment, RudderStack or PostHog) with an event dictionary
+- Add canonical rules per locale
+- Launch an experimentation harness (Splitbee or GrowthBook) for multivariate tests of the hero and the calls to action
 
-## 4. Productized services
+## 4. Productised services
 
-- Build a capabilities matrix CMS model to drive proposals and dynamic brochures
-- Add a credentials wall for downloadable assets, syncing with a CRM (HubSpot, Salesforce)
-- Introduce client portal login for project roadmaps, sprint reports, and artifact delivery
+- Build a capabilities-matrix CMS model to drive proposals and dynamic brochures
+- Add a credentials wall for downloadable assets, synced with a CRM (HubSpot or Salesforce)
+- Introduce a client portal with a login, for project roadmaps, sprint reports and artefact delivery
 
 ## 5. Operational readiness
 
-- Stand up CI/CD with lint, type, and lighthouse budgets gating every pull request
-- Deploy observability stack (Sentry, LogRocket, Datadog RUM) with release annotations
-- Harden accessibility testing via axe-core automation and quarterly manual audits
+- Add Lighthouse budgets to CI, so that they gate every pull request
+- Deploy an observability stack (Sentry, LogRocket or Datadog RUM) with release annotations
+- Run axe-core in CI, and add quarterly manual accessibility audits

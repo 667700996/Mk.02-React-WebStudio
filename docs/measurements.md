@@ -1,6 +1,8 @@
 # How the README's numbers were measured
 
-Every figure in the [README](../README.md#performance) came from one of the procedures below, run on 2026-12-21 on an Apple M4 (Mac16,12) with Node 22.18.0 and Google Chrome 159. Re-run them to check a number, or to measure your own machine.
+[← Back to the README](../README.md#performance)
+
+The README's measured figures, those in [Performance](../README.md#performance) and the accessibility audit, came from the procedures below, run on 2026-12-21 on an Apple M4 (Mac16,12) with Node 22.18.0 and Google Chrome 159; the demo was recorded on 2026-12-22. Counted figures, such as tests, lines and files, are recomputed from the repository. Re-run a procedure to check a number, or to measure your own machine.
 
 ## Repository commands
 
@@ -8,9 +10,11 @@ Every figure in the [README](../README.md#performance) came from one of the proc
 | :-- | :-- |
 | 55 tests | `npm test` (and `PROPERTY_RUNS=1000 npm test`, as CI runs it) |
 | Script times (lint 1.6 s, typecheck 1.1 s, test 0.5 s, build 8.9 s, check 11.4 s) | `time npm run <script>`, idle machine, warm cache, after one discarded run |
-| Hot-path medians | `npm run bench`, three runs on an idle machine |
-| Page and bundle sizes, 55 prerendered routes | the route table printed by `npm run build` |
-| Field chunk sizes | `gzip -c .next/static/chunks/<chunk>.js \| wc -c` for the two chunks the worker loads |
+| Hot-path medians | `npm run bench`, three runs on an idle machine. The bench labels the literate run 2,718 lines because splitting each file on newlines also counts the empty string after its final newline; `wc -l` counts 2,703 |
+| Page and bundle sizes | the route table printed by `npm run build` |
+| 55 prerendered routes | the `routes` of `.next/prerender-manifest.json` after `npm run build` (the Next.js progress counter says 58) |
+| Home page JavaScript, 129.3 kB | the scripts in `.next/server/app/index.html` except the `noModule` polyfills, each compressed with `gzip -9n`, summed: what the page loads before the field starts. The field's two chunks, below, come on top |
+| Field chunk sizes | `gzip -9nc .next/static/chunks/<chunk>.js \| wc -c` for the two chunks the worker loads; `-n` leaves the file name out of the header, as a server does |
 
 ## Accessibility audit
 
@@ -22,7 +26,7 @@ node axe-audit.mjs                         # in another; the script is below
 ```
 
 ```js
-// axe-audit.mjs: needs `npm i -D puppeteer-core` or any Chrome automation.
+// axe-audit.mjs: needs puppeteer-core (`npm i -D puppeteer-core`).
 import puppeteer from 'puppeteer-core';
 import { readFileSync } from 'node:fs';
 
@@ -54,17 +58,29 @@ console.log(`${routes.length} routes × 2 themes: ${violations} violations`);
 await browser.close();
 ```
 
-The 15 routes cover every page template: home, case study, about, blog index, post, contact, colophon, source index, source module and the legal pages. The other 14 `/source/[slug]` pages share those templates and were not audited one by one. The 404 page has its own template and was not audited.
+The 15 routes cover every page template except the 404 page: home, case study, about, blog index, post, contact, colophon, source index, source module and the legal pages. The other 14 `/source/[slug]` pages share the source-module template and were not audited one by one.
 
 ## Field and Web Vitals
 
 These come from the site's own HUD, not from an external tool.
 
-1. Start the production build with `npm start`. Open `/` in Chrome at 1440×900 and 2× density, which gives a 2880×1718 drawing buffer.
+1. Start the production build with `npm start`. Open `/` in headless Chrome 159, launched with `--enable-unsafe-webgpu --enable-gpu --use-angle=metal --ignore-gpu-blocklist`, at 1440×900 and 2× density (a 2880×1718 drawing buffer), in the dark theme.
 2. Wait about 16 seconds for the governor to settle, then press <kbd>P</kbd>.
 3. Read the frame rate, the p50 and p99, GPU time, LCP, CLS, INP, TTFB and long frames. Do this for three separate loads.
-4. For the four paths, repeat with `/?field=webgl2`, `/?field=main` and `/?field=webgl2,main`, and read the GPU row.
+4. For the four paths, open `/`, `/?field=webgl2`, `/?field=main` and `/?field=webgl2,main` once each, in loads separate from step 3, and read the particles, GPU and frame p95 rows of the HUD's Field section.
 
 GPU time needs timer queries: `timestamp-query` in WebGPU, `EXT_disjoint_timer_query_webgl2` in WebGL2. Without them the HUD shows `n/a`.
 
-The demo recording was taken the same way, with a screencast of the headless page. A recorder competes for the GPU, so the governor may step down during a recording (see the FAQ).
+## Demo recording
+
+The demo is a screencast of the same production build, made on 2026-12-22 with Puppeteer and Chrome 159 (`--enable-unsafe-webgpu --enable-gpu --use-angle=metal --ignore-gpu-blocklist`). The scripts are in the README work folder, which is not part of the repository; the steps are:
+
+1. Open `/` at 1440×900 and 1× density, in the light or the dark theme. At 2× density the recorder's own load made the governor step down, so the clip was recorded at 1×.
+2. Hide everything but the field with a stylesheet: `body * { visibility: hidden } .field, .field * { visibility: visible }`.
+3. Add a 30 px ring that follows the pointer (the site draws no cursor), then move the pointer in a figure of eight across the middle of the page, and record a 1200×450 crop at (120, 200).
+4. Read the field's own caption, `… particles`, twice a second during the recording.
+5. Cut 5 seconds in which every caption sample read 65,536, at 15 fps, and stretch the contrast around the page colour, per channel: `(v − 11) × 6 + 11` in the dark theme and `250 − (250 − v) × 7` in the light one (the blue channel uses 12 and 249).
+6. Find the ring in each frame and draw it again after the stretch, as a clean 2 px ring in the theme's accent (`#ff5d1a` dark, `#ff4f00` light), so the stretch cannot tint it.
+7. Encode as animated WebP at quality 40, set to play once: five seconds, the most motion WCAG 2.2.2 allows without a pause control. The phone version is a 600×450 crop of the same frames whose window follows the ring.
+
+The still shown under reduced motion is one frame of the same clip, with the same stretch, and on a phone the same frame of the phone crop. The caption log is how the clip was chosen: during long recordings the governor sometimes stepped down, as designed under the extra load (see [the FAQ](../README.md#faq-and-troubleshooting)).
