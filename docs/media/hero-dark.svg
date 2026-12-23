@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-labelledby="t d">
-<title id="t">Commonline Studio — Mk.02 React WebStudio</title>
+<title id="t">Commonline Studio · Mk.02 React WebStudio</title>
 <desc id="d">The wordmark Commonline Studio and the line “Make complexity feel inevitable.” over curl-noise flow lines bending around a pointer: a drawing made for this README after the particle field on the site’s home page.</desc>
 <style>
   path[pathLength] { fill: none; stroke-linecap: round; stroke-dasharray: 34 66; animation: flow 4.6s linear 1 both; }

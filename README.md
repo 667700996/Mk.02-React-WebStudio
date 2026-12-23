@@ -11,7 +11,7 @@
 </picture>
 </h1>
 
-**A design-engineering portfolio whose every claim links to its code and, where one exists, to its test&nbsp;or&nbsp;measurement.**
+**A design-engineering portfolio whose README ties its claims to the code and, where one exists, to a&nbsp;test&nbsp;or&nbsp;measurement.**
 
 <sub>By Hwan, a one-person design-engineering practice in Seoul · Mk.02 of the three-part [Mk series](#the-mk-series)</sub>
 
@@ -23,7 +23,7 @@
 <a href="#quality-and-correctness"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/tests-dark.svg"><img src="docs/media/metrics/tests-light.svg" width="134" alt="55 tests, with 1,000 runs per property in CI"></picture></a>
 <a href="#accessibility"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/axe-dark.svg"><img src="docs/media/metrics/axe-light.svg" width="134" alt="0 accessibility violations found by an automated axe-core audit of 15 routes in both themes, at a 1440×900 viewport"></picture></a>
 <a href="#bundle"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/js-dark.svg"><img src="docs/media/metrics/js-light.svg" width="134" alt="129.3 kB of JavaScript, gzip, that the home page of the production build loads before the field starts; the field adds 10.9 kB after first paint"></picture></a>
-<a href="package.json"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/deps-dark.svg"><img src="docs/media/metrics/deps-light.svg" width="134" alt="8 npm dependencies, with no UI kit and no animation library"></picture></a>
+<a href="package.json"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/deps-dark.svg"><img src="docs/media/metrics/deps-light.svg" width="134" alt="8 npm runtime dependencies, dev dependencies aside, with no UI kit and no animation library"></picture></a>
 </p>
 
 **[Demo](#demo)**&nbsp;· **[Gallery](#gallery)**&nbsp;· **[Why](#why)**&nbsp;· **[At&nbsp;a&nbsp;glance](#at-a-glance)**&nbsp;· **[Hard&nbsp;problems](#hard-problems-and-what-solved-them)**&nbsp;· **[Quick&nbsp;start](#quick-start)**&nbsp;· **[Architecture](#architecture)**&nbsp;· **[Deep&nbsp;dives](#deep-dives)**&nbsp;· **[Performance](#performance)**&nbsp;· **[Quality](#quality-and-correctness)**&nbsp;· **[Mk&nbsp;series](#the-mk-series)**
@@ -32,7 +32,7 @@
 
 Commonline Studio is the portfolio site of a practice that designs and builds digital products, interfaces and visual systems ([`siteConfig.ts`](src/lib/siteConfig.ts)). It is written for prospective clients and for engineers who would rather check craft than take it on trust. Five subsystems run it ([at a glance](#at-a-glance)). A visitor sees four of them: a particle field computed on the GPU, motion from physical springs compiled to CSS, the site's own source typeset as pages, and instruments (a command menu and a performance HUD). The fifth, a quality governor, works behind the field. Terms are defined in the [Glossary](#glossary).
 
-The site has no public deployment yet; [Quick start](#quick-start) runs it locally. Questions and feedback go to the repository's [issues](https://github.com/667700996/Mk.02-React-WebStudio/issues).
+The site has no public deployment yet; [Quick start](#quick-start) runs it locally. Questions, feedback and enquiries go to the repository's [issues](https://github.com/667700996/Mk.02-React-WebStudio/issues).
 
 > [!NOTE]
 > Every figure here was measured on the code at commit [`19121afd`](https://github.com/667700996/Mk.02-React-WebStudio/tree/19121afd75c7b293d6a5fd585e7f426bd23b4e5c), or computed from it, and line links are pinned to that commit. [`docs/measurements.md`](docs/measurements.md) records how each measurement was taken.
@@ -57,7 +57,7 @@ The site has no public deployment yet; [Quick start](#quick-start) runs it local
 Five seconds of the particle field on the home page, in a production build, with the page text hidden. An orange ring, drawn for the recording, marks the pointer as it sweeps across half a figure of eight; the particles part around it and leave a clear wake.
 
 <div align="center">
-<picture>
+<a href="docs/media/field-demo-light.webp"><picture>
   <source media="(prefers-reduced-motion: reduce) and (max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/media/field-still-mobile-dark.webp">
   <source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="docs/media/field-still-mobile-light.webp">
   <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/media/field-still-dark.webp">
@@ -66,10 +66,10 @@ Five seconds of the particle field on the home page, in a production build, with
   <source media="(max-width: 600px)" srcset="docs/media/field-demo-mobile-light.webp">
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/field-demo-dark.webp">
   <img src="docs/media/field-demo-light.webp" width="100%" alt="The particle field alone, with the page text hidden: fine grey trails, a few of them orange, flowing in curls and eddies around an orange ring that marks the pointer">
-</picture>
+</picture></a>
 </div>
 
-The field's own caption, [`FieldCaption`](src/components/FieldCaption.tsx), read 65,536 particles at every sample during the clip. The recording's colour noise is removed and its contrast stretched so the trails read at this size; on the site they stay faint behind the headline, as in the Home screenshot below. The clip plays once; reload the page to see it again. [Demo recording](docs/measurements.md#demo-recording) gives the pixel density, the contrast factors and the phone crop.
+The field's on-screen caption ([`FieldCaption`](src/components/FieldCaption.tsx)) showed 65,536 particles at every sample during the clip. The recording's colours are fitted to the field's grey and orange and its contrast stretched, so the trails read at this size; on the site they stay faint behind the headline, as in the Home screenshot below. The clip plays once; open it, or reload the page, to see it again. [Demo recording](docs/measurements.md#demo-recording) gives the pixel density, the contrast factors and the phone crop.
 
 <p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
 
@@ -133,10 +133,10 @@ Portfolios usually ask to be taken on trust; this one is built to be checked, an
 
 ## At a glance
 
-Five subsystems written for this site, each in its own module with its own tests. Around them sit three concept case studies and three posts with an RSS feed.
+Five subsystems written for this site, each in its own module; the tests that cover each are named below, and the [Not tested](#not-tested) index lists what they leave out. Around them sit three concept case studies and three posts with an RSS feed.
 
-* **[GPU particle field](src/lib/field).** Curl-noise particles simulated by WebGPU compute or WebGL2 transform feedback, in a worker where the browser allows it; up to 65,536 at once. Tests: [`loop.test.ts`](tests/loop.test.ts).
-* **[Quality governor](src/lib/field/governor.ts).** A controller that chooses the particle count by timing real frames. It learns the display's refresh rate and backs off from a tier that failed. Tests: [`governor.test.ts`](tests/governor.test.ts).
+* **[GPU particle field](src/lib/field).** Curl-noise particles simulated by WebGPU compute or WebGL2 transform feedback, in a worker where the browser allows it; up to 65,536 at once. Tests: [`loop.test.ts`](tests/loop.test.ts), on a stand-in renderer; the GPU code itself is checked only in a browser.
+* **[Quality governor](src/lib/field/governor.ts).** A controller that chooses the particle count by timing real frames. It learns a frame budget from the fastest recent frames and backs off from a tier that failed. Tests: [`governor.test.ts`](tests/governor.test.ts).
 * **[Springs → CSS](src/lib/spring.ts).** Damped springs solved in closed form at build time and printed as CSS `linear()` easings, so no animation JavaScript runs per frame. Tests: [`spring.test.ts`](tests/spring.test.ts).
 * **[Literate source](src/lib/literate.ts).** 15 modules read from disk at build time and typeset as prose beside code, so the pages cannot drift from the files. Tests: [`literate.test.ts`](tests/literate.test.ts).
 * **[Instruments](src/lib/vitals.ts).** A HUD with the Web Vitals and a frame histogram of your own visit, a fuzzy command menu and a layout grid. Tests: [`vitals`](tests/vitals.test.ts), [`fuzzy`](tests/fuzzy.test.ts), [`keyboard`](tests/keyboard.test.ts).
@@ -145,7 +145,7 @@ Five subsystems written for this site, each in its own module with its own tests
 
 Seven problems the code had to solve, each with its fix and where to check it. The [deep dives](#deep-dives) tell the longer story.
 
-1. **A canvas keeps the first kind of context it gives out.** WebGPU claims the canvas only after a device and every pipeline exist, so a refusal before then still leaves the canvas free for WebGL2. One gap remains: a throw while configuring the WebGPU context or filling the first buffer comes after the canvas is claimed, and only the worker's one retry on a fresh main-thread canvas can recover. Code: [`webgpu.ts:104-121`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/webgpu.ts#L104-L121) · [§1](#1--a-gpu-particle-field-off-the-main-thread)
+1. **A canvas keeps the first kind of context it gives out.** WebGPU claims the canvas only after a device and every pipeline exist, so a refusal before then still leaves the canvas free for WebGL2. One gap remains: a throw while configuring the WebGPU context or filling the first buffer comes after the claim; only on the worker paths, where the page retries once on a fresh main-thread canvas, can the field recover from it. Code: [`webgpu.ts:104-121`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/webgpu.ts#L104-L121) · [§1](#1--a-gpu-particle-field-off-the-main-thread)
 2. **An 8-bit [texel](#glossary) multiplied by 0.962 each frame never reaches zero.** 1/255&nbsp;×&nbsp;0.962 rounds back to 1/255, so a fixed floor is subtracted each frame as well. Code: [`backend.ts:49`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/backend.ts#L49) · [§1](#1--a-gpu-particle-field-off-the-main-thread)
 3. **A slow device looks like a slow display.** A steady 30&nbsp;fps counts as a 30&nbsp;Hz display only while the GPU is idle. Test: [a steady 30&nbsp;fps cannot redefine the budget](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/governor.test.ts#L59) · [§2](#2--a-quality-governor-not-a-guess)
 4. **The textbook overdamped root cancels to zero at large damping ratios.** Vieta's formula gives it without the cancellation. Code: [`spring.ts:86-89`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/spring.ts#L86-L89) · [§3](#3--springs-compiled-to-css)
@@ -176,7 +176,7 @@ What the project needs, and how to run the production build.
 
 * **Node 22.18+ or 23.6+.** `npm test` and `npm run bench` run TypeScript directly through Node's type stripping (the commands are under [npm scripts](#reference)). Next.js 15.5 itself needs only Node 18.18+, so `npm run dev` may work on older versions while the tests do not. CI uses Node 22; `package.json` declares no `engines` field.
 * **npm.** The lockfile is `package-lock.json`, and `npm ci` reproduces its exact tree, as CI does.
-* **Network access during `next build`.** The root layout loads Geist through `next/font/google` ([`layout.tsx`](src/app/layout.tsx)), and the social cards fetch their fonts from Google Fonts; both download while the site builds. When the cards' fetch fails, the build stops with `Error: No fonts are loaded` ([FAQ](#faq-and-troubleshooting)).
+* **Network access during `next build`.** The root layout loads Geist through `next/font/google` ([`layout.tsx`](src/app/layout.tsx)), and the social cards fetch their fonts from Google Fonts. Both sources go to the network on a build without a warm `.next/cache`, as in CI. With no network the build stops with ``Failed to fetch `Geist` from Google Fonts``; when the font host fails for every face of one social card, it stops with `Error: No fonts are loaded` ([FAQ](#faq-and-troubleshooting)).
 * **For the field, a browser with WebGPU or WebGL2.** Without either, the page is complete and the field is absent.
 
 For the production build:
@@ -321,7 +321,7 @@ Four places do work: the build, the main thread, a worker and the GPU. Each piec
 What crosses between them:
 
 ```mermaid
-%%{init: {'theme':'base','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; } .flowchart-link { stroke-width: 2px; } .transition { stroke-width: 2px; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'transparent','clusterBorder':'#8b8b92','titleColor':'#78787e','edgeLabelBackground':'#ffffff','textColor':'#111112'}}}%%
+%%{init: {'theme':'base','look':'classic','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; } .flowchart-link { stroke-width: 2px; } .transition { stroke-width: 2px; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'transparent','clusterBorder':'#8b8b92','titleColor':'#78787e','edgeLabelBackground':'#ffffff','textColor':'#111112'}}}%%
 flowchart TB
   accTitle: What crosses between the four owners
   accDescr: The build hands the main thread static HTML and the spring easings as CSS. The main thread sends the worker typed messages, the last of them dispose; the worker answers with ready, stats every 500 ms and tier changes, or unsupported. The worker sends the GPU uniforms and draw commands every frame; only GPU timings come back, never particles.
@@ -343,7 +343,7 @@ The messages are typed in [`protocol.ts`](src/lib/field/protocol.ts). At boot th
 <summary>Boot sequence, step by step</summary>
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontSize':'14px','actorBkg':'#f4f4f2','actorBorder':'#8b8b92','actorTextColor':'#111112','actorLineColor':'#8b8b92','signalColor':'#8b8b92','signalTextColor':'#78787e','labelBoxBkgColor':'#f4f4f2','labelBoxBorderColor':'#8b8b92','labelTextColor':'#111112','loopTextColor':'#78787e','noteBkgColor':'#ffe3d6','noteBorderColor':'#ff4f00','noteTextColor':'#111112','activationBkgColor':'#ffe3d6','activationBorderColor':'#ff4f00','sequenceNumberColor':'#111112'}}}%%
+%%{init: {'theme':'base','look':'classic','themeCSS':'.messageLine0, .messageLine1, .actor-line, .loopLine { stroke-width: 3px !important; }','themeVariables':{'fontSize':'14px','actorBkg':'#f4f4f2','actorBorder':'#8b8b92','actorTextColor':'#111112','actorLineColor':'#8b8b92','signalColor':'#8b8b92','signalTextColor':'#78787e','labelBoxBkgColor':'#f4f4f2','labelBoxBorderColor':'#8b8b92','labelTextColor':'#111112','loopTextColor':'#78787e','noteBkgColor':'#ffe3d6','noteBorderColor':'#ff4f00','noteTextColor':'#111112','activationBkgColor':'#ffe3d6','activationBorderColor':'#ff4f00','sequenceNumberColor':'#111112'}}}%%
 sequenceDiagram
   accTitle: Field boot sequence
   accDescr: The page hydrates, waits for idle, transfers an OffscreenCanvas to the worker, which starts WebGPU or WebGL2 and reports ready, or reports unsupported so the page retries once on the main thread.
@@ -352,7 +352,7 @@ sequenceDiagram
   participant W as field.worker.ts
   participant G as GPU
   P->>F: hydrated
-  Note right of F: waits for idle, at most 2.5 s
+  Note over F,W: waits for idle, at most 2.5 s<br/>(a fixed 0.9 s without idle callbacks)
   F->>W: init: OffscreenCanvas (transferred),<br/>size, theme, motion, tier, preferred API
   W->>G: createRenderer: WebGPU, else WebGL2
   alt a renderer starts
@@ -365,7 +365,7 @@ sequenceDiagram
     W-->>F: tier · reason, on each change
   else no GPU context in the worker
     W-->>F: unsupported
-    Note right of F: retries once on the main thread
+    Note over F,W: retries once on the main thread
   end
   F->>W: resize · pointer · theme ·<br/>motion · visible · dispose
 ```
@@ -386,19 +386,19 @@ Five parts of the site, each told in the same order: Motivation, Principle, Impl
 
 ```math
 \begin{aligned}
-\psi(\mathbf{p},t)&=\mathrm{snoise}(0.62\,\mathbf{p},\;0.05\,t)\\
-&\quad+0.28\,\mathrm{snoise}(1.7\,\mathbf{p}+17,\;0.09\,t)\\
-\mathbf{v}&=0.06\left(\frac{\partial\psi}{\partial y},\;-\frac{\partial\psi}{\partial x}\right)
+\psi(\vec{p},t)&=\mathrm{snoise}(0.62\,\vec{p},\;0.05\,t)\\
+&\quad+0.28\,\mathrm{snoise}(1.7\,\vec{p}+17,\;0.09\,t)\\
+\vec{v}&=0.06\left(\frac{\partial\psi}{\partial y},\;-\frac{\partial\psi}{\partial x}\right)
 \end{aligned}
 ```
 
-Positions are stored in unit space, 0 to 1 on each axis, and the flow is computed in field space: $`x`$ runs from −aspect to aspect and $`y`$ from −1 to 1, so one unit is half the canvas height ([`wgsl.ts:123-124`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/wgsl.ts#L123-L124)). The derivatives are central differences with step $`h=0.0035`$. The pointer adds a vortex whose strength falls off as a Gaussian, $`f=e^{-\lvert\mathbf{d}\rvert^{2}/0.045}\,s`$. Here $`\mathbf{d}`$ is the offset from the pointer and $`s`$ its eased-in strength:
+Positions are stored in unit space, 0 to 1 on each axis, and the flow is computed in field space: $`x`$ runs from −aspect to aspect and $`y`$ from −1 to 1, so one unit is half the canvas height ([`wgsl.ts:123-124`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/wgsl.ts#L123-L124)). The derivatives are central differences with step $`h=0.0035`$. The pointer adds a vortex whose strength falls off as a Gaussian, $`f=e^{-\lvert\vec{d}\rvert^{2}/0.045}\,s`$. Here $`\vec{d}`$ is the offset from the pointer and $`s`$ its eased-in strength:
 
 ```math
-\mathbf{v}\leftarrow\mathbf{v}+f\,\bigl(2.4\,\mathbf{d}^{\perp}+0.6\,\mathbf{d}+0.35\,\mathbf{v}_{\text{pointer}}\bigr)
+\vec{v}\leftarrow\vec{v}+f\,\bigl(2.4\,\vec{d}^{\,\perp}+0.6\,\vec{d}+0.35\,\vec{v}_{\text{pointer}}\bigr)
 ```
 
-The $`0.6\,\mathbf{d}`$ term is a deliberate outward push, so near the pointer the flow is not divergence-free: particles part around it. Only a mouse or a pen stirs the field; touch input is ignored, so scrolling on a phone does not stir it ([`Field.tsx:217`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/components/Field.tsx#L217)).
+The $`0.6\,\vec{d}`$ term is a deliberate outward push, so near the pointer the flow is not divergence-free: particles part around it. Only a mouse or a pen stirs the field; touch input is ignored, so scrolling on a phone does not stir it ([`Field.tsx:217`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/components/Field.tsx#L217)).
 
 Each particle lives $`\mathrm{mix}(5,11,\mathrm{fract}(7.31\cdot\text{seed}))`$ seconds, then respawns at a PCG-hashed position[^pcg]; so does any particle that drifts more than 2&nbsp;% outside the frame ([`wgsl.ts:105-145`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/wgsl.ts#L105-L145), [`shaders.ts:117-157`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/shaders.ts#L117-L157)).
 
@@ -410,9 +410,9 @@ Trails come from persistence, not geometry. Every frame dims the previous one by
 c' = \max\!\left(c\cdot p^{\,\Delta t}-\tfrac{1.5}{255},\;0\right)
 ```
 
-Neither the fade nor the ink is the same per second at 60&nbsp;Hz and 120&nbsp;Hz, though the multiplier is. Raising $`p`$ to $`\Delta t`$ makes the multiplicative part the same per second, but multiplication alone stalls in an 8-bit target: one 60&nbsp;Hz frame multiplies by $`0.1^{1/60}\approx 0.962`$, and 1/255&nbsp;×&nbsp;0.962 rounds back to 1/255, so ghosts would never clear. The floor fixes that, and it is subtracted per frame. Ink is per frame too: each particle deposits the same amount every frame, whatever the frame interval ([`loop.ts:124-128`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/loop.ts#L124-L128)), so at 120&nbsp;Hz a texel under a moving particle receives about twice as many deposits. How long a single deposit lasts depends on the tier and the field's size ([Decay](docs/field-uniforms.md#decay-webgpu-group0-binding1-of-the-fade-pipeline)).
+Neither the fade nor the ink is the same per second at 60&nbsp;Hz and 120&nbsp;Hz. Raising $`p`$ to $`\Delta t`$ makes the multiplicative part the same per second, but multiplication alone stalls in an 8-bit target: one 60&nbsp;Hz frame multiplies by $`0.1^{1/60}\approx 0.962`$. Here 1/255&nbsp;×&nbsp;0.962 rounds back to 1/255, so ghosts would never clear. The floor fixes that, and it is subtracted per frame. Ink is per frame too: each particle deposits the same amount every frame, whatever the frame interval ([`loop.ts:124-128`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/loop.ts#L124-L128)), so at 120&nbsp;Hz a texel under a moving particle receives about twice as many deposits. How long a single deposit lasts depends on the tier and the field's size ([Decay](docs/field-uniforms.md#decay-webgpu-group0-binding1-of-the-fade-pipeline)).
 
-Ink per particle is scaled by on-screen density $`\rho`$, particles per CSS pixel, so that a phone and an ultrawide display come closer in overall darkness, though not in grain. The cap of 0.2 stops very sparse screens from getting heavy ink:
+Ink per particle is scaled by on-screen density $`\rho`$, particles per CSS pixel, so a field with more particles per CSS pixel gives each one less ink. The law leaves out point size, which grows with the drawing buffer, so it does not equalise darkness across screens. The cap of 0.2 stops very sparse fields from getting heavy ink:
 
 ```math
 \begin{aligned}
@@ -421,10 +421,10 @@ Ink per particle is scaled by on-screen density $`\rho`$, particles per CSS pixe
 \end{aligned}
 ```
 
-**Choosing a path.** A canvas accepts one kind of context for its whole life, so WebGPU claims the canvas only as its last step, and any refusal before then falls back to WebGL2 ([hard problem 1](#hard-problems-and-what-solved-them), which also names the one gap). With neither API present the field never boots ([`Field.tsx:57`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/components/Field.tsx#L57)). The order of attempts is in [`select.ts`](src/lib/field/select.ts):
+**Choosing a path.** A canvas accepts one kind of context for its whole life, so WebGPU claims the canvas only once a device and every pipeline exist, and any refusal before then falls back to WebGL2. The one gap is a throw after the claim, while configuring the WebGPU context or filling the first buffer. On the worker paths the page retries once on a fresh main-thread canvas ([`Field.tsx:93`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/components/Field.tsx#L93)), which tries WebGPU first again, so a failure that repeats is not recovered; the main-thread paths have no retry. With neither API present the field never boots ([`Field.tsx:57`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/components/Field.tsx#L57)). The order of attempts is in [`select.ts`](src/lib/field/select.ts):
 
 ```mermaid
-%%{init: {'theme':'base','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; } .flowchart-link { stroke-width: 2px; } .transition { stroke-width: 2px; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'transparent','clusterBorder':'#8b8b92','titleColor':'#78787e','edgeLabelBackground':'#ffffff','textColor':'#111112'}}}%%
+%%{init: {'theme':'base','look':'classic','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; } .flowchart-link { stroke-width: 2px; } .transition { stroke-width: 2px; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'transparent','clusterBorder':'#8b8b92','titleColor':'#78787e','edgeLabelBackground':'#ffffff','textColor':'#111112'}}}%%
 flowchart TD
   accTitle: How the field chooses a thread and an API
   accDescr: After idle, use a worker if OffscreenCanvas transfer is available, then try WebGPU unless WebGL2 is forced; any WebGPU refusal falls back to WebGL2; a worker with no GPU context, or one that fails, retries once on the main thread; otherwise the field is absent.
@@ -451,7 +451,7 @@ flowchart TD
 <summary><b>One frame on each backend, as a diagram</b></summary>
 
 ```mermaid
-%%{init: {'theme':'base','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'transparent','clusterBorder':'#8b8b92','titleColor':'#78787e','edgeLabelBackground':'#ffffff','textColor':'#111112'}}}%%
+%%{init: {'theme':'base','look':'classic','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'transparent','clusterBorder':'#8b8b92','titleColor':'#78787e','edgeLabelBackground':'#ffffff','textColor':'#111112'}}}%%
 block-beta
   columns 5
   h1["WebGPU · one frame: three queue writes, then one command buffer"]:5
@@ -479,7 +479,7 @@ Uniform blocks are laid out by hand to WGSL's alignment rules, where a `vec4f` m
 <summary><b>The Simulation block, byte by byte</b></summary>
 
 ```mermaid
-%%{init: {'theme':'base','themeCSS':'.packetBlock { stroke: #8b8b92 !important; fill: #f4f4f2 !important; }','packet':{'bitsPerRow':16,'showBits':false},'themeVariables':{'fontSize':'14px','primaryTextColor':'#111112','textColor':'#78787e','packet':{'blockFillColor':'#f4f4f2','blockStrokeColor':'#8b8b92','labelColor':'#111112','titleColor':'#78787e','startByteColor':'#8b8b92','endByteColor':'#8b8b92'}}}}%%
+%%{init: {'theme':'base','look':'classic','themeCSS':'.packetBlock { stroke: #8b8b92 !important; fill: #f4f4f2 !important; }','packet':{'bitsPerRow':16,'showBits':false},'themeVariables':{'fontSize':'14px','primaryTextColor':'#111112','textColor':'#78787e','packet':{'blockFillColor':'#f4f4f2','blockStrokeColor':'#8b8b92','labelColor':'#111112','titleColor':'#78787e','startByteColor':'#8b8b92','endByteColor':'#8b8b92'}}}}%%
 packet-beta
   accTitle: Simulation uniform layout
   accDescr: 64 bytes: time, dt, aspect, count in the first 16; pointer vec4f at 16; velocity vec4f at 32; frame u32 at 48; padding to 64.
@@ -506,7 +506,7 @@ packet-beta
 The loop draws through one interface, so nothing above it knows which GPU API is underneath: the choice is made once at boot, not spread through the code ([`backend.ts`](src/lib/field/backend.ts)). The implementations are factory functions that close over their GPU state, not classes: `createWebGPURenderer` and `createWebGLRenderer` both return a `FieldRenderer`, which `runField` draws through while the governor from `createGovernor` picks the tier. [The interface](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/backend.ts#L19-L40) holds the API, capacity, timer, loss and size state, and the calls that set the count, colours and ink, resize, draw a frame and dispose.
 
 ```mermaid
-%%{init: {'theme':'base','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','textColor':'#78787e','classText':'#111112','edgeLabelBackground':'#ffffff'}}}%%
+%%{init: {'theme':'base','look':'classic','themeCSS':'.relation { stroke-width: 3px !important; } marker.classDiagram path { stroke-width: 2 !important; } .edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','textColor':'#78787e','classText':'#111112','edgeLabelBackground':'#ffffff'}}}%%
 classDiagram
   accTitle: The renderer contract
   accDescr: The FieldRenderer interface, returned by the factories createWebGPURenderer and createWebGLRenderer; runField draws through it and asks the Governor from createGovernor for a tier.
@@ -554,10 +554,10 @@ classDiagram
   runField --> Governor : asks for a tier
 ```
 
-The frame loop is a small state machine ([`loop.ts:187-282`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/loop.ts#L187-L282)). The tests in [`tests/loop.test.ts`](tests/loop.test.ts) exercise its boot, visibility, dispose and resize edges; the rest have no test ([Quality](#quality-and-correctness)). Inside Ready, unlabelled arrows into Still mean reduced motion: at the start, or turned on later. A still is also redrawn after a resize or a theme change:
+The frame loop is a small state machine ([`loop.ts:187-282`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/loop.ts#L187-L282)). The tests in [`tests/loop.test.ts`](tests/loop.test.ts) exercise its boot, visibility, dispose and resize edges, a reduced-motion start and a tier step; the rest have no test ([Not tested](#not-tested)). Inside Ready, unlabelled arrows into Still mean reduced motion: at the start, or turned on later. A still is also redrawn after a resize or a theme change:
 
 ```mermaid
-%%{init: {'theme':'base','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; } .flowchart-link { stroke-width: 2px; } .transition { stroke-width: 2px; } .statediagram-cluster rect.inner { fill: #e4e4e0 !important; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#78787e','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','textColor':'#78787e','edgeLabelBackground':'#ffffff','compositeBackground':'transparent','compositeTitleBackground':'#f4f4f2','compositeBorder':'#8b8b92','stateLabelColor':'#111112','transitionColor':'#78787e','transitionLabelColor':'#111112'}}}%%
+%%{init: {'theme':'base','look':'classic','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; } .flowchart-link { stroke-width: 2px; } .transition { stroke-width: 2px; } .statediagram-cluster rect.inner { fill: #e4e4e0 !important; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#78787e','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','textColor':'#78787e','edgeLabelBackground':'#ffffff','compositeBackground':'transparent','compositeTitleBackground':'#f4f4f2','compositeBorder':'#8b8b92','stateLabelColor':'#111112','transitionColor':'#78787e','transitionLabelColor':'#111112'}}}%%
 stateDiagram-v2
   accTitle: Loop lifecycle
   accDescr: Booting becomes Ready, Unsupported or Released. Ready starts in Still under reduced motion and in Paused otherwise. Paused and Running swap as the field enters and leaves the view; turning reduced motion on from either renders a still, and turning it off runs again only when the field is in view. A still is redrawn after a resize or a theme change. Messages queued during boot are replayed in order; a missing GPU API is reported, not thrown; a dispose that arrives during boot frees the GPU when the renderer lands; after dispose nothing reaches the renderer. Dispose always ends in Released.
@@ -582,7 +582,7 @@ stateDiagram-v2
   Unsupported --> [*]
 ```
 
-**Failure handling.** A lost WebGPU device is replaced: a new one is requested and every resource rebuilt ([`webgpu.ts:238-256`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/webgpu.ts#L238-L256)). Any other WebGPU error at runtime stops the field with one console warning ([`webgpu.ts:202-208`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/webgpu.ts#L202-L208)). A lost WebGL2 context asks for a restore and rebuilds when it returns ([`renderer.ts:248-261`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/renderer.ts#L248-L261)). On both APIs the drawing buffer is clamped to the largest texture the GPU allows.
+**Failure handling.** A lost WebGPU device is replaced: a new one is requested and every resource rebuilt ([`webgpu.ts:238-256`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/webgpu.ts#L238-L256)). Any other WebGPU error at runtime stops the field with one console warning ([`webgpu.ts:202-208`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/webgpu.ts#L202-L208)). A lost WebGL2 context asks for a restore and rebuilds when it returns ([`renderer.ts:248-261`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/renderer.ts#L248-L261)). On both APIs the drawing buffer is clamped to the largest texture the GPU allows ([`webgpu.ts:292`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/webgpu.ts#L292), [`renderer.ts:265`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/renderer.ts#L265) and [`:296`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/renderer.ts#L296)).
 
 **Performance.** On an Apple M4, each of the four paths, read once in its own load, showed a frame p95 of 16.7–&#8288;16.8&nbsp;ms with 65,536 particles and a GPU time of 3.20–&#8288;3.81&nbsp;ms; the three HUD loads of the default path read 3.20–&#8288;4.19&nbsp;ms ([Performance](#performance)). The field's code is 10.9&nbsp;kB gzip in two chunks, loaded after first paint ([Bundle](#bundle)).
 
@@ -604,7 +604,14 @@ stateDiagram-v2
 
 **Motivation.** User-agent sniffing and device lists age badly, and they say nothing about a laptop on battery or a tab beside a video call. The field asks a better question: *are frames arriving on time right now?*
 
-**Principle.** Frame intervals are collected in windows of 30. The display's refresh rate is **learned** from the 10th percentile of the last 240 intervals and clamped to 60–&#8288;240&nbsp;Hz (30&nbsp;Hz only in the last case below), so a 120&nbsp;Hz display is held to a 120&nbsp;Hz budget. Below, *refresh* is the interval that rate gives, in milliseconds. Quality then moves one tier at a time. A step down is quick, because a dropped frame is felt at once; a step up is slow. A tier that failed is retried only after a backoff that doubles with each failure, the same idea as TCP congestion control[^tcp]. Each rule links to its lines:
+**Principle.** Frame intervals are collected in windows of 30. A refresh rate is **learned** from the 10th percentile of the last 240 intervals and clamped to 60–&#8288;240&nbsp;Hz (30&nbsp;Hz only under the 30&nbsp;Hz rule below); *refresh*, below, is its interval in milliseconds. It is the device's own fastest recent pace, which need not be the display's:
+
+* **At the display's rate:** once more than a tenth of recent frames arrive at the display's rate, that is the budget, so a 120&nbsp;Hz display gets a 120&nbsp;Hz budget.
+* **Variable refresh, slower:** frames arrive when ready, so the budget follows the device's pace. A tier that runs at 90&nbsp;fps can make about 90&nbsp;Hz its budget and is not stepped down for it, and a step up that slows frames only modestly can be relearned into the budget instead of counting as an overrun.
+* **Fixed refresh, a whole fraction:** frames arrive only on vsyncs, so the learned rate is the display's rate divided by a whole number, then clamped. A device that never passes 60&nbsp;fps on 120&nbsp;Hz gets a 60&nbsp;Hz budget. A steady 72&nbsp;fps on 144&nbsp;Hz learns 72&nbsp;Hz and is not stepped down, unless more than a tenth of the last 240 are still faster frames, as after stepping up from a tier that ran at 144&nbsp;fps; then the budget stays at 144&nbsp;Hz and the tier's 72&nbsp;fps frames overrun it.
+* **Fixed refresh, between fractions:** at 90&nbsp;fps on 120&nbsp;Hz, more than a tenth of the frames still come one vsync apart, so the budget stays at 120&nbsp;Hz. The two-vsync frames overrun it, and the tier steps down one at a time until a tier keeps up, or to T0.
+
+Quality then moves one tier at a time. A step down is quick, because a dropped frame is felt at once; a step up is slow. A tier that failed is retried only after a backoff that doubles with each failure, the same idea as TCP congestion control[^tcp]. Each rule links to its lines:
 
 * **[Overrun](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L139-L149)**: p90 > 1.45&nbsp;×&nbsp;refresh in **2** windows with no on-time window between them; down one tier.
 * **[Headroom](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L151-L166)**: p90 < 1.2&nbsp;×&nbsp;refresh for **3&nbsp;s**, and GPU time ≤&nbsp;½&nbsp;refresh; up one tier.
@@ -618,7 +625,7 @@ stateDiagram-v2
 | T0 | 4,096 · ½ | — |
 | T1 | 8,192 · ¾ | coarse pointer, ≤&nbsp;4&nbsp;GB of memory or ≤&nbsp;4&nbsp;cores |
 | T2 | 16,384 · full | otherwise |
-| T3 | 32,768 · full | ≥&nbsp;10&nbsp;cores |
+| T3 | 32,768 · full | ≥&nbsp;10&nbsp;cores, unless T1 applies |
 | T4 | 65,536 · full | — |
 
 T0 and T4 are never chosen at start; the governor reaches them only by stepping down or up. Resolution scales the drawing buffer, which is the CSS size&nbsp;×&nbsp;min(device pixel ratio, 2)&nbsp;×&nbsp;that factor ([`loop.ts:130-134`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/loop.ts#L130-L134)).
@@ -628,7 +635,7 @@ T0 and T4 are never chosen at start; the governor reaches them only by stepping 
 The chart below comes from running the real `createGovernor` on the simulated device from the repository's own convergence test ([`tests/governor.test.ts:34`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/governor.test.ts#L34)). On that device, tiers up to T2 fit a 60&nbsp;Hz budget, and T3 and above drop to 38&nbsp;fps. The line is the highest tier reached in each second ([generator](docs/scripts/readme-data.ts)):
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontSize':'13px','xyChart':{'backgroundColor':'transparent','titleColor':'#78787e','xAxisLabelColor':'#78787e','xAxisTitleColor':'#78787e','xAxisLineColor':'#8b8b92','xAxisTickColor':'#8b8b92','yAxisLabelColor':'#78787e','yAxisTitleColor':'#78787e','yAxisLineColor':'#8b8b92','yAxisTickColor':'#8b8b92','plotColorPalette':'#ff4f00'}}}}%%
+%%{init: {'theme':'base','look':'classic','themeVariables':{'fontSize':'13px','xyChart':{'backgroundColor':'transparent','titleColor':'#78787e','xAxisLabelColor':'#78787e','xAxisTitleColor':'#78787e','xAxisLineColor':'#8b8b92','xAxisTickColor':'#8b8b92','yAxisLabelColor':'#78787e','yAxisTitleColor':'#78787e','yAxisLineColor':'#8b8b92','yAxisTickColor':'#8b8b92','plotColorPalette':'#ff4f00'}}}}%%
 xychart-beta
   accTitle: Governor run on the test device
   accDescr: Tier over 90 seconds: it holds 16,384 particles and probes 32,768 at 3.5, 9.9, 16.3, 27.1, 46.0 and 80.8 seconds, each probe failing and the gaps never shrinking.
@@ -671,14 +678,14 @@ The device: `noisy(tier <= 2 ? 1000 / 60 : 1000 / 38)` with jitter from `mulberr
 
 The displacement $`x(t)`$ from the target, by regime:
 
-* **Underdamped**, $`\zeta\lt 1`$: $`x=e^{-\zeta\omega_0 t}\left(A\cos\omega_d t+B\sin\omega_d t\right)`$, with $`\omega_d`$ as below.
+* **Underdamped**, $`\zeta\lt 1`$: $`x=e^{-\zeta\omega_0 t}(A\,\cos(\omega_d t)+B\,\sin(\omega_d t))`$, with $`\omega_d`$ as below.
 * **Critical**, $`\lvert\zeta-1\rvert\lt 10^{-6}`$: $`x=(A+Bt)\,e^{-\omega_0 t}`$.
 * **Overdamped**, $`\zeta\gt 1`$: $`x=C_1e^{r_1t}+C_2e^{r_2t}`$, with $`r_1`$ and $`r_2`$ as below.
 
 ```math
 \begin{aligned}
 \omega_d&=\omega_0\sqrt{1-\zeta^2}\\
-r_2&=-\zeta\omega_0-\omega_0\sqrt{\zeta^2-1}\\
+r_2&={-\zeta\omega_0}-\omega_0\sqrt{\zeta^2-1}\\
 r_1&=\omega_0^2/r_2
 \end{aligned}
 ```
@@ -686,7 +693,7 @@ r_1&=\omega_0^2/r_2
 The overdamped slow root $`r_1`$ comes from Vieta's formula[^vieta] ($`r_1r_2=\omega_0^2`$). The textbook form
 
 ```math
-r_1=-\zeta\omega_0+\omega_0\sqrt{\zeta^2-1}
+r_1={-\zeta\omega_0}+\omega_0\sqrt{\zeta^2-1}
 ```
 
 is a difference of nearly equal numbers and cancels to zero for large $`\zeta`$.
@@ -722,7 +729,7 @@ The case-study navigations use the same gentle spring through the View Transitio
 The three curves, sampled from `solveSpring` every 25&nbsp;ms ([generator](docs/scripts/readme-data.ts)): bouncy (orange) overshoots to 1.25 and rings, gentle (grey) peaks at 1.035, and snappy (dark orange) flattens first:
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontSize':'13px','xyChart':{'backgroundColor':'transparent','titleColor':'#78787e','xAxisLabelColor':'#78787e','xAxisTitleColor':'#78787e','xAxisLineColor':'#8b8b92','xAxisTickColor':'#8b8b92','yAxisLabelColor':'#78787e','yAxisTitleColor':'#78787e','yAxisLineColor':'#8b8b92','yAxisTickColor':'#8b8b92','plotColorPalette':'#c2410c, #8b8b92, #ff4f00'}}}}%%
+%%{init: {'theme':'base','look':'classic','themeVariables':{'fontSize':'13px','xyChart':{'backgroundColor':'transparent','titleColor':'#78787e','xAxisLabelColor':'#78787e','xAxisTitleColor':'#78787e','xAxisLineColor':'#8b8b92','xAxisTickColor':'#8b8b92','yAxisLabelColor':'#78787e','yAxisTitleColor':'#78787e','yAxisLineColor':'#8b8b92','yAxisTickColor':'#8b8b92','plotColorPalette':'#c2410c, #8b8b92, #ff4f00'}}}}%%
 xychart-beta
   accTitle: Spring progress curves
   accDescr: Bouncy overshoots to 1.25 and rings to 1 by about 1 s; gentle peaks at 1.035 near 350 ms; snappy reaches 1 by about 300 ms with 0.3 % overshoot.
@@ -756,12 +763,12 @@ At 1,000 property runs this harness found the 17.7&nbsp;s spring of [hard proble
 
 **Motivation.** A portfolio that asks to be judged on its code should let you read that code without leaving the site, and the pages must never drift from the repository.
 
-**Principle.** The 15 modules listed, in reading order, in [`sourceIndex.ts`](src/lib/sourceIndex.ts) are read from disk at build time and split into prose and code ([`literate.ts:225-264`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/literate.ts#L225-L264)). A comment that starts in column 0, `//` or `/*`, opens a section and becomes its prose, parsed as a small Markdown subset: headings, lists, preformatted blocks, inline code and emphasis. Indented comments and lint or compiler directives stay with the code, so a function is never split mid-body. The code keeps its original line numbers, and Shiki highlights it with the high-contrast GitHub themes.
+**Principle.** The 15 modules listed, in reading order, in [`sourceIndex.ts`](src/lib/sourceIndex.ts) are read from disk at build time and split into prose and code ([`literate.ts:225-264`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/literate.ts#L225-L264)). A comment that starts in column 0, `//` or `/*`, opens a section and becomes its prose, parsed as a small Markdown subset: headings, lists, preformatted blocks, inline code and emphasis. Indented comments and `//` lint or compiler directives stay with the code, so a function is never split mid-body. The code keeps its original line numbers, and Shiki highlights it with the high-contrast GitHub themes.
 
 **Implementation.** The hard part is knowing whether a `//` in column 0 is a comment or a line of an embedded shader. The parser has to know, at the end of every line, whether it is still inside a template literal, and a small lexer tracks exactly that much of JavaScript ([`literate.ts:111-205`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/literate.ts#L111-L205)):
 
 ```mermaid
-%%{init: {'theme':'base','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; } .flowchart-link { stroke-width: 2px; } .transition { stroke-width: 2px; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'transparent','clusterBorder':'#8b8b92','titleColor':'#78787e','edgeLabelBackground':'#ffffff','textColor':'#111112'}}}%%
+%%{init: {'theme':'base','look':'classic','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; } .flowchart-link { stroke-width: 2px; } .transition { stroke-width: 2px; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'transparent','clusterBorder':'#8b8b92','titleColor':'#78787e','edgeLabelBackground':'#ffffff','textColor':'#111112'}}}%%
 flowchart LR
   accTitle: The literate lexer's states
   accDescr: From code, a quote enters a string until the matching quote; a backtick enters a template literal until the next backtick, and inside it dollar-brace returns to code until the matching closing brace; slash-star enters a block comment until star-slash; a slash after an operator, an opening bracket or parenthesis, either brace, a semicolon or a keyword, and not in a JSX tag, enters a regex literal until a slash outside a character class; slash-slash ignores the rest of the line.
@@ -788,7 +795,7 @@ The regex rule is the classic one: a `/` that follows an operator, an opening br
 **Testing.** In [`tests/literate.test.ts`](tests/literate.test.ts):
 
 * [The round-trip test](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/literate.test.ts#L82) parses **every** listed module and fails if a single code line is lost. It skips comment-shaped lines; the last test below covers those.
-* [Backticks inside strings, regexes and nested substitutions](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/literate.test.ts#L101), and [JSX closing and self-closing tags](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/literate.test.ts#L117) are fed to the lexer, but of the rules they touch only the regex rule is pinned: a lexer without string skipping, substitution nesting or the JSX rule still passes them.
+* [Backticks inside strings, regexes and nested substitutions](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/literate.test.ts#L101), and [JSX closing and self-closing tags](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/literate.test.ts#L117) are fed to the lexer, but of the rules they touch only part of the regex rule is pinned, namely a regex after `=`, `}` or `return`. A lexer without string skipping, substitution nesting, the division half or the JSX rule still passes them.
 * [Lint directives stay with the code](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/literate.test.ts#L76), and [line numbers survive the split, with a `//` inside a shader template kept as code](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/literate.test.ts#L33).
 
 **Source.** [`literate.ts`](src/lib/literate.ts) · [`sourceIndex.ts`](src/lib/sourceIndex.ts) · [`highlight.ts`](src/lib/highlight.ts) · [`/source` pages](src/app/source)
@@ -797,10 +804,10 @@ The regex rule is the classic one: a `/` that follows an operator, an opening br
 
 **Motivation.** "Fast" is a claim. A frame histogram for the visit you are in is evidence.
 
-**Principle.** The HUD reads raw browser signals through `PerformanceObserver`, with no analytics script and no library. It holds them in small external stores that React reads with `useSyncExternalStore`, so a new value re-renders only the subscribing components and their children, nothing above them:
+**Principle.** `vitals.ts` reads raw browser signals through `PerformanceObserver`, with no analytics script and no library, and `field/stats.ts` keeps the worker's stats. Both are small external stores that React reads with `useSyncExternalStore`, so a new value re-renders only the subscribing components and their children, nothing above them:
 
 ```mermaid
-%%{init: {'theme':'base','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; } .flowchart-link { stroke-width: 2px; } .transition { stroke-width: 2px; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'transparent','clusterBorder':'#8b8b92','titleColor':'#78787e','edgeLabelBackground':'#ffffff','textColor':'#111112'}}}%%
+%%{init: {'theme':'base','look':'classic','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; } .flowchart-link { stroke-width: 2px; } .transition { stroke-width: 2px; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'transparent','clusterBorder':'#8b8b92','titleColor':'#78787e','edgeLabelBackground':'#ffffff','textColor':'#111112'}}}%%
 flowchart LR
   accTitle: Signals, stores and views of the instruments
   accDescr: PerformanceObserver entries, navigation timing and long frames feed vitals.ts; worker stats feed field/stats.ts; the HUD, LiveVitals and FieldCaption read those stores; frame intervals go straight to the HUD.
@@ -829,12 +836,12 @@ The HUD reads both stores and the frame intervals; `LiveVitals` reads `vitals.ts
 * CLS uses the metric's session-window definition: gaps under 1&nbsp;s, windows under 5&nbsp;s, the largest window wins ([`vitals.ts:103-120`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L103-L120)).
 * INP here is the longest event duration of the worst interaction. That is a simplification of the Web Vitals definition, which drops outliers on long visits ([`vitals.ts:124-135`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L124-L135)).
 * Long animation frames come from the LoAF API where it exists, and from `longtask` elsewhere.
-* Frame intervals are recorded, one `requestAnimationFrame` callback per frame, only while the HUD is open. They live in component state, not a store, because nothing else needs them.
+* Frame intervals are recorded, one `requestAnimationFrame` callback per frame, only while the HUD is open. They live in component state, not a store, because nothing else needs them ([`DevOverlays.tsx:24-59`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/components/DevOverlays.tsx#L24-L59)).
 * The command menu ranks with a subsequence matcher ([`fuzzy.ts`](src/lib/fuzzy.ts)): word starts beat inner matches, and substrings beat scattered letters.
 
 **Performance.** Matching five labels against four queries takes a median of 1.93&nbsp;µs ([Hot paths](#hot-paths)). The observers only read entries the browser already records ([`vitals.ts:65-68`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L65-L68)).
 
-**Testing.** [`tests/vitals.test.ts`](tests/vitals.test.ts) [pins the ratings](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/vitals.test.ts#L5) to the published Core Web Vitals thresholds, inclusive at the boundary. [`tests/fuzzy.test.ts`](tests/fuzzy.test.ts) checks [the ranking](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/fuzzy.test.ts#L14) and that [highlight indices always point at the query's characters](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/fuzzy.test.ts#L24).
+**Testing.** [`tests/vitals.test.ts`](tests/vitals.test.ts) [pins the ratings](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/vitals.test.ts#L5) to the published Core Web Vitals thresholds, but only partly: LCP's good limit is pinned on both sides, and a loosened poor limit for LCP or INP fails it. The other five limits, CLS's two, INP's good one and the two for TTFB (Time to First Byte), can be loosened without failing it. [`tests/fuzzy.test.ts`](tests/fuzzy.test.ts) checks that [word starts rank above inner matches](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/fuzzy.test.ts#L14) (the other ranking rules are [not pinned](#not-tested)) and that [highlight indices always point at the query's characters](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/fuzzy.test.ts#L24).
 
 **Source.** [`vitals.ts`](src/lib/vitals.ts) · [`field/stats.ts`](src/lib/field/stats.ts) · [`DevOverlays.tsx`](src/components/DevOverlays.tsx) · [`fuzzy.ts`](src/lib/fuzzy.ts) · [`CommandMenu.tsx`](src/components/CommandMenu.tsx)
 
@@ -845,10 +852,23 @@ The HUD reads both stores and the frame intervals; `LiveVitals` reads `vitals.ts
 Content is plain files and TypeScript modules. No CMS and no database; every page is prerendered from these:
 
 ```mermaid
-%%{init: {'theme':'base','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; } .labelBkg { background-color: #ffffff !important; } .relationshipLabelBox, .relationshipLabelBox rect { opacity: 1 !important; fill: #ffffff !important; }','themeVariables':{'fontSize':'13px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#ffe3d6','textColor':'#78787e','edgeLabelBackground':'#ffffff','labelBackground':'#ffffff','relationLabelBackground':'#ffffff','relationLabelColor':'#111112','rowOdd':'#f4f4f2','rowEven':'#ffffff','attributeBackgroundColorOdd':'#f4f4f2','attributeBackgroundColorEven':'#ffffff'}}}%%
+%%{init: {'theme':'base','look':'classic','themeCSS':'.relationshipLine { stroke-width: 1.5px !important; } marker.er path, marker.er circle { stroke-width: 1.5 !important; } .edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; } .labelBkg { background-color: #ffffff !important; } .relationshipLabelBox, .relationshipLabelBox rect { opacity: 1 !important; fill: #ffffff !important; }','themeVariables':{'fontSize':'13px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#78787e','secondaryColor':'#ffe3d6','tertiaryColor':'#ffe3d6','textColor':'#78787e','edgeLabelBackground':'#ffffff','labelBackground':'#ffffff','relationLabelBackground':'#ffffff','relationLabelColor':'#111112','rowOdd':'#f4f4f2','rowEven':'#ffffff','attributeBackgroundColorOdd':'#f4f4f2','attributeBackgroundColorEven':'#ffffff'}}}%%
 erDiagram
   accTitle: Content model
-  accDescr: Selected fields only. Projects, posts and source modules each have one generated social card; a source module is parsed into one or more sections.
+  accDescr: Selected fields only. Projects, posts and source modules are separate collections; a source module is parsed into one or more sections. The bullets below the diagram describe each entity and its social card.
+  SOURCE_MODULE ||--|{ SECTION : "parsed into<br/>one or more"
+  SOURCE_MODULE {
+    string slug PK
+    string path "file path"
+    string title
+    string summary
+    string[] topics
+  }
+  SECTION {
+    number line
+    Block[] prose
+    string code
+  }
   PROJECT {
     string slug PK
     string title
@@ -860,7 +880,7 @@ erDiagram
     object[] principles
   }
   POST {
-    string id PK "file name in content/posts"
+    string id PK "file name, no extension"
     boolean featured
     string title
     string date "ISO date"
@@ -869,33 +889,14 @@ erDiagram
     string[] tags
     number readingTimeMinutes
   }
-  SOURCE_MODULE {
-    string slug PK
-    string path "file on disk"
-    string title
-    string summary
-    string[] topics
-  }
-  SECTION {
-    number line
-    Block[] prose
-    string code
-  }
-  OG_CARD {
-    string route "opengraph-image"
-  }
-  PROJECT ||--|| OG_CARD : "has"
-  POST ||--|| OG_CARD : "has"
-  SOURCE_MODULE ||--|| OG_CARD : "has"
-  SOURCE_MODULE ||--|{ SECTION : "parsed into"
 ```
 
-* **`PROJECT`**: three instances (halo, flux, axiom), defined in [`portfolioProjects.ts`](src/lib/portfolioProjects.ts). Route: `/work/[slug]`.
-* **`POST`**: three instances, `.md` or `.mdx` files with front matter in [`content/posts/`](content/posts), read by [`posts.ts`](src/lib/posts.ts). Routes: `/blog/[slug]` and `/feed.xml`.
-* **`SOURCE_MODULE`**: 15 instances, listed in [`sourceIndex.ts`](src/lib/sourceIndex.ts). Route: `/source/[slug]`.
-* **`OG_CARD`**: one per page above, drawn by [`og.tsx`](src/lib/og.tsx). Route: `…/opengraph-image`.
+* **`PROJECT`**: three instances (halo, flux, axiom), defined in [`portfolioProjects.ts`](src/lib/portfolioProjects.ts), keyed by `slug`, with `title`, `type`, `year`, `role`, `tags`, `metrics` and `principles`; these are 8 of its 17 fields, and most of the rest hold the case-study text. Route: `/work/[slug]`.
+* **`POST`**: three instances, `.md` or `.mdx` files with front matter in [`content/posts/`](content/posts), read by [`posts.ts`](src/lib/posts.ts). Each is keyed by `id`, its file name without the extension, and carries its front matter (below), its `content` and a computed `readingTimeMinutes`; `description` only feeds the excerpt. Routes: `/blog/[slug]` and `/feed.xml`.
+* **`SOURCE_MODULE`**: 15 instances, listed in [`sourceIndex.ts`](src/lib/sourceIndex.ts), keyed by `slug`, with `path`, `title`, `summary` and `topics`. Each is parsed into sections, each holding its starting `line`, its `prose` blocks and its `code`. Route: `/source/[slug]`.
+* **`OG_CARD`**, left out of the diagram: one per project, post and source module page, drawn by [`og.tsx`](src/lib/og.tsx). Route: `…/opengraph-image`.
 
-In a post's front matter, `title` and `date` are expected and the rest are optional. YAML dates are normalised to ISO strings, and `featured` defaults to `false`:
+In a post's front matter, `title` and `date` are expected and the rest are optional. YAML dates are normalised to ISO strings, and `featured` defaults to `false` ([`posts.ts:62-66`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/posts.ts#L62-L66)):
 
 ```yaml
 ---
@@ -930,15 +931,13 @@ All figures were measured on 2026-12-21 on an **Apple M4 (Mac16,12), Node 22.18.
 
 The one long animation frame, 92&nbsp;ms, came in the first of the three loads.
 
-<a id="four-paths"></a>
-**Four paths, one picture.** Each path was read once, in its own load, separate from the three above. Each held all 65,536 particles, and the field's own frame p95 over the HUD's latest half-second window, measured where it renders (in the worker for the worker paths), was 16.7–&#8288;16.8&nbsp;ms at 60&nbsp;Hz. GPU time was 3.22&nbsp;ms (WebGPU, worker), 3.72&nbsp;ms (WebGL2, worker), 3.20&nbsp;ms (WebGPU, main thread) and 3.81&nbsp;ms (WebGL2, main thread), near a fifth of the 16.7&nbsp;ms budget; the governor's busy veto would start at half.
+<a id="four-paths"></a>**Four paths, one picture.** All four paths held all 65,536 particles. Each was read once, in its own load, separate from the three above, and the field's own frame p95 over the HUD's latest half-second window, measured where it renders (in the worker for the worker paths), was 16.7–&#8288;16.8&nbsp;ms at 60&nbsp;Hz. GPU time was 3.22&nbsp;ms (WebGPU, worker), 3.72&nbsp;ms (WebGL2, worker), 3.20&nbsp;ms (WebGPU, main thread) and 3.81&nbsp;ms (WebGL2, main thread), near a fifth of the 16.7&nbsp;ms budget; the governor's busy veto would start at half.
 
 Each GPU time is one frame's timer result, and the default path alone read 3.20–&#8288;4.19&nbsp;ms across the three loads above, so these single readings do not separate the paths; they show that each one runs the full field well inside the budget.
 
-The two APIs time slightly different work: WebGPU's timestamps run from the compute pass to the end of the render pass and leave out the copy to the canvas ([`webgpu.ts:328-339`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/webgpu.ts#L328-L339)), while WebGL2's timer query spans all four passes, the blit included ([`renderer.ts:311-364`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/renderer.ts#L311-L364)):
+The two APIs time slightly different work: WebGPU's timestamps run from the compute pass to the end of the render pass and leave out the copy to the canvas ([`webgpu.ts:328-339`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/webgpu.ts#L328-L339)), while WebGL2's timer query spans all four passes, the blit included ([`renderer.ts:311-364`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/renderer.ts#L311-L364)).
 
-<a id="hot-paths"></a>
-**Hot paths** (`npm run bench`: warm-up, then 30–&#8288;40 batches; median, then p10–p90 in the median's unit; idle machine, three runs agreed within 5&nbsp;%):
+<a id="hot-paths"></a>**Hot paths** (`npm run bench`: warm-up, then 30–&#8288;40 batches; median, then p10–p90 in the median's unit; idle machine, three runs agreed within 5&nbsp;%):
 
 * Compile the bouncy spring to `linear()`: solve, sample, simplify: **0.144&nbsp;ms** (0.141–&#8288;0.156)
 * Simplify a 1,000-point spring curve: **0.024&nbsp;ms** (0.024–&#8288;0.025)
@@ -949,8 +948,7 @@ The two APIs time slightly different work: WebGPU's timestamps run from the comp
 > [!TIP]
 > Load matters. With a server and a browser running on the same machine, the five benchmarks read 3–&#8288;4× slower: 0.58&nbsp;ms, 0.09&nbsp;ms, 3.4&nbsp;ms, 5.5&nbsp;ms and 6.1&nbsp;µs, in list order. Compare runs on an idle machine.
 
-<a id="bundle"></a>
-**Bundle** (the first three rows from the route table that `npm run build` prints, the last two from each file in `.next/` through `gzip -9n`):
+<a id="bundle"></a>**Bundle** (the first three rows from the route table that `npm run build` prints, the last two from each file in `.next/` through `gzip -9n`):
 
 | Item | Size |
 | :-- | --: |
@@ -970,17 +968,9 @@ Not measured: Lighthouse, other devices, Firefox and Safari. Lighthouse budgets 
 
 ## Quality and correctness
 
-The 55 tests by suite: `literate` 10, `governor` 9, `loop` 9, `spring` 9, `fuzzy` 5, `color`, `contact` and `format` 3 each, `keyboard` and `vitals` 2 each.
+The 55 tests are split by suite as follows: `literate` 10, `governor` 9, `loop` 9, `spring` 9, `fuzzy` 5, `color`, `contact` and `format` 3 each, `keyboard` and `vitals` 2 each. CI runs all 55 on every push to `main` and every pull request, with property tests at 1,000 runs ([The check pipeline](#the-check-pipeline)).
 
-**Not tested.** The 55 tests leave these described behaviours uncovered:
-
-* the order in which WebGPU claims the canvas ([hard problem 1](#hard-problems-and-what-solved-them)), which no measured run exercised, since no path there met a WebGPU refusal; and the shaders themselves, checked only by running each path in a browser ([four paths](#four-paths));
-* in the field, device-loss rebuild, WebGL2 context restore, the stop on an uncaptured error, the drawing-buffer clamp, the ink-density law and the worker's retry on the main thread ([§1](#1--a-gpu-particle-field-off-the-main-thread));
-* in the loop, turning reduced motion on mid-visit, Still to Paused, the theme redraw and the replay order (§1);
-* in the governor, the pause rule: removing it leaves every governor test passing; and whether failed probes keep coming ([§2](#2--a-quality-governor-not-a-guess));
-* in the lexer, string skipping, substitution nesting and the JSX rule ([§4](#4--literate-source));
-* in the instruments, the CLS and INP rules ([§5](#5--instruments));
-* elsewhere, the post loader's rules, the theme script that prevents a flash, the 1.2&nbsp;s release of a stalled view transition, the contact route's status codes, the security headers and `isTypingContext`.
+Each deep dive's **Testing** paragraph names what its suite pins ([§1](#1--a-gpu-particle-field-off-the-main-thread), [§2](#2--a-quality-governor-not-a-guess), [§3](#3--springs-compiled-to-css), [§4](#4--literate-source), [§5](#5--instruments)). [Not tested](#not-tested) lists behaviours the tests are known to leave uncovered.
 
 Four behaviours outside the deep dives that could regress silently are each held in place by a test:
 
@@ -998,7 +988,7 @@ Four behaviours outside the deep dives that could regress silently are each held
 [`tests/support/property.ts`](tests/support/property.ts) is a 66-line harness on seeded mulberry32 generators[^mulberry]. Inputs are drawn in sequence, so replaying run n needs the same seed and at least n runs. One exception: the governor's spike property also draws frame jitter from a generator shared by its whole file ([`governor.test.ts:20-21`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/governor.test.ts#L20-L21)), so its failures replay only when that file runs in the same order:
 
 ```mermaid
-%%{init: {'theme':'base','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; } .flowchart-link { stroke-width: 2px; } .transition { stroke-width: 2px; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'transparent','clusterBorder':'#8b8b92','titleColor':'#78787e','edgeLabelBackground':'#ffffff','textColor':'#111112'}}}%%
+%%{init: {'theme':'base','look':'classic','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; } .flowchart-link { stroke-width: 2px; } .transition { stroke-width: 2px; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'transparent','clusterBorder':'#8b8b92','titleColor':'#78787e','edgeLabelBackground':'#ffffff','textColor':'#111112'}}}%%
 flowchart TB
   accTitle: Property-test loop
   accDescr: A seeded generator produces an input; if the property holds it repeats for PROPERTY_RUNS; a failure prints the run, the seed and the input so PROPERTY_SEED replays it.
@@ -1012,21 +1002,43 @@ flowchart TB
   classDef soft fill:#ffe3d6,stroke:#ff4f00,color:#111112
 ```
 
+### Not tested
+
+The 55 tests leave at least these described behaviours uncovered; the list grows as more mutations are run. Each one can be removed or loosened without failing a test, at the default property runs and at CI's 1,000 runs.
+
+* **Canvas claim:** the order in which WebGPU claims the canvas ([hard problem 1](#hard-problems-and-what-solved-them)); no measured run met a WebGPU refusal, so the fallback after one has never run.
+* **Shaders:** checked only by running each path in a browser ([four paths](#four-paths)).
+* **Field:** touch input being ignored, the wait for idle before boot, the early exit when neither API exists, device-loss rebuild, WebGL2 context restore, the stop on an uncaptured error, the drawing-buffer clamp, the ink-density law, the per-second fade and its 1.5/255 floor ([hard problem 2](#hard-problems-and-what-solved-them)), the point size, the WebGPU-first order and its `?field=webgl2` override, the pause in a hidden tab and the page's retry on the main thread ([§1](#1--a-gpu-particle-field-off-the-main-thread)).
+* **Loop:** turning reduced motion on mid-visit, Still to Paused, the theme redraw, the replay order, a renderer that throws (only one that returns nothing is tested), the tier's resolution scale and the pointer velocity ([§1](#1--a-gpu-particle-field-off-the-main-thread)).
+* **Governor:** the pause rule, the cooldown, the 3&nbsp;s headroom wait, the choice of the 10th percentile for the learned refresh, the near-30&nbsp;fps and steadiness conditions of the 30&nbsp;Hz rule, the start rule for four&nbsp;cores or fewer and whether failed probes keep coming ([§2](#2--a-quality-governor-not-a-guess)).
+* **Springs and transitions:** the velocity half of the settling rule, the 0.002 tolerance of the shipped easings, the width of the critical band, the `cubic-bezier` fallback where `linear()` is missing, the view-transition skip under reduced motion and the 1.2&nbsp;s release of a stalled view transition ([§3](#3--springs-compiled-to-css)).
+* **Lexer:** string skipping, substitution nesting, brace counting inside substitutions, block and line comments, regex character classes, regex starts after `(`, `[`, `{`, `;`, operators other than `=` and keywords other than `return`, the division rule, the JSX rule and the `@ts-`, `prettier` and `#region` directives ([§4](#4--literate-source)).
+* **Instruments:** the CLS and INP rules; the fallback to `longtask` where long-animation-frame entries are missing; the HUD recording frames only while it is open; and, in the command menu, substrings ranking above scattered letters and the word-start bonus within scattered matches ([§5](#5--instruments)).
+* **Elsewhere:** the post loader's rules, the theme script that prevents a flash, the contact route's status codes, the security headers and `isTypingContext`.
+* **Loop constants and start state:** the device-pixel-ratio cap of&nbsp;2, the 500&nbsp;ms stats cadence, the 1/20&nbsp;s step cap and the random start time ([§2](#2--a-quality-governor-not-a-guess), [Architecture](#architecture), [byte reference](docs/field-uniforms.md)).
+* **Governor constants:** the ten-core threshold of the T3 start rule, the 240&nbsp;Hz clamp, the backoff's 2&nbsp;s start, growth factor of&nbsp;2 and 60&nbsp;s cap, the idle-GPU limit of the 30&nbsp;Hz rule, the length of the 240-interval history, the 30&#8209;frame window, the 90th percentile its overrun and headroom rules read, and the overrun, busy-veto and headroom thresholds ([§2](#2--a-quality-governor-not-a-guess)). Each can be moved some way without failing a test; the [ranges that pass](docs/measurements.md#governor-ranges) are in the measurements doc.
+* **Instruments constants:** five of the eight rating limits ([§5](#5--instruments)).
+
+At least four changes are caught only at CI's scale: making the governor's overrun rule count a single window, removing its reset when an on-time window comes between two overruns, reading each window's 95th percentile instead of its 90th, and setting the spring's stop positions back to a fixed two decimals of a percentage, the bug in [hard problem 5](#hard-problems-and-what-solved-them). With each change, the tests pass at the default property runs and fail only at CI's 1,000 runs. Some window lengths behave the same way; the [Governor ranges](docs/measurements.md#governor-ranges) list them. [Mutation checks](docs/measurements.md#mutation-checks) gives the procedure behind this index.
+
 <p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
 
 ## Accessibility
 
-Accessibility is checked with axe-core on at least one route of every page template except the 404 page ([procedure](docs/measurements.md#accessibility-audit)). The audit is automated, so it finds only what a rule can detect; the notes below describe what the code does beyond it.
+Accessibility is checked with axe-core on at least one route of every page template except the 404 page ([procedure](docs/measurements.md#accessibility-audit)). The audit is automated, so it finds only what a rule can detect.
 
 * **Result:** **0 violations** from axe-core 4.11.0, injected into the production build.
 * **Routes:** 15: `/`, `/work/halo`, `/work/flux`, `/work/axiom`, `/about`, `/blog`, three posts, `/contact`, `/colophon`, `/source`, `/source/spring`, `/privacy`, `/terms`.
 * **Themes:** light and dark, 30 runs in total.
 * **Viewport:** 1440×900; the phone layout and its navigation were not audited.
 
-What the code does beyond the audit:
+Beyond the audit, what the code does and does not do:
 
-* **Motion.** Under `prefers-reduced-motion`, reveal animations, view transitions and artwork loops stop, and the field simulates 180 steps at once, shows the result as a still and schedules no animation frames ([tested](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/loop.test.ts#L126) when reduced motion is on at load; turning it on later has no test). Not yet gated (for example [`_base.scss:264-293`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/styles/_base.scss#L264-L293)): the button press; icon and arrow nudges; the work-card zoom; the navigation icons; the scroll-progress bar; and the colophon's easing-run and spring-run dots, each spring-run dot lasting as long as its spring takes to settle. Nothing on the site itself pauses the field, the case-study artwork loops or the pulsing status dot ([`_base.scss:224`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/styles/_base.scss#L224)); only the system's reduced-motion setting stops them, which falls short of WCAG 2.2.2.
-* **Keyboard.** The command menu, case-study stepping, the HUD and the grid all have shortcuts and visible focus. The <kbd>/</kbd>, <kbd>P</kbd> and <kbd>G</kbd> shortcuts are single keys that work on any page outside text fields and cannot be turned off or remapped, which falls short of WCAG 2.1.4. The theme switch is a radio group with arrow keys.
+* **Motion.** Under `prefers-reduced-motion`, reveal animations, view transitions and artwork loops stop, and the field simulates 180 steps at once, shows the result as a still and schedules no animation frames ([tested](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/loop.test.ts#L126) when reduced motion is on at load; turning it on later has no test).
+* **Not yet gated.** These ignore reduced motion (for example [`_base.scss:264-293`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/styles/_base.scss#L264-L293)): the button press; icon and arrow nudges; the work-card zoom; the navigation icons; the scroll-progress bar; and the colophon's easing-run and spring-run dots, each spring-run dot lasting as long as its spring takes to settle.
+* **No pause control.** The field, the pulsing status dot on the home and contact pages ([`_base.scss:224`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/styles/_base.scss#L224)) and the home page's three artworks cannot be paused on the page, which falls short of WCAG&nbsp;2.2.2. All of them stop under the system's reduced-motion setting; the field and the HALO and FLUX artworks also stop out of view or in a hidden tab, and the AXIOM artwork stops out of view or under the pointer but keeps cycling in a hidden tab ([`AxiomArtwork.tsx:65-71`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/components/artwork/AxiomArtwork.tsx#L65-L71)).
+* **Pause on the case-study pages.** There the playground can stop its artwork: AXIOM's Auto-trace checkbox, and HALO's Time scale and FLUX's Tempo sliders at 0 ([`ArtworkPlayground.tsx`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/components/work/ArtworkPlayground.tsx)).
+* **Keyboard.** The command menu, case-study stepping, the HUD and the grid all have shortcuts and visible focus ([`_base.scss:91`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/styles/_base.scss#L91)). The shortcuts <kbd>/</kbd>&#8288;, <kbd>P</kbd> and <kbd>G</kbd> are single keys that work on any page outside text fields and cannot be turned off or remapped, which falls short of WCAG 2.1.4. The theme switch is a radio group with arrow keys ([`ThemeSwitch.tsx`](src/components/ThemeSwitch.tsx)).
 * **Semantics.** The command menu is a native `<dialog>` with an ARIA combobox and `aria-activedescendant` ([`CommandMenu.tsx`](src/components/CommandMenu.tsx)).
 * **Contrast.** Code uses Shiki's high-contrast GitHub themes; the dark one replaced `github-dark` after the axe-core audit flagged its contrast (commit [`394eae0f`](https://github.com/667700996/Mk.02-React-WebStudio/commit/394eae0f)).
 * **Progressive enhancement.** Content is never hidden without JavaScript: reveal animations apply only under a `.js` class ([`_base.scss:369`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/styles/_base.scss#L369)).
@@ -1040,15 +1052,15 @@ What the code does beyond the audit:
 
 The choices that shape the code: the alternative each one rules out, what it buys, and what it costs.
 
-* **Simulate on the GPU and never read particles back**, instead of moving CPU particles in a canvas loop. *Buys:* 65,536 particles for a few milliseconds of GPU time, and, in the worker path, nothing on the main thread. *Costs:* particle state cannot be inspected on the CPU, so the shaders are checked only by running them in a browser.
-* **Run the loop in a worker through `OffscreenCanvas`**, instead of on the main thread. *Buys:* input and layout do not wait for the field's frames. *Costs:* pointer, theme and size travel as messages, and where a canvas cannot be transferred the same loop runs on the main thread, a second path to keep working.
-* **Ship two complete backends behind one interface**, instead of WebGPU only or WebGL2 only. *Buys:* WebGPU where it exists, the same picture everywhere else. *Costs:* every shader exists twice, in WGSL and GLSL, kept in step by hand.
-* **Measure frames to choose quality**, instead of reading the user agent or a device list. *Buys:* it adapts to battery, heat and other tabs, not only to the model. *Costs:* the starting tier is a guess from core count, memory and pointer type ([`initialTier`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L177)), made before any frame is timed, and the first seconds run at it.
-* **Solve springs in closed form and sample them at 1&nbsp;ms**, instead of numerical integration. *Buys:* no step-size error, and any instant can be evaluated directly. *Costs:* only linear springs; any extra force would need a new closed form.
-* **Compile springs to CSS `linear()` at build time**, instead of running a JavaScript spring per frame. *Buys:* no animation JavaScript per frame. *Costs:* a fixed easing, so an interrupted transition does not carry its velocity into the next one.
-* **Render source pages from the files on disk**, instead of hand-written excerpts. *Buys:* the pages cannot drift from the code. *Costs:* comments are published as prose, so they have to be written to be read.
-* **Test with `node:test` and type stripping**, instead of Jest or Vitest. *Buys:* no test framework to install, and tests run on the toolchain CI already has. *Costs:* Node 22.18+ or 23.6+, only TypeScript syntax that can be erased (no enums, no namespaces), and tested modules import each other by relative `.ts` paths, not `@/` aliases.
-* **Write a 66-line property harness**, instead of a property-testing library. *Buys:* replayable seeds without a dependency. *Costs:* no shrinking: a failure prints its seed and input, not a minimal case.
+* **Simulate on the GPU and never read particles back** ([§1](#1--a-gpu-particle-field-off-the-main-thread)), instead of moving CPU particles in a canvas loop. *Buys:* 65,536 particles for a few milliseconds of GPU time, and, in the worker path, nothing on the main thread. *Costs:* particle state cannot be inspected on the CPU, so the shaders are checked only by running them in a browser.
+* **Run the loop in a worker through `OffscreenCanvas`** ([`field.worker.ts`](src/lib/field/field.worker.ts)), instead of on the main thread. *Buys:* input and layout do not wait for the field's frames. *Costs:* pointer, theme and size travel as messages, and where a canvas cannot be transferred the same loop runs on the main thread, a second path to keep working.
+* **Ship two complete backends behind one interface** ([`backend.ts`](src/lib/field/backend.ts)), instead of WebGPU only or WebGL2 only. *Buys:* WebGPU where it exists, the same picture everywhere else. *Costs:* every shader exists twice, in WGSL and GLSL, kept in step by hand.
+* **Measure frames to choose quality** ([§2](#2--a-quality-governor-not-a-guess)), instead of reading the user agent or a device list. *Buys:* it adapts to battery, heat and other tabs, not only to the model. *Costs:* the starting tier is a guess from core count, memory and pointer type ([`initialTier`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L177)), made before any frame is timed, and the first seconds run at it.
+* **Solve springs in closed form and sample them at 1&nbsp;ms** ([§3](#3--springs-compiled-to-css)), instead of numerical integration. *Buys:* no step-size error, and any instant can be evaluated directly. *Costs:* only linear springs; any extra force would need a new closed form.
+* **Compile springs to CSS `linear()` at build time** ([§3](#3--springs-compiled-to-css)), instead of running a JavaScript spring per frame. *Buys:* no animation JavaScript per frame. *Costs:* a fixed easing, so an interrupted transition does not carry its velocity into the next one.
+* **Render source pages from the files on disk** ([§4](#4--literate-source)), instead of hand-written excerpts. *Buys:* the pages cannot drift from the code. *Costs:* comments are published as prose, so they have to be written to be read.
+* **Test with `node:test` and type stripping** ([`tests/`](tests)), instead of Jest or Vitest. *Buys:* no test framework to install, and tests run on the toolchain CI already has. *Costs:* Node 22.18+ or 23.6+, only TypeScript syntax that can be erased (no enums, no namespaces), and tested modules import each other by relative `.ts` paths, not `@/` aliases.
+* **Write a 66-line property harness** ([`tests/support/property.ts`](tests/support/property.ts)), instead of a property-testing library. *Buys:* replayable seeds without a dependency. *Costs:* no shrinking: a failure prints its seed and input, not a minimal case.
 * **Answer 501 from the contact route until delivery exists**, instead of pretending to accept messages. *Buys:* an honest answer ([Contact API](#contact-api)). *Costs:* the form cannot be used until a provider is connected.
 
 <p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
@@ -1066,7 +1078,7 @@ At commit [`19121afd`](https://github.com/667700996/Mk.02-React-WebStudio/tree/1
 Inside `src/lib/field`, the two backends are the largest files, and their shaders add 448 lines more:
 
 ```mermaid
-%%{init: {'theme':'base','treemap':{'valueFontSize':14,'labelFontSize':16},'themeVariables':{'fontSize':'13px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','textColor':'#111112','cScale0':'#ffc9b0','cScale1':'#ffe3d6','cScale2':'#f4f4f2','cScale3':'#e4e4e0','cScaleLabel0':'#111112','cScaleLabel1':'#111112','cScaleLabel2':'#111112','cScaleLabel3':'#111112'}}}%%
+%%{init: {'theme':'base','look':'classic','treemap':{'valueFontSize':14,'labelFontSize':16},'themeVariables':{'fontSize':'13px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','textColor':'#111112','cScale0':'#ffc9b0','cScale1':'#ffe3d6','cScale2':'#f4f4f2','cScale3':'#e4e4e0','cScaleLabel0':'#111112','cScaleLabel1':'#111112','cScaleLabel2':'#111112','cScaleLabel3':'#111112'}}}%%
 treemap-beta
   accTitle: Lines per file in src/lib/field, comments and blank lines included
   accDescr: 1,880 lines in all. Backends: webgpu.ts 389 and renderer.ts, the WebGL2 one, 376. Shaders: shaders.ts, GLSL, 237 and wgsl.ts, WGSL, 211. Control: loop.ts 285 and governor.ts 181. Wiring, five small files: 201.
@@ -1191,25 +1203,25 @@ There are 187 commits up to `19121afd`, in a linear history with no merges. The 
 Only things that do not exist yet, by area:
 
 ```mermaid
-%%{init: {'theme':'base','themeVariables':{'fontSize':'13px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','textColor':'#111112','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','cScale0':'#f4f4f2','cScale1':'#f4f4f2','cScale2':'#f4f4f2','cScale3':'#f4f4f2','cScale4':'#f4f4f2','cScale5':'#f4f4f2','cScaleLabel0':'#111112','cScaleLabel1':'#111112','cScaleLabel2':'#111112','cScaleLabel3':'#111112'}}}%%
+%%{init: {'theme':'base','look':'classic','themeVariables':{'fontSize':'13px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','textColor':'#111112','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','cScale0':'#f4f4f2','cScale1':'#f4f4f2','cScale2':'#f4f4f2','cScale3':'#f4f4f2','cScale4':'#f4f4f2','cScale5':'#f4f4f2','cScaleLabel0':'#111112','cScaleLabel1':'#111112','cScaleLabel2':'#111112','cScaleLabel3':'#111112'}}}%%
 kanban
   gates[Quality gates]
-    g1[axe-core in CI · today: a local audit]
-    g2[Lighthouse budgets in CI · today: never run]
-    g3[Offline builds · today: the build fetches Google Fonts]
-    g4[An engines field for Node 22.18+ · today: none]
-    g5[Reduced-motion gating for hover, press and demonstration motions · today: partial]
+    g1[axe-core in CI<br/>today: a local audit]
+    g2[Lighthouse budgets in CI<br/>today: never run]
+    g3[Offline builds<br/>today: the build fetches Google Fonts]
+    g4[An engines field<br/>for Node 22.18+<br/>today: none]
+    g5[Reduced-motion gating for hover, press and demonstration motions<br/>today: partial]
   delivery[Delivery]
-    d1[Contact delivery provider · today: the route answers 501]
-    d2[Analytics provider · today: a DOM event stub]
-    d3[Observability and error reporting]
+    d1[Contact delivery provider<br/>today: the route answers 501]
+    d2[Analytics provider<br/>today: a DOM event stub]
+    d3[Observability<br/>and error reporting]
   content[Content engine]
     c1[CMS or authoring workflow]
-    c2[Author profiles and series taxonomy]
-    c3[MDX components for callouts, charts and media]
+    c2[Author profiles<br/>and series taxonomy]
+    c3[MDX components for<br/>callouts, charts and media]
   services[Services]
     s1[Client portal]
-    s2[Testimonial section, with media]
+    s2[Testimonial section,<br/>with media]
 ```
 
 <details>
@@ -1242,11 +1254,11 @@ Your Node does not strip types by default; that needs 22.18+ or 23.6+ ([Installa
 </details>
 
 <details>
-<summary><b><code>npm run build</code> fails with <code>No fonts are loaded</code></b></summary>
+<summary><b><code>npm run build</code> fails with <code>No fonts are loaded</code> or <code>Failed to fetch `Geist`</code></b></summary>
 
 <br>
 
-The social-card routes fetch the Geist fonts from Google Fonts during the build ([`og.tsx`](src/lib/og.tsx)). With no network, or when the font host fails, `next/og` throws and the build stops, despite the "offline builds fall back" comment in that file. It has stopped CI at least twice: the [run on `b489d753`](https://github.com/667700996/Mk.02-React-WebStudio/actions/runs/50770319442) and the [run on `8d1c8973`](https://github.com/667700996/Mk.02-React-WebStudio/actions/runs/50973927999). The CI badge can therefore turn red without a code change. Build with network access ([Installation](#installation)), and retry when the font host fails. A permanent fix, bundled fonts, is on the [roadmap](#roadmap).
+The build fetches the Geist fonts from Google Fonts in two places. `next/font/google` loads the page fonts once, with retries ([`layout.tsx`](src/app/layout.tsx)); with no network it stops the build with "Failed to fetch `Geist` from Google Fonts". Each of the 21 social cards then fetches its three faces again, with no retry ([`og.tsx`](src/lib/og.tsx)). Next keeps those responses in `.next/cache`, so a local rebuild reuses them; CI starts without that cache and downloads them on every build. A face that fails is left out, so a card can ship in fewer faces without a warning; when all three fail for one card, `next/og` throws "No fonts are loaded" and the build stops, despite the "offline builds fall back" comment in `og.tsx`. That failure has stopped CI at least twice: the [run on `b489d753`](https://github.com/667700996/Mk.02-React-WebStudio/actions/runs/50770319442) and the [run on `8d1c8973`](https://github.com/667700996/Mk.02-React-WebStudio/actions/runs/50973927999). The CI badge can therefore turn red without a code change. Build with network access ([Installation](#installation)), and retry when the font host fails. A permanent fix, bundled fonts, is on the [roadmap](#roadmap).
 
 </details>
 
@@ -1259,7 +1271,7 @@ Check, in order:
 
 * **Is reduced motion on?** Then the field shows one still frame by design.
 * **Does the browser have WebGPU or WebGL2?** Without either, the field is absent and the rest of the page is unaffected.
-* **Is the browser idle yet?** The field mounts after the browser goes idle, within 2.5&nbsp;s.
+* **Is the browser idle yet?** The field mounts after the browser goes idle, within 2.5&nbsp;s, or after a fixed 0.9&nbsp;s where idle callbacks are missing ([`Field.tsx:37-44`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/components/Field.tsx#L37-L44)).
 
 The HUD (<kbd>P</kbd>) shows a Field section with the backend and thread when the field runs, and no Field section when it does not.
 
@@ -1318,7 +1330,7 @@ Terms as this README uses them, in alphabetical order.
 Commonline Studio is the second of three projects, each built to show one kind of engineering end to end. Each line below is the project's tagline, quoted from its own README.
 
 * **Mk.01** · [SvelteKit WebStudio](https://github.com/667700996/Mk.01-SvelteKit-WebStudio): "A design-engineering portfolio whose every lab runs on an engine written from scratch."
-* **Mk.02** · [React WebStudio](https://github.com/667700996/Mk.02-React-WebStudio) · ◆&nbsp;**you&nbsp;are&nbsp;here**: "A design-engineering portfolio whose every claim links to its code and, where one exists, to its test or measurement."
+* **Mk.02** · [React WebStudio](https://github.com/667700996/Mk.02-React-WebStudio): "A design-engineering portfolio whose README ties its claims to the code and, where one exists, to a test or measurement." ◆&nbsp;**you&nbsp;are&nbsp;here**
 * **Mk.03** · [Rust SystemMonitor](https://github.com/667700996/Mk.03-Rust-SystemMonitor): "A real-time system observatory for the terminal, with a memory."
 
 <p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>

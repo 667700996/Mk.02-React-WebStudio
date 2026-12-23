@@ -2,29 +2,38 @@
 
 [← Back to the README](../README.md#performance)
 
-The README's measured figures, those in [Performance](../README.md#performance), the check-pipeline timings and the accessibility audit, came from the procedures below, run on 2026-12-21 on an Apple M4 (Mac16,12) with Node 22.18.0 and Google Chrome 159; the demo was recorded on 2026-12-22. Counted figures, such as tests, lines and files, are recomputed from the repository. Re-run a procedure to check a number, or to measure your own machine.
+The README's measured figures, those in [Performance](../README.md#performance), the check-pipeline timings and the accessibility audit, came from the procedures below, run on 2026-12-21 on an Apple M4 (Mac16,12) with Node 22.18.0 and Google Chrome 159; the demo was recorded on 2026-12-22 and the mutation checks were run on 2026-12-23. Counted figures, such as tests, lines and files, are recomputed from the repository. Re-run a procedure to check a number, or to measure your own machine.
 
 ## Repository commands
 
 * **55 tests:** `npm test` (and `PROPERTY_RUNS=1000 npm test`, as CI runs it)
 * **Script times (lint 1.6&nbsp;s, typecheck 1.1&nbsp;s, test 0.5&nbsp;s, build 8.9&nbsp;s, check 11.4&nbsp;s):** `time npm run <script>`, idle machine, warm cache, after one discarded run. The four steps sum to 12.0&nbsp;s unrounded; their rounded values add to 12.1
 * **Hot-path medians:** `npm run bench`, three runs on an idle machine. The bench labels the literate run 2,718 lines because splitting each file on newlines also counts the empty string after its final newline; `wc -l` counts 2,703
-* **Page and bundle sizes:** the route table printed by `npm run build`, and `gzip -9n` on each file in `.next/` for the last two rows of the README's Bundle table
+* **Page and bundle sizes:** the route table printed by `npm run build`, and gzip with `-9n` on each file in `.next/` for the last two rows of the README's Bundle table
 * **55 prerendered routes:** the `routes` of `.next/prerender-manifest.json` after `npm run build` (the Next.js progress counter says 58)
-* **Home page JavaScript, 129.3&nbsp;kB:** the scripts in `.next/server/app/index.html` except the `noModule` polyfills, each compressed with `gzip -9n`, summed: what the page loads before the field starts. The field's two chunks, below, come on top
+* **Home page JavaScript, 129.3&nbsp;kB:** the scripts in `.next/server/app/index.html` except the `noModule` polyfills, each compressed by gzip with `-9n`, summed: what the page loads before the field starts. The field's two chunks, below, come on top
 * **Field chunk sizes:** `gzip -9nc .next/static/chunks/<chunk>.js | wc -c` for the two chunks the worker loads; `-n` leaves the file name out of the header, as a server does
 
 ## Accessibility audit
 
-axe-core 4.11.0 is already in `node_modules`, as a dependency of `eslint-plugin-jsx-a11y`. The audit injects it into each page of the production build, in both themes. Reveal animations are forced visible first, so that axe sees the final contrast.
+axe-core 4.11.0 is already in `node_modules`, as a dependency of `eslint-plugin-jsx-a11y`. The audit injects it into each page of the production build, in both themes. Reveal animations are forced visible first, so that axe sees the final contrast. The script also needs puppeteer-core, which the project does not install (`npm i --no-save puppeteer-core`), and `CHROME` set to a Chrome binary.
+
+In one terminal:
 
 ```bash
-npm run build && npx next start -p 3124   # in one terminal
-CHROME=/path/to/chrome node axe-audit.mjs  # in another; the script is below
+npm run build
+npx next start -p 3124
+```
+
+In another, with the script below:
+
+```bash
+export CHROME=/path/to/chrome
+node axe-audit.mjs
 ```
 
 ```js
-// axe-audit.mjs: needs puppeteer-core (`npm i -D puppeteer-core`) and CHROME set to a Chrome binary.
+// axe-audit.mjs: needs puppeteer-core and CHROME (see above).
 import puppeteer from 'puppeteer-core';
 import { readFileSync } from 'node:fs';
 
@@ -73,6 +82,33 @@ The HUD's JS row (132 in the README's HUD screenshot, labelled kB) is not the bu
 
 GPU time needs timer queries: `timestamp-query` in WebGPU, `EXT_disjoint_timer_query_webgl2` in WebGL2. Without them the HUD shows `n/a`.
 
+## Mutation checks
+
+The README's [Not tested](../README.md#not-tested) index comes from mutation runs made on 2026-12-23 against the pinned commit, in a scratch copy of `src/`, `tests/` and `package.json` with its dependencies installed, never in the repository:
+
+1. Make one change to the source: remove a rule, or loosen or tighten a constant (for example the cooldown, a threshold or the device-pixel-ratio cap).
+2. Run `npm test` at the default property runs, then again with `PROPERTY_RUNS=1000`, as CI does. For a threshold, repeat steps 1 and 2 with a series of values to find the range that passes.
+3. If removing or loosening the behaviour leaves every test passing in both runs, it goes in the index. A test that fails only when a value is tightened does not count as covering the rule, because the rule can still be removed or loosened unnoticed.
+
+The canvas-claim order and the shaders need a GPU, so no Node test can reach them. They, and behaviours with no test file at all, such as the security headers in `next.config.ts`, are listed from reading the code and the tests, not from a mutation.
+
+<a id="governor-ranges"></a>**Governor ranges.** The values each governor constant can take with every test still passing, at the default property runs and at 1,000 (`src/lib/field/governor.ts`):
+
+| Constant, shipped value | Passes | Fails |
+| :-- | :-- | :-- |
+| T3 start cores, 10 | 9 to 12 | 8, 13 |
+| First backoff, 2&nbsp;s | 1, 1.5, 4, 10 | 0.001, 0.25, 3, 6.5 |
+| Backoff growth, 2 | 1.5, 3, 4 | 1, 1.25, 1.49 |
+| 30&nbsp;Hz idle GPU, 8&nbsp;ms | 2.51 to 14 | ≤&nbsp;2.5, 14.01 |
+| History, 240 | 66 to 665 | 65, 666 |
+| Window percentile, 0.9 | 0.5, 0.7, 0.8, 0.85 | 0.95&nbsp;† |
+| Window, 30 frames | 5&nbsp;to&nbsp;6, 11&nbsp;to&nbsp;18, 21&nbsp;to&nbsp;35, 37&nbsp;to&nbsp;59 | 36, 60; 7&nbsp;to&nbsp;10, 19, 20&nbsp;† |
+| Overrun, 1.45 | 1.06 to 1.64 | 1.05, 1.645 |
+| Busy veto, 0.5 | 0.075 to 0.735 | 0.07, 0.74 |
+| Headroom, 1.2 | above ~1.05 | below ~1.05 |
+
+The busy veto is a share of the refresh interval, the idle-GPU values are in milliseconds, and a history with no length limit fails. † A window percentile of 0.95 and window lengths 7 to 10 and 19 to 20 pass at the default runs and fail only at 1,000; the passing lengths are not one range, so a sweep of every value from 5 to 60 was run. The 240&nbsp;Hz clamp passed a single change, and the backoff's 60&nbsp;s cap passed when raised or removed but fails at 10 and 30&nbsp;s; no wider range was searched for them. The first-backoff values are in seconds; they are not one range, so no single bound holds them.
+
 ## Demo recording
 
 The demo is a screencast of the same production build, made on 2026-12-22 with Puppeteer and Chrome 159 (`--enable-unsafe-webgpu --enable-gpu --use-angle=metal --ignore-gpu-blocklist`). The scripts are in the README work folder, which is not part of the repository; the steps are:
@@ -81,8 +117,11 @@ The demo is a screencast of the same production build, made on 2026-12-22 with P
 2. Hide everything but the field with a stylesheet: `body * { visibility: hidden } .field, .field * { visibility: visible }`.
 3. Add a 30&nbsp;px ring that follows the pointer (the site draws no cursor), then move the pointer in a figure of eight across the middle of the page, and record a 1200×450 crop at (120, 200).
 4. Read the field's own caption, `… particles`, twice a second during the recording.
-5. Cut 5&nbsp;s, at 15&nbsp;fps, in which every caption sample read 65,536. Then stretch the contrast around the page colour, `(11, 11, 12)` in the dark theme and `(250, 250, 249)` in the light one, in three steps. Fit each pixel's offset from it to the field's two colours, grey ink and the accent, with weights that cannot go below zero; this removes the recording's colour noise. Lower both weights by a small threshold (3 levels dark, 4.5 light) so the screencast's compression blocks flatten to the page colour. Multiply the offset by 6 (dark) or 7 (light) as one vector, and by less where a channel would clip, so the orange keeps its hue.
-6. Find the ring in each frame and draw it again after the stretch, as a clean 2&nbsp;px ring in the theme's accent (`#ff5d1a` dark, `#ff4f00` light), so the stretch cannot tint it.
-7. Encode as animated WebP at quality 60 with sharp RGB-to-YUV conversion, set to play once: 5&nbsp;s, the most motion WCAG 2.2.2 allows without a pause control. The phone version is a 600×450 crop of the same frames whose window follows the ring.
+5. Cut 5&nbsp;s, at 15&nbsp;fps, in which every caption sample read 65,536. Then stretch the contrast around the page colour, `(11, 11, 12)` in the dark theme and `(250, 250, 249)` in the light one, in the three steps that follow.
+6. Fit each pixel's offset from the page colour to the field's two colours, grey ink and the accent, with weights that cannot go below zero. This removes the recording's colour noise, and also the field's own reddening of the accent: the per-frame floor clears an accent trail's green channel (and, on the dark page, its blue) several frames before its red, so its fading tail turns red, and the fit maps it back to orange.
+7. Lower both weights by a small threshold (3 levels dark, 4.5 light) so the screencast's compression blocks flatten to the page colour.
+8. Multiply the offset by 6 (dark) or 7 (light) as one vector, and by less where a channel would clip, so the orange keeps its hue.
+9. Find the ring in each frame and draw it again after the stretch, as a clean 2&nbsp;px ring in the theme's accent (`#ff5d1a` dark, `#ff4f00` light), so the stretch cannot tint it.
+10. Encode as animated WebP at quality 60 with sharp RGB-to-YUV conversion, set to play once: 5&nbsp;s, the most motion WCAG 2.2.2 allows without a pause control. The phone version is a 600×450 crop of the same frames whose window follows the ring.
 
 The still shown under reduced motion is one frame of the same clip, with the same stretch, and on a phone the same frame of the phone crop. The caption log is how the clip was chosen.
