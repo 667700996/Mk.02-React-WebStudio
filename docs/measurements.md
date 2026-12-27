@@ -139,11 +139,13 @@ The demo is a screencast of the same production build, made on 2026-12-22 with P
 2. Hide everything but the field with a stylesheet: `body * { visibility: hidden } .field, .field * { visibility: visible }`.
 3. Add a 30&nbsp;px ring outside `body` (on the root element, so step 2 leaves it visible) that follows the pointer (the site draws no cursor), then move the pointer in a figure of eight across the middle of the page, and record a 1200×450 crop at (120, 200).
 4. Read the particle count in the field's own caption (`… particles`) twice a second during the recording.
-5. Cut 5&nbsp;s, at 15&nbsp;fps, in which every caption sample read 65,536. Then stretch the contrast around the page colour, `(11, 11, 12)` in the dark theme and `(250, 250, 249)` in the light one, in the three steps that follow.
+5. Cut 5&nbsp;s, at 12&nbsp;fps, in which every caption sample read 65,536. Then stretch the contrast around the page colour, `(11, 11, 12)` in the dark theme and `(250, 250, 249)` in the light one, in the three steps that follow.
 6. Fit each pixel's offset from the page colour to the field's two colours, grey ink and the accent, with weights that cannot go below zero. This removes the recording's colour noise, and also the field's own reddening of the accent: the per-frame floor clears an accent trail's green channel (and, on the dark page, its blue) several frames before its red, so its fading tail turns red, and the fit maps it back to orange.
 7. Lower both weights by a small threshold (3 levels dark, 4.5 light) so the screencast's compression blocks flatten to the page colour.
 8. Multiply the offset by 6 (dark) or 7 (light) as one vector, and by less where a channel would clip, so the orange keeps its hue.
 9. Find the ring in each frame and draw it again after the stretch, as a clean 2&nbsp;px ring in the theme's accent (`#ff5d1a` dark, `#ff4f00` light), so the stretch cannot tint it.
-10. Encode as animated WebP at quality 60 with sharp RGB-to-YUV conversion, set to play once: 5&nbsp;s, the most motion WCAG 2.2.2 allows without a pause control. The phone version is a 600×450 crop of the same frames whose window follows the ring.
+10. Scale the 1200×450 frames to 1000×375 and encode them as animated WebP at quality 60 with sharp RGB-to-YUV conversion, set to play once: 5&nbsp;s, the most motion WCAG 2.2.2 allows without a pause control. The phone version is a 600×450 crop of the same frames whose window follows the ring, scaled to 500×375.
 
 The still shown under reduced motion is one frame of the same clip, with the same stretch, and on a phone the same frame of the phone crop. The caption log is how the clip was chosen.
+
+The four clips were cut again from the same recording on 2026-12-26, at 12&nbsp;fps and 1000&nbsp;px wide (500 for the phone clips) where they had been 15&nbsp;fps and 1200&nbsp;px (600), which took them from 11.1&nbsp;MB to 6.2&nbsp;MB in all.
