@@ -2,7 +2,7 @@
 
 [← Back to the README](../README.md#-performance)
 
-The README's measured figures, those in [Performance](../README.md#-performance), the check-pipeline timings and the accessibility audit, came from the procedures below, run on 2026-12-21 on an Apple M4 (Mac16,12) with Node 22.18.0 and Google Chrome 159; the demo was recorded on 2026-12-22, and the mutation checks and the HUD JS breakdown loads were run on 2026-12-23. Counted figures, such as tests, lines and files, are recomputed from the repository. Re-run a procedure to check a number, or to measure your own machine.
+The README's measured figures, those in [Performance](../README.md#-performance), the check-pipeline timings and the accessibility audit, came from the procedures below, run on 2026-12-21 on an Apple M4 (Mac16,12) with Node 22.18.0 and Google Chrome 159; the demo was recorded on 2026-12-28, and the mutation checks and the HUD JS breakdown loads were run on 2026-12-23. Counted figures, such as tests, lines and files, are recomputed from the repository. Re-run a procedure to check a number, or to measure your own machine.
 
 ## Repository commands
 
@@ -133,19 +133,17 @@ No test runs the shaders, and the canvas-claim order has no test either, althoug
 
 ## Demo recording
 
-The demo is a screencast of the same production build, made on 2026-12-22 with Puppeteer and Chrome 159, with the same flags as [Field and Web Vitals](#field-and-web-vitals). The scripts are in the README work folder, which is not part of the repository; the steps are:
+The demo is a screencast of the same production build, made on 2026-12-28 with Puppeteer and Chrome 159, with the same flags as [Field and Web Vitals](#field-and-web-vitals), on the same Apple M4. The scripts are in the README work folder, which is not part of the repository; the steps are:
 
 1. Open `/` at 1440×900 and 1× density, in the light or the dark theme. At 2× density, with the recorder and other processes loading the machine, the governor stepped down, so the clip was recorded at 1×.
-2. Hide everything but the field with a stylesheet: `body * { visibility: hidden } .field, .field * { visibility: visible }`.
-3. Add a 30&nbsp;px ring outside `body` (on the root element, so step 2 leaves it visible) that follows the pointer (the site draws no cursor), then move the pointer in a figure of eight across the middle of the page, and record a 1200×450 crop at (120, 200).
-4. Read the particle count in the field's own caption (`… particles`) twice a second during the recording.
-5. Cut 5&nbsp;s, at 12&nbsp;fps, in which every caption sample read 65,536. Then stretch the contrast around the page colour, `(11, 11, 12)` in the dark theme and `(250, 250, 249)` in the light one, in the three steps that follow.
-6. Fit each pixel's offset from the page colour to the field's two colours, grey ink and the accent, with weights that cannot go below zero. This removes the recording's colour noise, and also the field's own reddening of the accent: the per-frame floor clears an accent trail's green channel (and, on the dark page, its blue) several frames before its red, so its fading tail turns red, and the fit maps it back to orange.
-7. Lower both weights by a small threshold (3 levels dark, 4.5 light) so the screencast's compression blocks flatten to the page colour.
-8. Multiply the offset by 6 (dark) or 7 (light) as one vector, and by less where a channel would clip, so the orange keeps its hue.
-9. Find the ring in each frame and draw it again after the stretch, as a clean 2&nbsp;px ring in the theme's accent (`#ff5d1a` dark, `#ff4f00` light), so the stretch cannot tint it.
-10. Scale the 1200×450 frames to 1000×375 and encode them as animated WebP at quality 60 with sharp RGB-to-YUV conversion, set to play once: 5&nbsp;s, the most motion WCAG 2.2.2 allows without a pause control. The phone version is a 600×450 crop of the same frames whose window follows the ring, scaled to 500×375.
+2. Hide everything but the field and the HUD with a stylesheet: `body * { visibility: hidden } .field, .field *, .hud, .hud * { visibility: visible }`. The same stylesheet switches off the field's fade mask (`mask-image: none`), removes the HUD's shadow and sets the HUD's `bottom` to 57&nbsp;px, 41&nbsp;px higher than on the site, so that it lies over the field.
+3. After 0.7&nbsp;s press <kbd>P</kbd>, which opens the HUD, and move the pointer in a figure of eight, 7&nbsp;s to a lap. The position is logged for every frame.
+4. Record lossless PNG frames, and read the HUD's rate, particle count and frame p95 ten times a second.
+5. Cut 4&nbsp;s at 10&nbsp;fps, starting 2.4&nbsp;s into the dark take and 2.0&nbsp;s into the light one. In both, the HUD reads 32,768 particles at first and 65,536 from about 1.5&nbsp;s into the clip, at 60&nbsp;fps with a frame p95 of 16.7–16.8&nbsp;ms. Several takes were made; a take whose HUD showed no LCP value, or long frames, was not used.
+6. Outside the HUD, fit each pixel's offset from the page colour, `(11, 11, 12)` in the dark theme and `(250, 250, 249)` in the light one, to the field's two colours, grey ink and the accent. The weights cannot go below zero, and a threshold of 1 level is taken off each. This removes recording noise. It also maps the reddish end of an accent trail back to orange, because the field's per-frame floor clears green and blue before red.
+7. Raise both weights on one saturating curve, `room × (1 − exp(−K × w ÷ room))`, where `room` is the distance from the page colour to the strongest colour allowed. `K` is 11 for the grey and 15.4 for the accent. A weak trail is therefore shown up to 11 or 15 times as strong as on the site.
+8. Leave the HUD's own pixels as recorded.
+9. Draw a 2&nbsp;px ring in the theme's accent (`#ff5d1a` dark, `#ff4f00` light) at the logged pointer position, because the site draws no cursor.
+10. Crop 1000×554 at (0, 305), scale it to 900×499 and encode it as animated WebP at quality 28 with sharp RGB-to-YUV conversion, set to play once: 4&nbsp;s, inside the 5&nbsp;s that WCAG 2.2.2 allows without a pause control. The phone version is a 440×540 crop of the same frames at (0, 319), not scaled.
 
-The still shown under reduced motion is one frame of the same clip, with the same stretch, and on a phone the same frame of the phone crop. The caption log is how the clip was chosen.
-
-The four clips were cut again from the same recording on 2026-12-26, at 12&nbsp;fps and 1000&nbsp;px wide (500 for the phone clips) where they had been 15&nbsp;fps and 1200&nbsp;px (600), which took them from 11.1&nbsp;MB to 6.2&nbsp;MB in all.
+The still shown under reduced motion is the last frame of the same clip, with the same treatment, and on a phone the last frame of the phone crop.
