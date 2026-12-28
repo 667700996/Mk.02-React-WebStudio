@@ -318,13 +318,13 @@ The route never logs personal data. To deliver, connect an email provider or a C
 
 Four places do work: the build, the main thread, a worker and the GPU. Each piece of state has exactly one of them as its owner.
 
-> [!TIP]
-> On GitHub, the ↔ button at the top right of a diagram opens it full size, which helps on a phone. In the flowcharts and the frame diagram, solid orange marks the part the diagram is about; in the charts, orange is data.
-
 * **Build** (`next build`) owns the pages, posts, literate source, social cards and spring easings, and nothing per visit.
 * **Main thread** owns the DOM, React state, input events and the HUD. In the worker path it holds no particle state and makes no GPU calls.
 * **Worker** ([`field.worker.ts`](src/lib/field/field.worker.ts)) owns the frame loop, the governor and the GPU context, and never touches the DOM.
 * **GPU** owns every particle: 65,536&nbsp;×&nbsp;16&nbsp;B&nbsp;=&nbsp;1&nbsp;MiB, or 2&nbsp;MiB on WebGL2, which ping-pongs two buffers. The buffers are allocated once at that capacity, whatever the tier ([what a tier change does change](docs/field-uniforms.md#particle-record)), and the CPU never reads them back.
+
+> [!TIP]
+> On GitHub, the ↔ button at the top right of a diagram opens it full size, which helps on a phone. In the flowcharts and the frame diagram, solid orange marks the part the diagram is about; in the charts, orange is data.
 
 The diagram shows what crosses between them:
 
@@ -414,9 +414,18 @@ Positions are stored in unit space, 0 to 1 on each axis. The flow is computed in
 
 The $`0.6\,\vec{d}`$ term is a deliberate outward push, so near the pointer the flow is not divergence-free: particles part around it. Only a mouse or a pen stirs the field; touch input is ignored, so scrolling on a phone does not stir it ([`Field.tsx:217`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/components/Field.tsx#L217)).
 
+Particles live 5 to 11&nbsp;seconds, and about 0.6&nbsp;% of them carry the accent colour.
+
+<details>
+<summary><b>Lifetime, respawn and accent particles</b></summary>
+
+<br>
+
 Each particle lives $`\mathrm{mix}(5,11,\mathrm{fract}(7.31\cdot\text{seed}))`$ seconds, then respawns at a PCG-hashed position[^pcg]; so does any particle that drifts more than 2&nbsp;% outside the frame ([`wgsl.ts:105-145`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/wgsl.ts#L105-L145), [`shaders.ts:117-157`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/shaders.ts#L117-L157)).
 
 About 0.6&nbsp;% of particles are drawn in the accent colour, 1.6 times the size and three times the ink, and every particle fades in over the first 12&nbsp;% of its life and out over the last 22&nbsp;% ([`wgsl.ts:175-192`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/wgsl.ts#L175-L192)).
+
+</details>
 
 Trails come from persistence, not geometry. Every frame dims the previous one by a per-second factor $`p=0.1`$ and subtracts a floor ([`backend.ts:44-49`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/backend.ts#L44-L49); the GLSL repeats the literal, [`shaders.ts:235`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/shaders.ts#L235)):
 
@@ -583,7 +592,7 @@ classDiagram
   runField --> Governor : asks for a tier
 ```
 
-The frame loop is a small state machine ([`loop.ts:187-282`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/loop.ts#L187-L282)). The tests in [`tests/loop.test.ts`](tests/loop.test.ts) exercise its boot, visibility, dispose and resize edges, a reduced-motion start and a tier step; the rest have no test ([Not tested](#not-tested)). Inside Ready, unlabelled arrows into Still mean reduced motion: at the start, or turned on later. A still is also redrawn after a resize or a theme change. The diagram shows the loop's states and transitions:
+The frame loop is a small state machine ([`loop.ts:187-282`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/loop.ts#L187-L282)). Inside Ready, unlabelled arrows into Still mean reduced motion: at the start, or turned on later. A still is also redrawn after a resize or a theme change. The diagram shows the loop's states and transitions:
 
 ```mermaid
 %%{init: {'theme':'base','look':'classic','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; } .flowchart-link { stroke-width: 2px; } .transition { stroke-width: 2px; } .statediagram-cluster rect.inner { fill: #e4e4e0 !important; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#78787e','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','textColor':'#78787e','edgeLabelBackground':'#ffffff','compositeBackground':'transparent','compositeTitleBackground':'#f4f4f2','compositeBorder':'#8b8b92','stateLabelColor':'#111112','transitionColor':'#78787e','transitionLabelColor':'#111112'}}}%%
@@ -628,7 +637,7 @@ stateDiagram-v2
 
 **Testing.** [`tests/loop.test.ts`](tests/loop.test.ts) drives the real loop with a fake renderer and a fake clock. It covers:
 
-* [messages queued before the backend exists](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/loop.test.ts#L96) (its two messages would also pass in the other order)
+* [messages queued before the backend exists](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/loop.test.ts#L96)
 * [frames only while visible](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/loop.test.ts#L112)
 * [one still and no frames under reduced motion](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/loop.test.ts#L126)
 * [a dispose that arrives first](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/loop.test.ts#L144)
@@ -637,6 +646,8 @@ stateDiagram-v2
 * [pointer easing](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/loop.test.ts#L170)
 * [one still per burst of resizes](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/loop.test.ts#L201)
 * [nothing after dispose](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/loop.test.ts#L189)
+
+What these leave open is in [Not tested](#not-tested).
 
 **Source.** [`wgsl.ts`](src/lib/field/wgsl.ts) · [`webgpu.ts`](src/lib/field/webgpu.ts) · [`shaders.ts`](src/lib/field/shaders.ts) · [`renderer.ts`](src/lib/field/renderer.ts) · [`loop.ts`](src/lib/field/loop.ts) · [`select.ts`](src/lib/field/select.ts) · [`Field.tsx`](src/components/Field.tsx) · [byte reference](docs/field-uniforms.md)
 
@@ -648,24 +659,22 @@ stateDiagram-v2
 
 **Principle.** Frame intervals are collected in windows of 30. A refresh rate is **learned** from the 10th percentile of the last 240 intervals and clamped to 60–&#8288;240&nbsp;Hz (30&nbsp;Hz only when a steady 30&nbsp;fps comes with an idle GPU); *refresh*, below, is its interval in milliseconds. The learned rate is the device's own fastest recent pace, which need not be the display's ([cases](#the-learned-rate-on-real-displays)).
 
-Quality then moves one tier at a time. A step down is quick, because a dropped frame is felt at once; a step up is slow. A tier that failed is retried only after a backoff that doubles with each further failure, the same idea as TCP congestion control[^tcp]. The diagram follows one full window of frame intervals through those rules:
+Quality then moves one tier at a time. A step down is quick, because a dropped frame is felt at once; a step up is slow. A tier that failed is retried only after a backoff that doubles with each further failure, the same idea as TCP congestion control[^tcp]. The diagram follows one full window of frame intervals through those rules. A pause, an interval over 250&nbsp;ms or not positive, empties the window first:
 
 ```mermaid
 %%{init: {'theme':'base','look':'classic','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; } .flowchart-link { stroke-width: 2px; } .transition { stroke-width: 2px; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'transparent','clusterBorder':'#8b8b92','titleColor':'#78787e','edgeLabelBackground':'#ffffff','textColor':'#111112'}}}%%
 flowchart TD
   accTitle: What the governor does with each window of frame intervals
   accDescr: An interval over 250 ms, or one that is not positive, counts as a pause and restarts the window. A full window of 30 intervals updates the learned refresh rate, the 10th percentile of the last 240 intervals. Within 1 s of the last change the tier is held. If the window's p90 is over 1.45 times refresh for the second window running, the tier steps down, and the failed tier's backoff starts at 2 s and doubles with each later failure. If p90 has been under 1.2 times refresh for 3 s, GPU time is at most half of refresh and the next tier's backoff is over, the tier steps up. Otherwise the tier is held.
-  pz(["a pause (an<br/>interval over<br/>250 ms, or not<br/>positive) empties<br/>the window"]):::soft -. "starts over" .-> w
-  w(["frame intervals<br/>fill a window<br/>of 30"]) --> l["learn refresh:<br/>p10 of the<br/>last 240"]
+  l("a full window of<br/>30 intervals:<br/>learn refresh,<br/>p10 of the last 240")
   l --> c{{"tier changed in<br/>the last 1 s?"}}
   c -- yes --> h1(["hold the tier"])
   c -- no --> o{{"p90 over<br/>1.45 × refresh,<br/>2 windows<br/>running?"}}
-  o -- yes --> d["down one tier;<br/>failed tier's<br/>backoff: 2 s,<br/>then doubles"]:::sig
   o -- no --> u{{"p90 under<br/>1.2 × refresh<br/>for 3 s, GPU<br/>≤ ½ refresh,<br/>next tier's<br/>backoff over?"}}
+  o -- yes --> d["down one tier;<br/>failed tier's<br/>backoff: 2 s,<br/>then doubles"]:::sig
   u -- yes --> up["up one tier"]:::sig
   u -- no --> h2(["hold the tier"])
   classDef sig fill:#ff4f00,stroke:#ff4f00,color:#111112
-  classDef soft fill:#ffe3d6,stroke:#ff4f00,color:#111112
 ```
 
 <details>
@@ -676,7 +685,7 @@ flowchart TD
 * **[Overrun](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L139-L152)**: p90 > 1.45&nbsp;×&nbsp;refresh in **2**&nbsp;windows with no on-time window between them; down one tier, and the overrun count starts again from zero.
 * **[Headroom](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L151-L166)**: p90 < 1.2&nbsp;×&nbsp;refresh for **3&nbsp;s** counted from the end of the first such window, and GPU time ≤&nbsp;½&nbsp;refresh; up one tier.
 * **[Cooldown](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L134-L137)**: no change within 1&nbsp;s of the last one.
-* **[Backoff](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L145)**: 2&nbsp;s for a failed tier, doubling to a 60&nbsp;s cap.
+* **[Backoff](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L145)**: 2&nbsp;s for a failed tier, doubling to a 60&nbsp;s cap ([`governor.ts:69`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L69)). At the cap a failed probe still recurs about once a minute.
 * **[Pause](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L118-L123)**: an interval over 250&nbsp;ms, or one that is not positive, restarts the window and the headroom wait, because a pause is not load. The loop stops while a tab is hidden, and its first interval on return is 0. The rule cannot tell a slow frame from a pause, though, so a tier that runs below 4&nbsp;fps, or stalls that long at least once in every 30&nbsp;frames, never completes a window and is never stepped down.
 * **[30&nbsp;Hz](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L94-L102)**: a steady 30&nbsp;fps counts as a 30&nbsp;Hz display only while the GPU is idle (under 8&nbsp;ms). Where there is no GPU timer, a real 30&nbsp;Hz cap is therefore held to the 60&nbsp;Hz budget, and the field settles at T0, the lowest tier ([`tests/governor.test.ts:59-63`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/governor.test.ts#L59-L63)).
 
@@ -748,13 +757,15 @@ The device: `noisy(tier <= 2 ? 1000 / 60 : 1000 / 38)` with jitter from `mulberr
 **Testing.** In [`tests/governor.test.ts`](tests/governor.test.ts), the governor:
 
 * [climbs](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/governor.test.ts#L23) when frames are on time, and [falls](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/governor.test.ts#L29) when they are not;
-* [settles on the richest tier that holds](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/governor.test.ts#L34), with each retry gap at least 95&nbsp;% of the last; the test checks that retries thin out, not that they continue. The backoff stops growing at 60&nbsp;s ([`governor.ts:69`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L69)), so on that device a failed probe of T3 still recurs about once a minute;
+* [settles on the richest tier that holds](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/governor.test.ts#L34), with each retry gap at least 95&nbsp;% of the last;
 * [learns a 120&nbsp;Hz display](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/governor.test.ts#L45) and holds it to a 120&nbsp;Hz budget;
 * [refuses to read an overloaded 30&nbsp;fps as a 30&nbsp;Hz display](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/governor.test.ts#L59), unless the GPU proves it idle;
-* [ignores isolated spikes](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/governor.test.ts#L76) (the pause rule itself is untested: removing it leaves this test passing);
+* [ignores isolated spikes](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/governor.test.ts#L76);
 * [lets a busy GPU veto upgrades](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/governor.test.ts#L84), even while frames are on time;
 * [never leaves the tier range](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/governor.test.ts#L90), whatever it is fed (a property test);
 * [starts conservatively](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/governor.test.ts#L102) on constrained hardware.
+
+What these leave open is in [Not tested](#not-tested).
 
 **Source.** [`governor.ts`](src/lib/field/governor.ts) · [`loop.ts`](src/lib/field/loop.ts) · [chart generator](docs/scripts/readme-data.ts)
 
@@ -902,8 +913,10 @@ The regex rule is the classic one. A `/` starts a regex when it follows an opera
 **Testing.** In [`tests/literate.test.ts`](tests/literate.test.ts):
 
 * [The round-trip test](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/literate.test.ts#L82) parses **every** listed module and fails if a single code line is lost. It skips comment-shaped lines; the last test below covers those.
-* [Backticks inside strings, regexes and nested substitutions](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/literate.test.ts#L101) and [JSX closing and self-closing tags](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/literate.test.ts#L117) are fed to the lexer. Of the rules they touch, only a regex after `=`, `}` or `return` is pinned (the `=` case by the round-trip test); the rest are not ([Not tested](#not-tested)).
+* [Backticks inside strings, regexes and nested substitutions](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/literate.test.ts#L101) and [JSX closing and self-closing tags](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/literate.test.ts#L117) are fed to the lexer. They pin a regex after `}` or `return`; the round-trip test pins one after `=`.
 * [Lint directives stay with the code](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/literate.test.ts#L76), and [line numbers survive the split, with a `//` inside a shader template kept as code](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/literate.test.ts#L33).
+
+What these leave open, including the lexer's other rules, is in [Not tested](#not-tested).
 
 **Source.** [`literate.ts`](src/lib/literate.ts) · [`sourceIndex.ts`](src/lib/sourceIndex.ts) · [`highlight.ts`](src/lib/highlight.ts) · [`/source` pages](src/app/source)
 
@@ -948,7 +961,7 @@ flowchart LR
 
 **Performance.** Matching five labels against four queries takes a median of 1.93&nbsp;µs ([Hot paths](#hot-paths)). The observers only read entries the browser already records ([`vitals.ts:65-68`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L65-L68)).
 
-**Testing.** [`tests/vitals.test.ts`](tests/vitals.test.ts) [checks the ratings](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/vitals.test.ts#L5) against the published Web Vitals thresholds, a good and a poor limit each for LCP, CLS, INP and TTFB (Time to First Byte). It pins three: LCP's good limit on both sides, and the poor limits of LCP and INP against loosening; the other five can be loosened ([Not tested](#not-tested)). [`tests/fuzzy.test.ts`](tests/fuzzy.test.ts) checks that [word starts rank above inner matches](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/fuzzy.test.ts#L14) (the other ranking rules are [not pinned](#not-tested)) and that [highlight indices always point at the query's characters](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/fuzzy.test.ts#L24).
+**Testing.** [`tests/vitals.test.ts`](tests/vitals.test.ts) [checks the ratings](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/vitals.test.ts#L5) against the published Web Vitals thresholds, a good and a poor limit each for LCP, CLS, INP and TTFB (Time to First Byte). It pins three of the eight: LCP's good limit on both sides, and the poor limits of LCP and INP against loosening. [`tests/fuzzy.test.ts`](tests/fuzzy.test.ts) checks that [word starts rank above inner matches](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/fuzzy.test.ts#L14) and that [highlight indices always point at the query's characters](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/fuzzy.test.ts#L24). What these leave open is in [Not tested](#not-tested).
 
 **Source.** [`vitals.ts`](src/lib/vitals.ts) · [`field/stats.ts`](src/lib/field/stats.ts) · [`DevOverlays.tsx`](src/components/DevOverlays.tsx) · [`fuzzy.ts`](src/lib/fuzzy.ts) · [`CommandMenu.tsx`](src/components/CommandMenu.tsx)
 
