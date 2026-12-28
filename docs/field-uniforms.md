@@ -2,7 +2,7 @@
 
 This is the byte-level contract between the CPU and the two GPU backends of the particle field. The README draws the `Simulation` block as a packet diagram. This page lists every block, that one included.
 
-[← Back to the README](../README.md#1--a-gpu-particle-field-off-the-main-thread)
+[← Back to the README](../README.md#a-gpu-particle-field-off-the-main-thread)
 
 Sources: [`src/lib/field/wgsl.ts`](../src/lib/field/wgsl.ts) (structs and size constants), [`src/lib/field/webgpu.ts`](../src/lib/field/webgpu.ts) (writes), [`src/lib/field/shaders.ts`](../src/lib/field/shaders.ts) and [`src/lib/field/renderer.ts`](../src/lib/field/renderer.ts) (the WebGL2 equivalents).
 
@@ -72,7 +72,7 @@ The floor is per frame, not per second. In 8&nbsp;bits, up to about 26/255 at 60
 * **Accent ink.** Three times the grey amount ([`wgsl.ts:190`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/wgsl.ts#L190)), so its cap is 0.6. At T4 the deposits are about 29,&nbsp;42&nbsp;and 65/255 on the three fields: above the 60&nbsp;Hz threshold on every field, and above the 120&nbsp;Hz one only on 2560×1440. There a 65/255 accent deposit clears in 25&nbsp;frames at 60&nbsp;Hz and 30 at 120&nbsp;Hz, against 33 by the floor alone. Accent counts follow the accent's red channel, which equals the alpha on both pages, so they are the same in both themes.
 * **Dark page.** The grey ink's red and green are about 0.95 of the alpha and its blue 0.94. In all three channels a T2 deposit clears in 13&nbsp;frames at both 60 and 120&nbsp;Hz, and a T0 deposit in 20 frames at 60&nbsp;Hz and 24 at 120&nbsp;Hz. In red and green the T4 counts are unchanged from about 47&nbsp;fps up. In blue, the T4 deposit on a 2560×1440 field clears in ten frames from about 38&nbsp;fps up; at 30&nbsp;fps all three channels of that deposit clear in nine.
 
-The README explains why neither the fade nor the ink is the same per second ([§1](../README.md#1--a-gpu-particle-field-off-the-main-thread)).
+The README explains why neither the fade nor the ink is the same per second ([A GPU particle field, off the main thread](../README.md#a-gpu-particle-field-off-the-main-thread)).
 
 WebGL2 equivalents: `u_decay` (the multiplier); in the fade shader the floor is the literal `1.5 / 255.0`.
 

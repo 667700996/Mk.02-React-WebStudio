@@ -1,6 +1,6 @@
 # Commonline Studio: next steps
 
-Ideas for the site beyond what it does today. Parts of the original list have shipped since it was written: the RSS feed; generated social cards for projects, posts and source modules; JSON-LD; the sitemap; and CI that runs lint, typecheck, tests and the build. Those parts are left out below. The README's [Roadmap](../README.md#roadmap) draws on this list.
+Ideas for the site beyond what it does today. Parts of the original list have shipped since it was written: the RSS feed; generated social cards for projects, posts and source modules; JSON-LD; the sitemap; and CI that runs lint, typecheck, tests and the build. Those parts are left out below. The README's [Roadmap](../README.md#-roadmap) draws on this list.
 
 ## 1. Experience polish
 

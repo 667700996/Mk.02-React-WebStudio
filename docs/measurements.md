@@ -1,8 +1,8 @@
 # How the README's numbers were measured
 
-[← Back to the README](../README.md#performance)
+[← Back to the README](../README.md#-performance)
 
-The README's measured figures, those in [Performance](../README.md#performance), the check-pipeline timings and the accessibility audit, came from the procedures below, run on 2026-12-21 on an Apple M4 (Mac16,12) with Node 22.18.0 and Google Chrome 159; the demo was recorded on 2026-12-22, and the mutation checks and the HUD JS breakdown loads were run on 2026-12-23. Counted figures, such as tests, lines and files, are recomputed from the repository. Re-run a procedure to check a number, or to measure your own machine.
+The README's measured figures, those in [Performance](../README.md#-performance), the check-pipeline timings and the accessibility audit, came from the procedures below, run on 2026-12-21 on an Apple M4 (Mac16,12) with Node 22.18.0 and Google Chrome 159; the demo was recorded on 2026-12-22, and the mutation checks and the HUD JS breakdown loads were run on 2026-12-23. Counted figures, such as tests, lines and files, are recomputed from the repository. Re-run a procedure to check a number, or to measure your own machine.
 
 ## Repository commands
 
@@ -109,7 +109,7 @@ The README's [Not tested](../README.md#not-tested) index comes from mutation run
 
 No test runs the shaders, and the canvas-claim order has no test either, although one with a stub `navigator.gpu` and a canvas that records its `getContext` calls could pin it in Node. These, and behaviours with no test file at all, such as the security headers in `next.config.ts`, are listed from reading the code and the tests, not from a mutation.
 
-<a id="ci-scale"></a>**Caught only at CI's scale.** At least four changes pass at the default property runs and fail only at CI's 1,000 runs: making the governor's overrun rule act on a single window, removing its clearing of the overrun count when an on-time window comes between two overruns, reading each window's 95th percentile instead of its 90th, and setting the spring's stop positions back to a fixed two decimals of a percentage, the bug in [hard problem 5](../README.md#hard-problems-and-what-solved-them). Some window lengths behave the same way; the [Governor ranges](#governor-ranges) list them.
+<a id="ci-scale"></a>**Caught only at CI's scale.** At least four changes pass at the default property runs and fail only at CI's 1,000 runs: making the governor's overrun rule act on a single window, removing its clearing of the overrun count when an on-time window comes between two overruns, reading each window's 95th percentile instead of its 90th, and setting the spring's stop positions back to a fixed two decimals of a percentage, a bug listed under [Hard problems, and what solved them](../README.md#hard-problems-and-what-solved-them). Some window lengths behave the same way; the [Governor ranges](#governor-ranges) list them.
 
 <a id="governor-ranges"></a>**Governor ranges.** The values each governor constant can take with every test still passing, at the default property runs and at 1,000 (`src/lib/field/governor.ts`):
 
