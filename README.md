@@ -143,7 +143,7 @@ Until a delivery provider is connected, the form's route answers 501 ([Contact A
 
 ## Why
 
-Portfolios usually ask to be taken on trust; this one is built to be checked, and each claim below says how to check it on a local copy ([Quick start](#quick-start)):
+This portfolio is built to be checked: each claim below says how to check it on a local copy ([Quick start](#quick-start)):
 
 * **Speed.** Press <kbd>P</kbd> on any page for the HUD of your own visit ([§5](#5--instruments)).
 * **Motion.** The colophon, the site's page about how it is built, plots each spring from its closed form, beside the `linear()` stops it compiles to ([colophon source](src/app/colophon/page.tsx), [`spring.ts`](src/lib/spring.ts)).
@@ -162,7 +162,7 @@ Each of the five subsystems below links its source and names its tests. The site
 * **[Quality governor](src/lib/field/governor.ts).** A controller that chooses the particle count by timing real frames. It learns a frame budget from the fastest recent frames and backs off from a tier that failed. Tests: [`governor.test.ts`](tests/governor.test.ts).
 * **[Springs → CSS](src/lib/spring.ts).** Damped springs solved in closed form at build time and printed as CSS `linear()` easings, so no animation JavaScript runs per frame. Tests: [`spring.test.ts`](tests/spring.test.ts).
 * **[Literate source](src/lib/literate.ts).** 15 modules read from disk at build time and typeset as prose beside code, so the pages cannot drift from the files. Tests: [`literate.test.ts`](tests/literate.test.ts).
-* **[Instruments](src/lib/vitals.ts).** A HUD with the Web Vitals and a frame histogram of your own visit, a fuzzy command menu and a layout grid. Tests: [`vitals`](tests/vitals.test.ts), [`fuzzy`](tests/fuzzy.test.ts), [`keyboard`](tests/keyboard.test.ts).
+* **[Instruments](src/lib/vitals.ts).** A HUD with the Web Vitals and a frame histogram of your own visit, a fuzzy command menu and a layout grid. Tests: [`vitals`](tests/vitals.test.ts), [`fuzzy`](tests/fuzzy.test.ts).
 
 ### Hard problems, and what solved them
 
@@ -326,7 +326,7 @@ Four places do work: the build, the main thread, a worker and the GPU. Each piec
 > [!TIP]
 > On GitHub, the ↔ button at the top right of a diagram opens it full size, which helps on a phone. In the flowcharts and the frame diagram, solid orange marks the part the diagram is about; in the charts, orange is data.
 
-The diagram shows what crosses between them:
+The diagram shows what crosses between the four owners:
 
 ```mermaid
 %%{init: {'theme':'base','look':'classic','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; } .flowchart-link { stroke-width: 2px; } .transition { stroke-width: 2px; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'transparent','clusterBorder':'#8b8b92','titleColor':'#78787e','edgeLabelBackground':'#ffffff','textColor':'#111112'}}}%%
@@ -414,7 +414,7 @@ Positions are stored in unit space, 0 to 1 on each axis. The flow is computed in
 
 The $`0.6\,\vec{d}`$ term is a deliberate outward push, so near the pointer the flow is not divergence-free: particles part around it. Only a mouse or a pen stirs the field; touch input is ignored, so scrolling on a phone does not stir it ([`Field.tsx:217`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/components/Field.tsx#L217)).
 
-Particles live 5 to 11&nbsp;seconds, and about 0.6&nbsp;% of them carry the accent colour.
+A particle lives at most 5 to 11&nbsp;seconds; one that drifts out of the frame respawns sooner. About 0.6&nbsp;% of them carry the accent colour.
 
 <details>
 <summary><b>Lifetime, respawn and accent particles</b></summary>
@@ -655,11 +655,11 @@ What these leave open is in [Not tested](#not-tested).
 
 *A controller times real frames and moves the particle count one tier at a time: down quickly, up slowly, with a backoff for any tier that failed.*
 
-**Motivation.** User-agent sniffing and device lists age badly, and they say nothing about a laptop on battery or a tab beside a video call. The field asks a better question: *are frames arriving on time right now?*
+**Motivation.** User-agent sniffing and device lists age badly, and they say nothing about a laptop on battery or a tab beside a video call. The field asks instead: *are frames arriving on time right now?*
 
-**Principle.** Frame intervals are collected in windows of 30. A refresh rate is **learned** from the 10th percentile of the last 240 intervals and clamped to 60–&#8288;240&nbsp;Hz (30&nbsp;Hz only when a steady 30&nbsp;fps comes with an idle GPU); *refresh*, below, is its interval in milliseconds. The learned rate is the device's own fastest recent pace, which need not be the display's ([cases](#the-learned-rate-on-real-displays)).
+**Principle.** Frame intervals are collected in windows of 30. A refresh rate is **learned** from the 10th percentile of the last 240 intervals and clamped to 60–&#8288;240&nbsp;Hz (30&nbsp;Hz only when a steady 30&nbsp;fps comes with an idle GPU). *Refresh*, below, is its interval in milliseconds. The learned rate is the device's own fastest recent pace, which need not be the display's ([cases](#the-learned-rate-on-real-displays)).
 
-Quality then moves one tier at a time. A step down is quick, because a dropped frame is felt at once; a step up is slow. A tier that failed is retried only after a backoff that doubles with each further failure, the same idea as TCP congestion control[^tcp]. The diagram follows one full window of frame intervals through those rules. A pause, an interval over 250&nbsp;ms or not positive, empties the window first:
+Quality then moves one tier at a time. A step down is quick, because a dropped frame is felt at once; a step up is slow. A tier that failed is retried only after a backoff that doubles with each further failure, the same idea as TCP congestion control[^tcp]. A pause, meaning an interval over 250&nbsp;ms or one that is not positive, empties the window. The diagram follows one full window of frame intervals through those rules:
 
 ```mermaid
 %%{init: {'theme':'base','look':'classic','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; } .flowchart-link { stroke-width: 2px; } .transition { stroke-width: 2px; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'transparent','clusterBorder':'#8b8b92','titleColor':'#78787e','edgeLabelBackground':'#ffffff','textColor':'#111112'}}}%%
@@ -685,13 +685,13 @@ flowchart TD
 * **[Overrun](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L139-L152)**: p90 > 1.45&nbsp;×&nbsp;refresh in **2**&nbsp;windows with no on-time window between them; down one tier, and the overrun count starts again from zero.
 * **[Headroom](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L151-L166)**: p90 < 1.2&nbsp;×&nbsp;refresh for **3&nbsp;s** counted from the end of the first such window, and GPU time ≤&nbsp;½&nbsp;refresh; up one tier.
 * **[Cooldown](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L134-L137)**: no change within 1&nbsp;s of the last one.
-* **[Backoff](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L145)**: 2&nbsp;s for a failed tier, doubling to a 60&nbsp;s cap ([`governor.ts:69`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L69)). At the cap a failed probe still recurs about once a minute.
+* **[Backoff](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L145)**: 2&nbsp;s for a failed tier, doubling to a 60&nbsp;s cap ([`governor.ts:69`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L69)).
 * **[Pause](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L118-L123)**: an interval over 250&nbsp;ms, or one that is not positive, restarts the window and the headroom wait, because a pause is not load. The loop stops while a tab is hidden, and its first interval on return is 0. The rule cannot tell a slow frame from a pause, though, so a tier that runs below 4&nbsp;fps, or stalls that long at least once in every 30&nbsp;frames, never completes a window and is never stepped down.
 * **[30&nbsp;Hz](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L94-L102)**: a steady 30&nbsp;fps counts as a 30&nbsp;Hz display only while the GPU is idle (under 8&nbsp;ms). Where there is no GPU timer, a real 30&nbsp;Hz cap is therefore held to the 60&nbsp;Hz budget, and the field settles at T0, the lowest tier ([`tests/governor.test.ts:59-63`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/governor.test.ts#L59-L63)).
 
 </details>
 
-One blind spot: the pause rule cannot tell a slow frame from a pause, so a tier that runs below 4&nbsp;fps is never stepped down.
+Two limits. The pause rule cannot tell a slow frame from a pause, so a tier that runs below 4&nbsp;fps is never stepped down. And the backoff stops at 60&nbsp;s, so a tier that never fits is still probed about once a minute.
 
 The five tiers, and where a device starts:
 
@@ -705,7 +705,7 @@ The five tiers, and where a device starts:
 
 T0 and T4 are never chosen at start; the governor reaches them only by stepping down or up. Resolution scales the drawing buffer, which is the CSS size&nbsp;×&nbsp;min(device pixel ratio, 2)&nbsp;×&nbsp;that factor ([`loop.ts:130-134`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/loop.ts#L130-L134)).
 
-<a id="the-learned-rate-on-real-displays"></a>**The learned rate on real displays.** On a 60–&#8288;240&nbsp;Hz display the device keeps up with, the governor learns the display's rate, so a 120&nbsp;Hz display gets a 120&nbsp;Hz budget. A slower device moves the budget only on variable refresh, or at a whole fraction of a fixed rate. Except when a steady 30&nbsp;fps comes with an idle GPU, the budget never goes below 60&nbsp;Hz.
+<a id="the-learned-rate-on-real-displays"></a>**The learned rate on real displays.** On a 60–&#8288;240&nbsp;Hz display that the device keeps up with, the governor learns the display's rate, so a 120&nbsp;Hz display gets a 120&nbsp;Hz budget. A slower device moves the budget only on variable refresh, or at a whole fraction of a fixed rate. Except when a steady 30&nbsp;fps comes with an idle GPU, the budget never goes below 60&nbsp;Hz.
 
 <details>
 <summary><b>The four cases, one by one</b></summary>
@@ -741,7 +741,7 @@ xychart-beta
   line [16, 16, 16, 32, 32, 32, 16, 16, 16, 32, 32, 32, 32, 16, 16, 16, 32, 32, 32, 16, 16, 16, 16, 16, 16, 16, 16, 32, 32, 32, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 32, 32, 32, 32, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 16, 32, 32, 32, 32, 16, 16, 16, 16, 16, 16]
 ```
 
-In that simulated run the field holds 16,384 particles and probes 32,768 at 3.5, 9.9, 16.3, 27.1, 46.0 and 80.8&nbsp;s; every probe fails. The gaps between probes never shrink (6.4, 6.4, 10.8, 18.9, 34.8&nbsp;s), because each later failure doubles the tier's backoff.
+In that simulated run the field holds 16,384 particles and probes 32,768 at 3.5, 9.9, 16.3, 27.1, 46.0 and 80.8&nbsp;s; every probe fails. The gaps between probes never shrink (about 6, 6, 11, 19 and 35&nbsp;s), because each later failure doubles the tier's backoff.
 
 <details>
 <summary>Static fallback and how to reproduce</summary>
@@ -871,7 +871,7 @@ xychart-beta
 * [The emitted CSS, evaluated the way a browser interpolates `linear()`, must track the true motion](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/spring.test.ts#L127) within the 0.002 tolerance plus a slack for stop values printed to four decimals and the duration rounded to the millisecond ([`spring.test.ts:137-138`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/spring.test.ts#L137-L138)).
 * [Extreme springs stay finite](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/spring.test.ts#L145): heavy overdamping and near-zero damping.
 
-At 1,000 property runs this harness found the 17.7&nbsp;s spring of [hard problem 5](#hard-problems-and-what-solved-them) (commit [`394eae0f`](https://github.com/667700996/Mk.02-React-WebStudio/commit/394eae0f)). Springs longer than 20&nbsp;s are refused instead of exhausting memory.
+What these leave open is in [Not tested](#not-tested). At 1,000 property runs this harness found the 17.7&nbsp;s spring of [hard problem 5](#hard-problems-and-what-solved-them) (commit [`394eae0f`](https://github.com/667700996/Mk.02-React-WebStudio/commit/394eae0f)). Springs longer than 20&nbsp;s are refused instead of exhausting memory.
 
 **Source.** [`spring.ts`](src/lib/spring.ts) · [`motionTokens.ts`](src/lib/motionTokens.ts) · [`tests/spring.test.ts`](tests/spring.test.ts) · [chart generator](docs/scripts/readme-data.ts)
 
@@ -961,7 +961,7 @@ flowchart LR
 
 **Performance.** Matching five labels against four queries takes a median of 1.93&nbsp;µs ([Hot paths](#hot-paths)). The observers only read entries the browser already records ([`vitals.ts:65-68`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L65-L68)).
 
-**Testing.** [`tests/vitals.test.ts`](tests/vitals.test.ts) [checks the ratings](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/vitals.test.ts#L5) against the published Web Vitals thresholds, a good and a poor limit each for LCP, CLS, INP and TTFB (Time to First Byte). It pins three of the eight: LCP's good limit on both sides, and the poor limits of LCP and INP against loosening. [`tests/fuzzy.test.ts`](tests/fuzzy.test.ts) checks that [word starts rank above inner matches](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/fuzzy.test.ts#L14) and that [highlight indices always point at the query's characters](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/fuzzy.test.ts#L24). What these leave open is in [Not tested](#not-tested).
+**Testing.** [`tests/vitals.test.ts`](tests/vitals.test.ts) [checks the ratings](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/vitals.test.ts#L5) against the published Web Vitals thresholds: a good and a poor limit each for LCP, CLS, INP and TTFB (Time to First Byte). Of those eight limits it pins three: LCP's good limit on both sides, and the poor limits of LCP and INP against loosening. [`tests/fuzzy.test.ts`](tests/fuzzy.test.ts) checks that [word starts rank above inner matches](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/fuzzy.test.ts#L14) and that [highlight indices always point at the query's characters](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/fuzzy.test.ts#L24). What these leave open is in [Not tested](#not-tested).
 
 **Source.** [`vitals.ts`](src/lib/vitals.ts) · [`field/stats.ts`](src/lib/field/stats.ts) · [`DevOverlays.tsx`](src/components/DevOverlays.tsx) · [`fuzzy.ts`](src/lib/fuzzy.ts) · [`CommandMenu.tsx`](src/components/CommandMenu.tsx)
 
@@ -1199,7 +1199,7 @@ The choices that shape the code: the alternative each one rules out, what it buy
 * **Render source pages from the files on disk** ([§4](#4--literate-source)), instead of hand-written excerpts. *Buys:* the pages cannot drift from the code. *Costs:* comments are published as prose, so they have to be written to be read.
 * **Test with `node:test` and type stripping** ([`tests/`](tests)), instead of Jest or Vitest. *Buys:* no test framework to install, and tests run on the toolchain CI already has. *Costs:* Node 22.18+ or 23.6+, only TypeScript syntax that can be erased (no enums, no namespaces), and tested modules import each other by relative `.ts` paths, not `@/` aliases.
 * **Write a 66-line property harness** ([`tests/support/property.ts`](tests/support/property.ts)), instead of a property-testing library. *Buys:* replayable seeds without a dependency. *Costs:* no shrinking: a failure prints its seed and input, not a minimal case.
-* **Answer 501 from the contact route until delivery exists**, instead of pretending to accept messages. *Buys:* an honest answer ([Contact API](#contact-api)). *Costs:* the form cannot be used until a provider is connected.
+* **Answer 501 from the contact route until delivery exists**, instead of pretending to accept messages. *Buys:* a caller is told the message was not delivered ([Contact API](#contact-api)). *Costs:* the form cannot be used until a provider is connected.
 
 <p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
 
@@ -1336,7 +1336,7 @@ npm run build
 
 ## History
 
-There are 187 commits up to `19121afd`, in a linear history with no merges. The ten milestones below are chosen from the 15 that have a message. The other 172 have only `-` as their message: 129 from November and December 2025, 13 from 2026-07-31, 15 from October 2026 and 15 from December 2026.
+There are 187 commits up to `19121afd`, in a linear history with no merges. The ten milestones below are chosen from the 15 that have a message.
 
 * **2025-11-22** · First upload&nbsp;· [`5c9d8025`](https://github.com/667700996/Mk.02-React-WebStudio/commit/5c9d8025)
 * **2025-12-04** · Build output ignored&nbsp;· [`e896dd3c`](https://github.com/667700996/Mk.02-React-WebStudio/commit/e896dd3c)
@@ -1348,6 +1348,8 @@ There are 187 commits up to `19121afd`, in a linear history with no merges. The 
 * **2026-12-18** · Benchmark harness; a quadratic scan in the lexer fixed&nbsp;· [`a0ad22fe`](https://github.com/667700996/Mk.02-React-WebStudio/commit/a0ad22fe)
 * **2026-12-18** · Hardening across engines&nbsp;· [`394eae0f`](https://github.com/667700996/Mk.02-React-WebStudio/commit/394eae0f)
 * **2026-12-18** · The four rendering paths on the colophon&nbsp;· [`b1e146fa`](https://github.com/667700996/Mk.02-React-WebStudio/commit/b1e146fa)
+
+The other 172 commits have only `-` as their message: 129 from November and December 2025, 13 from 2026-07-31, 15 from October 2026 and 15 from December 2026.
 
 <p align="right"><sub><a href="#top">↑ Back to top</a></sub></p>
 
