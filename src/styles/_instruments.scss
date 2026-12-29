@@ -381,7 +381,7 @@
       border-radius: 50%;
       background: var(--bg);
       box-shadow: inset 0 0 0 1.5px var(--fg);
-      transition: transform var(--dur-2) var(--ease-out);
+      @include motion { transition: transform var(--dur-2) var(--ease-out); }
     }
 
     &::-moz-range-thumb {
@@ -696,12 +696,17 @@
     border-radius: 50%;
     background: var(--fg);
 
-    &[data-run] {
-      animation: easing-run 1.2s both;
+    @include motion {
+      &[data-run] { animation: easing-run 1.2s both; }
     }
   }
 
   .button { margin-top: var(--s-6); }
+
+  // Its only job is to start a movement the visitor has asked not to see.
+  @media (prefers-reduced-motion: reduce) {
+    .button { display: none; }
+  }
 }
 
 @keyframes easing-run {
@@ -753,9 +758,11 @@
     border-radius: 50%;
     background: var(--fg);
 
-    &[data-run] {
-      animation-name: spring-run;
-      animation-fill-mode: both;
+    @include motion {
+      &[data-run] {
+        animation-name: spring-run;
+        animation-fill-mode: both;
+      }
     }
   }
 
@@ -786,6 +793,10 @@
   }
 
   .button { margin-top: var(--s-6); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .button { display: none; }
+  }
 }
 
 @keyframes spring-run {

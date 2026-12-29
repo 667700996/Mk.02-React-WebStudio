@@ -226,6 +226,10 @@ ul {
   }
 }
 
+:root[data-motion='paused'] .status-dot::after {
+  content: none;
+}
+
 @keyframes pulse {
   0% { transform: scale(1); opacity: 0.6; }
   70%, 100% { transform: scale(3.2); opacity: 0; }
@@ -413,6 +417,18 @@ ul {
 
 @keyframes progress {
   to { transform: scaleX(1); }
+}
+
+// Under reduced motion every state still changes, at once: no transition, nudge or scroll-driven
+// bar moves. Entrances and loops are already opt-in through the `motion` mixin.
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+
+  .scroll-progress { display: none; }
 }
 
 #main:focus {

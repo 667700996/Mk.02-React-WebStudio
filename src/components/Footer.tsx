@@ -2,6 +2,7 @@ import Link from 'next/link';
 import BrandMark from '@/components/BrandMark';
 import Icon from '@/components/Icon';
 import LocalTime from '@/components/LocalTime';
+import MotionToggle from '@/components/MotionToggle';
 import ThemeSwitch from '@/components/ThemeSwitch';
 import { siteConfig } from '@/lib/siteConfig';
 
@@ -70,7 +71,10 @@ export default function Footer() {
           <span>
             <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
           </span>
-          <ThemeSwitch />
+          <div className="footer__controls">
+            <MotionToggle />
+            <ThemeSwitch />
+          </div>
         </div>
       </div>
     </footer>

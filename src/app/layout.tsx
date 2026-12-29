@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import localFont from 'next/font/local';
 import { Suspense } from 'react';
 import './globals.scss';
 import Analytics from '@/components/Analytics';
@@ -16,14 +16,17 @@ import { getSortedPostsData } from '@/lib/posts';
 import { siteConfig } from '@/lib/siteConfig';
 import { themeInitScript } from '@/lib/themeScript';
 
-const sans = Geist({
-  subsets: ['latin'],
+// Geist ships with the repository (src/assets/fonts), so a build needs no network.
+const sans = localFont({
+  src: '../assets/fonts/geist-latin.woff2',
+  weight: '100 900',
   variable: '--font-geist',
   display: 'swap',
 });
 
-const mono = Geist_Mono({
-  subsets: ['latin'],
+const mono = localFont({
+  src: '../assets/fonts/geist-mono-latin.woff2',
+  weight: '100 900',
   variable: '--font-geist-mono',
   display: 'swap',
 });

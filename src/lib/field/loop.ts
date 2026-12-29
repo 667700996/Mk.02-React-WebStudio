@@ -47,6 +47,8 @@ export type FieldDependencies = {
 /** Steps simulated for the still image shown under reduced motion: enough for trails to form. */
 const STILL_STEPS = 180;
 const REPORT_EVERY = 500;
+/** After a context is rebuilt, frames must still be arriving this long later, in ms. */
+const PROBATION = 1000;
 const MAX_DPR = 2;
 /** 16,384 particles over a 1440 × 900 hero: the density the ink was tuned at. */
 const REFERENCE_DENSITY = 16_384 / (1440 * 900);
@@ -105,6 +107,7 @@ function drive(gl: FieldRenderer, init: FieldInit, emit: (message: FromField) =>
   let last = 0;
   let time = Math.random() * 1000; // Start somewhere new in the field each visit.
   let gpuMs: number | null = null;
+  let drawn = false; // Whether the canvas holds a picture yet.
 
   // The pointer is eased in the loop, so a burst of events never produces a jolt.
   const pointer = { x: 0.5, y: 0.5, strength: 0, vx: 0, vy: 0 };
@@ -173,6 +176,7 @@ function drive(gl: FieldRenderer, init: FieldInit, emit: (message: FromField) =>
     pointer.vy *= drag;
 
     const measured = gl.frame({ time, dt, pointer });
+    drawn = true;
     if (measured !== null) gpuMs = measured;
 
     windowIntervals.push(interval);
@@ -184,6 +188,21 @@ function drive(gl: FieldRenderer, init: FieldInit, emit: (message: FromField) =>
     if (now - windowStart >= REPORT_EVERY) report();
   };
 
+  // A rebuilt context can look healthy and still be dead: after a GPU process crash Chrome 159
+  // delivers two or three more frames to a WebGPU worker canvas, then none, with no error. So a
+  // restore counts only once frames keep coming.
+  let unproven = false;
+  let probation: ReturnType<typeof setTimeout> | undefined;
+  const prove = () => {
+    clearTimeout(probation);
+    if (!unproven || !frame) return;
+    probation = setTimeout(() => {
+      if (!frame) return; // Hidden meanwhile; `start` asks again.
+      if (performance.now() - last > PROBATION / 2) giveUp();
+      else unproven = false;
+    }, PROBATION);
+  };
+
   const start = () => {
     if (frame || reduced || !visible) return;
     last = performance.now();
@@ -193,6 +212,7 @@ function drive(gl: FieldRenderer, init: FieldInit, emit: (message: FromField) =>
       last = now;
       tick(now);
     });
+    prove();
   };
 
   const stop = () => {
@@ -206,6 +226,7 @@ function drive(gl: FieldRenderer, init: FieldInit, emit: (message: FromField) =>
   const still = () => {
     const calm = { x: 0.5, y: 0.5, strength: 0, vx: 0, vy: 0 };
     for (let i = 0; i < STILL_STEPS; i++) gl.frame({ time: time + i / 60, dt: 1 / 60, pointer: calm });
+    drawn = true;
     report();
   };
 
@@ -218,10 +239,31 @@ function drive(gl: FieldRenderer, init: FieldInit, emit: (message: FromField) =>
   };
   let ended = false;
 
+  const end = () => {
+    ended = true;
+    stop();
+    clearTimeout(stillTimer);
+    clearTimeout(probation);
+    gl.dispose();
+  };
+
+  const giveUp = () => {
+    end();
+    emit({ type: 'failed', api: gl.api });
+  };
+
   applyTier();
   gl.setColors(init.theme);
   emit({ type: 'ready', api: gl.api, gpuTimer: gl.gpuTimer, capacity: gl.capacity });
   if (reduced) still();
+
+  gl.watch((event) => {
+    if (ended) return;
+    if (event === 'failed') return giveUp();
+    unproven = true;
+    if (frame) prove();
+    else if (drawn) still(); // A rebuilt context starts blank, and no frame is coming to fill it.
+  });
 
   return {
     handle(message: ToField) {
@@ -259,9 +301,10 @@ function drive(gl: FieldRenderer, init: FieldInit, emit: (message: FromField) =>
           return;
         case 'motion':
           reduced = message.reduced;
+          // Hold the moment motion stopped at; only a field that never moved needs a still.
           if (reduced) {
             stop();
-            still();
+            if (!drawn) still();
           } else start();
           return;
         case 'visible':
@@ -270,10 +313,7 @@ function drive(gl: FieldRenderer, init: FieldInit, emit: (message: FromField) =>
           else stop();
           return;
         case 'dispose':
-          ended = true;
-          stop();
-          clearTimeout(stillTimer);
-          gl.dispose();
+          end();
           return;
         default:
           unreachable(message);

@@ -15,7 +15,7 @@
  * is requested and every resource rebuilt; the page never notices beyond a blink.
  */
 
-import { fitWithin, look, pointSize, type FieldColors, type FieldRenderer, type FrameInput } from './backend.ts';
+import { fitWithin, look, pointSize, type FieldColors, type FieldRenderer, type FieldRendererEvent, type FrameInput } from './backend.ts';
 import { fade, LOOK_UNIFORM_SIZE, points, simulate, SIMULATION_UNIFORM_SIZE } from './wgsl.ts';
 
 type Canvas = HTMLCanvasElement | OffscreenCanvas;
@@ -134,6 +134,7 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
   let lost = false;
   let disposed = false;
   let failed = false;
+  let notify: (event: FieldRendererEvent) => void = () => {};
   let gpuMs: number | null = null;
   let timingPending = false;
   let r: Resources;
@@ -200,10 +201,10 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
     });
 
     // Anything that still goes wrong at runtime is fatal for this backend: stop drawing, say so
-    // once, and leave the page as it would be without a field — never a console flood.
+    // once, and let the page start over on the other API — never a console flood.
     device.onuncapturederror = (event) => {
       if (failed) return;
-      failed = true;
+      fail();
       console.warn('Field: WebGPU error, stopping.', (event as GPUUncapturedErrorEvent).error.message);
     };
 
@@ -235,6 +236,13 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
     };
   }
 
+  /** Nothing more will be drawn here. The canvas is spent; only a fresh one can take WebGL2. */
+  function fail() {
+    if (failed) return;
+    failed = true;
+    notify('failed');
+  }
+
   /** On loss, start over with a fresh device — unless the loss was ours, or no device is left. */
   function watch(device: GPUDevice) {
     void device.lost.then(async (info) => {
@@ -246,13 +254,20 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
         return;
       }
       if (!next) {
-        failed = true; // Stays dark; the page is complete without it.
+        fail();
         return;
       }
-      r = build(next.device, next.timestamps, next.pipelines);
+      try {
+        r = build(next.device, next.timestamps, next.pipelines);
+      } catch {
+        next.device.destroy();
+        fail();
+        return;
+      }
       timingPending = false;
       watch(next.device);
       lost = false;
+      notify('restored');
     });
   }
 
@@ -267,6 +282,10 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
     },
     get lost() {
       return lost || failed;
+    },
+    watch(listener) {
+      notify = listener;
+      if (failed) listener('failed');
     },
     get maxDimension() {
       return r.device.limits.maxTextureDimension2D;

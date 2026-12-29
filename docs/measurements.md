@@ -2,16 +2,16 @@
 
 [← Back to the README](../README.md#-performance)
 
-The README's measured figures, those in [Performance](../README.md#-performance), the check-pipeline timings and the accessibility audit, came from the procedures below, run on 2026-12-21 on an Apple M4 (Mac16,12) with Node 22.18.0 and Google Chrome 159; the demo was recorded on 2026-12-28, and the mutation checks and the HUD JS breakdown loads were run on 2026-12-23. Counted figures, such as tests, lines and files, are recomputed from the repository. Re-run a procedure to check a number, or to measure your own machine.
+The README's measured figures, those in [Performance](../README.md#-performance), the check-pipeline timings and the accessibility audit, came from the procedures below, run on 2026-12-21 on an Apple M4 (Mac16,12) with Node 22.18.0 and Google Chrome 159; the demo was recorded on 2026-12-28, and most mutation checks were run on 2026-12-23. The bundle sizes, the HUD JS breakdown, the accessibility audit and the checks marked so below were run again on 2026-12-29, on the code as it is now. Counted figures, such as tests, lines and files, are recomputed from the repository. Re-run a procedure to check a number, or to measure your own machine.
 
 ## Repository commands
 
-* **55 tests:** `npm test` (and `PROPERTY_RUNS=1000 npm test`, as CI runs it)
+* **63 tests:** `npm test` (and `PROPERTY_RUNS=1000 npm test`, as CI runs it)
 * **Script times (lint 1.6&nbsp;s, typecheck 1.1&nbsp;s, test 0.5&nbsp;s, build 8.9&nbsp;s, check 11.4&nbsp;s):** `time npm run <script>`, idle machine, warm cache, after one discarded run. The four steps sum to 12.0&nbsp;s unrounded; their rounded values add to 12.1
 * **Hot-path medians:** `npm run bench`, three runs on an idle machine. The bench labels the literate run 2,718 lines because splitting each file on newlines also counts the empty string after its final newline; `wc -l` counts 2,703
 * **Page and bundle sizes:** the route table printed by `npm run build`, and gzip with `-9n` on each file in `.next/` for the last two rows of the README's Bundle table
 * **55 prerendered routes:** the `routes` of `.next/prerender-manifest.json` after `npm run build` (the Next.js progress counter says 58)
-* **Home page JavaScript, 129.3&nbsp;kB:** the scripts in `.next/server/app/index.html` except the `noModule` polyfills, each compressed by gzip with `-9n`, summed: what the page loads before the field starts. The field's two chunks, below, come on top
+* **Home page JavaScript, 131.3&nbsp;kB:** the scripts in `.next/server/app/index.html` except the `noModule` polyfills, each compressed by gzip with `-9n`, summed: what the page loads before the field starts. The field's two chunks, below, come on top
 * **Field chunk sizes:** `gzip -9nc .next/static/chunks/<chunk>.js | wc -c` for the two chunks the worker loads; `-n` leaves the file name out of the header, as a server does
 
 ## Accessibility audit
@@ -91,11 +91,11 @@ The HUD, four-path, audit and demo runs used `next start -p 3124`, which serves 
 
 In the four-path loads no script was new to the HTTP cache, only each `?field=` document and, in the last load, four small route-prefetch responses (not scripts); only the first WebGL2 load compiled its shaders; and every one of them inherited the dark theme the profile already held.
 
-<a id="hud-js"></a>The HUD's JS row (132 in the README's HUD screenshot, labelled kB) is not the build's figure. It adds up the body size of every script the page fetched, as sent, and divides by 1,024, so its kB are KiB ([`vitals.ts:89-93`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L89-L93), [`vitals.ts:172`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L172)). On 2026-12-23, in a fresh profile, the home page served by a rebuild of the same commit (byte-identical chunk files) again showed 132. That load's scripts break down as follows:
+<a id="hud-js"></a>The HUD's JS row (134 in the README's HUD screenshot, labelled kB) is not the build's figure. It adds up the body size of every script the page fetched, as sent, and divides by 1,024, so its kB are KiB ([`vitals.ts:89-93`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L89-L93), [`vitals.ts:172`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L172)). On 2026-12-29, in a fresh profile, the home page showed 134; the demo, recorded a day earlier from the code before that day's changes, shows 132. The scripts of the 134 load break down as follows:
 
-* the README's 129.3&nbsp;kB row plus the worker's entry script, in KiB: about 128&nbsp;KiB;
-* the page chunks of `/about`, `/blog`, `/contact` and `/source`, which Next.js prefetches for the links in view: 3.7&nbsp;KiB in that load (another load may prefetch fewer of these chunks, as a later recheck did, and still show 132);
-* the difference between what the server sent and `gzip -9n`: about 0.6&nbsp;KiB, because the server compresses a little less tightly and sends files under 1&nbsp;KiB uncompressed.
+* the README's 131.3&nbsp;kB row plus the worker's entry script, in KiB: about 130&nbsp;KiB;
+* the page chunks of `/about`, `/blog`, `/contact` and `/source`, which Next.js prefetches for the links in view: 3.8&nbsp;KiB in that load (another load may prefetch fewer of these chunks);
+* the difference between what the server sent and `gzip -9n`: about 0.7&nbsp;KiB, because the server compresses a little less tightly and sends files under 1&nbsp;KiB uncompressed.
 
 GPU time needs timer queries: `timestamp-query` in WebGPU, `EXT_disjoint_timer_query_webgl2` in WebGL2. Without them the HUD shows `n/a`.
 
@@ -109,6 +109,8 @@ The README's [Not tested](../README.md#not-tested) index comes from mutation run
 
 No test runs the shaders, and the canvas-claim order has no test either, although one with a stub `navigator.gpu` and a canvas that records its `getContext` calls could pin it in Node. These, and behaviours with no test file at all, such as the security headers in `next.config.ts`, are listed from reading the code and the tests, not from a mutation.
 
+The code added on 2026-12-29 was checked the same day, by the same procedure on the current files: the stall rule, the held frame under reduced motion, the check on a rebuilt context and the stored settings. The other values in the table below come from the earlier runs; for the backoff, its growth, the overrun, the headroom, the percentile and the T3 start, a few passing values were run again and still pass.
+
 <a id="ci-scale"></a>**Caught only at CI's scale.** At least four changes pass at the default property runs and fail only at CI's 1,000 runs: making the governor's overrun rule act on a single window, removing its clearing of the overrun count when an on-time window comes between two overruns, reading each window's 95th percentile instead of its 90th, and setting the spring's stop positions back to a fixed two decimals of a percentage, a bug listed under [Hard problems, and what solved them](../README.md#hard-problems-and-what-solved-them). Some window lengths behave the same way; the [Governor ranges](#governor-ranges) list them.
 
 <a id="governor-ranges"></a>**Governor ranges.** The values each governor constant can take with every test still passing, at the default property runs and at 1,000 (`src/lib/field/governor.ts`):
@@ -120,6 +122,8 @@ No test runs the shaders, and the canvas-claim order has no test either, althoug
 | Backoff growth, 2 | 1.5, 3, 4 | 1, 1.25, 1.49 |
 | 30&nbsp;Hz idle GPU, 8&nbsp;ms | 2.51 to 14 | ≤&nbsp;2.5, 14.01 |
 | History, 240 | 66 to 665 | 65, 666 |
+| Pause threshold, 250&nbsp;ms | 100 to 330 | 340 |
+| Stall run, 3 | 3, 4 | 1, 2, 5, 8 |
 | Window percentile, 0.9 | 0 to 0.933 (frames 1 to 28) | 0.94, 0.95&nbsp;† (frame 29); 0.97, 1 (frame 30) |
 | Window, 30 frames | 1&nbsp;to&nbsp;6, 11&nbsp;to&nbsp;18, 21&nbsp;to&nbsp;35, 37&nbsp;to&nbsp;59, 61&nbsp;to&nbsp;79, 81&nbsp;to&nbsp;84, 88, 95, 96 | 7&nbsp;to&nbsp;10, 19&nbsp;to&nbsp;20&nbsp;†; 36, 60, 80, 85&nbsp;to&nbsp;87, 89&nbsp;to&nbsp;94, 97&nbsp;to&nbsp;100, 110, 120, 150 |
 | Overrun, 1.45 | 1.06 to 1.64 | 1.05, 1.645 |

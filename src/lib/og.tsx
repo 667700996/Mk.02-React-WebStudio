@@ -1,33 +1,27 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 import { siteConfig } from '@/lib/siteConfig';
 
 export const ogSize = { width: 1200, height: 630 };
 
-async function loadGoogleFont(family: string, weight: number) {
-  try {
-    // Without a browser user agent Google Fonts serves TrueType, which the renderer accepts.
-    const css = await (await fetch(`https://fonts.googleapis.com/css2?family=${family}:wght@${weight}`)).text();
-    const url = css.match(/src: url\((.+?)\) format\('(?:opentype|truetype)'\)/)?.[1];
-    return url ? await (await fetch(url)).arrayBuffer() : null;
-  } catch {
-    return null; // Offline builds fall back to the renderer's default face.
-  }
-}
+/** TrueType, because the card renderer cannot read WOFF2. Read from the repository, never the network. */
+const loadFont = (file: string) => readFile(join(process.cwd(), 'src/assets/fonts', file));
 
 type OgCardProps = { kicker: string; title: string; subtitle: string; footnote: string };
 
 /** Shared card for every generated social image: same grid, same type, same single signal. */
 export async function renderOgCard({ kicker, title, subtitle, footnote }: OgCardProps) {
   const [regular, semibold, mono] = await Promise.all([
-    loadGoogleFont('Geist', 400),
-    loadGoogleFont('Geist', 600),
-    loadGoogleFont('Geist+Mono', 400),
+    loadFont('geist-regular.ttf'),
+    loadFont('geist-semibold.ttf'),
+    loadFont('geist-mono-regular.ttf'),
   ]);
   const fonts = [
-    regular && { name: 'Geist', data: regular, weight: 400 as const, style: 'normal' as const },
-    semibold && { name: 'Geist', data: semibold, weight: 600 as const, style: 'normal' as const },
-    mono && { name: 'Geist Mono', data: mono, weight: 400 as const, style: 'normal' as const },
-  ].filter(Boolean) as NonNullable<ConstructorParameters<typeof ImageResponse>[1]>['fonts'];
+    { name: 'Geist', data: regular, weight: 400 as const, style: 'normal' as const },
+    { name: 'Geist', data: semibold, weight: 600 as const, style: 'normal' as const },
+    { name: 'Geist Mono', data: mono, weight: 400 as const, style: 'normal' as const },
+  ];
 
   const titleSize = title.length > 28 ? 84 : title.length > 12 ? 120 : 220;
 

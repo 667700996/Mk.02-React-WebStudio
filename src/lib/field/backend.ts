@@ -16,6 +16,9 @@ export type FrameInput = {
   pointer: { x: number; y: number; strength: number; vx: number; vy: number };
 };
 
+/** `restored`: a lost GPU context was rebuilt, with a blank canvas. `failed`: it never will be. */
+export type FieldRendererEvent = 'restored' | 'failed';
+
 export interface FieldRenderer {
   readonly api: FieldApi;
   /** Particles allocated; the drawn count may be any number up to this. */
@@ -24,6 +27,8 @@ export interface FieldRenderer {
   readonly gpuTimer: boolean;
   /** True while the GPU context is lost and being restored. */
   readonly lost: boolean;
+  /** Called when the GPU context comes back, or is given up for good. */
+  watch(listener: (event: FieldRendererEvent) => void): void;
   readonly count: number;
   /** Drawing-buffer size in device pixels. */
   readonly resolution: readonly [number, number];

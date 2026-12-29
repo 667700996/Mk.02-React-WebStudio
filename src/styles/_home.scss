@@ -88,19 +88,34 @@
     &__rail { animation-delay: 360ms; }
   }
 
-  // Live readout from the field; absolutely placed so its arrival never shifts layout.
+  // Absolutely placed, so neither the readout's arrival nor the pause control shifts layout.
   &__field {
     position: absolute;
     right: var(--gutter);
     margin-top: calc(clamp(var(--s-9), 14vh, 176px) - var(--s-6));
+    min-height: 32px;
+    transform: translateY(-8px);
+  }
+
+  // Live readout from the field. Out of flow, so that it cannot push its neighbour when it arrives.
+  &__readout {
+    position: absolute;
+    top: 0;
+    right: calc(100% + var(--s-4));
     display: flex;
+    align-items: center;
     gap: var(--s-3);
+    height: 32px;
+    white-space: nowrap;
     color: var(--fg-3);
     font-variant-numeric: tabular-nums;
 
     @include motion {
       animation: fade-in var(--dur-4) var(--ease-out) both;
     }
+
+    // The pause control is not shown there, so nothing stands to its right.
+    @media (prefers-reduced-motion: reduce) { right: 0; }
 
     @include down($bp-md) { display: none; }
   }

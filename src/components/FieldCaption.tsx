@@ -11,7 +11,7 @@ export default function FieldCaption() {
   if (!field) return null;
 
   return (
-    <p className="hero__field t-meta" aria-hidden="true">
+    <p className="hero__readout t-meta" aria-hidden="true">
       <span>Field</span>
       <span>{field.particles.toLocaleString('en-US')} particles</span>
       <span>{field.api === 'webgpu' ? 'WebGPU compute' : 'WebGL2 transform feedback'}</span>

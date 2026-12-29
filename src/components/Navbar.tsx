@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import BrandMark from '@/components/BrandMark';
 import Icon from '@/components/Icon';
 import { openCommandMenu } from '@/components/CommandMenu';
+import { useSingleKeysOff } from '@/lib/shortcuts';
 import { siteConfig } from '@/lib/siteConfig';
 
 const sectionIds = siteConfig.navLinks
@@ -48,6 +49,7 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const activeSection = useActiveSection(pathname === '/');
+  const keysOff = useSingleKeysOff();
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -105,7 +107,7 @@ export default function Navbar() {
               type="button"
               className="kbd-trigger"
               onClick={openCommandMenu}
-              aria-keyshortcuts="Meta+K Control+K /"
+              aria-keyshortcuts={keysOff ? 'Meta+K Control+K' : 'Meta+K Control+K /'}
               aria-haspopup="dialog"
             >
               <Icon name="search" />

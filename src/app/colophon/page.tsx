@@ -55,10 +55,10 @@ const principles = [
 ] as const;
 
 const commitments = [
-  ['Keyboard', 'Every action is reachable: ⌘K / for commands, ← → between cases, arrow keys inside radio groups.'],
+  ['Keyboard', 'Every action is reachable: ⌘K / for commands, ← → between cases, arrow keys inside radio groups. The command menu turns single-key shortcuts off.'],
   ['Focus', 'A visible, high-contrast ring everywhere; dialogs trap and restore focus natively.'],
   ['Contrast', 'Text meets WCAG AA in both themes, verified with axe-core on every route.'],
-  ['Motion', 'prefers-reduced-motion stops loops, transitions, and view-transition morphs.'],
+  ['Motion', 'prefers-reduced-motion stops loops, transitions, and view-transition morphs. A pause control stops every loop for everyone else.'],
 ] as const;
 
 export default function ColophonPage() {

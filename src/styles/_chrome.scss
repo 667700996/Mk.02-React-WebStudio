@@ -342,6 +342,39 @@ kbd,
   }
 }
 
+.footer__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+// Pause control for everything that moves by itself. Nothing does without JavaScript or under
+// reduced motion, so it shows only where it has something to stop.
+.motion-toggle {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding-inline: 12px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--fg-2);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  transition: color var(--dur-2) var(--ease-standard);
+
+  .icon { width: 14px; height: 14px; }
+
+  @include motion {
+    .js & { display: inline-flex; }
+  }
+
+  @include hover {
+    &:hover { color: var(--fg); }
+  }
+}
+
 // Segmented theme switch
 .theme-switch {
   display: inline-flex;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { FieldRenderer, FrameInput } from '../src/lib/field/backend.ts';
+import type { FieldRenderer, FieldRendererEvent, FrameInput } from '../src/lib/field/backend.ts';
 import { tiers } from '../src/lib/field/governor.ts';
 import { runField, type Scheduler } from '../src/lib/field/loop.ts';
 import type { FieldInit, FromField } from '../src/lib/field/protocol.ts';
@@ -10,11 +10,15 @@ function fakeRenderer() {
   const calls = { frames: [] as FrameInput[], resizes: [] as Array<[number, number]>, counts: [] as number[], disposed: 0 };
   let count = 0;
   let resolution: readonly [number, number] = [1, 1];
+  let notify: (event: FieldRendererEvent) => void = () => {};
   const renderer: FieldRenderer = {
     api: 'webgpu',
     capacity: tiers[tiers.length - 1].particles,
     gpuTimer: false,
     lost: false,
+    watch: (listener) => {
+      notify = listener;
+    },
     maxDimension: 8192,
     get count() {
       return count;
@@ -40,7 +44,7 @@ function fakeRenderer() {
       calls.disposed++;
     },
   };
-  return { renderer, calls };
+  return { renderer, calls, notify: (event: FieldRendererEvent) => notify(event) };
 }
 
 /** A clock that only moves when told to: each `advance` fires the pending frame callback. */
@@ -60,6 +64,10 @@ function fakeScheduler() {
     scheduler,
     get scheduled() {
       return pending.size;
+    },
+    /** Lets time pass without a frame. */
+    skip(ms: number) {
+      now += ms;
     },
     /** Runs `frames` frames, `interval` ms apart. */
     run(frames: number, interval = 1000 / 60) {
@@ -90,7 +98,7 @@ function setup(options: { init?: Partial<FieldInit>; renderer?: FieldRenderer | 
     createRenderer: async () => (options.renderer === undefined ? fake.renderer : options.renderer),
     scheduler: clock.scheduler,
   });
-  return { controller, messages, clock, calls: fake.calls };
+  return { controller, messages, clock, calls: fake.calls, notify: fake.notify };
 }
 
 test('messages sent before the backend exists are queued and replayed in order', async () => {
@@ -207,4 +215,65 @@ test('under reduced motion, a burst of resizes renders one still, not one per ev
   await new Promise((resolve) => setTimeout(resolve, 200));
   assert.equal(calls.frames.length, before + 180);
   controller.handle({ type: 'dispose' });
+});
+
+test('motion turned off mid-visit holds the last frame, and resumes from it', async () => {
+  const { controller, clock, calls } = setup();
+  await flush();
+  controller.handle({ type: 'visible', visible: true });
+  clock.run(20);
+  controller.handle({ type: 'motion', reduced: true });
+  clock.run(20);
+  assert.equal(calls.frames.length, 20, 'no still is rendered over the frame on screen');
+  assert.equal(clock.scheduled, 0);
+  controller.handle({ type: 'motion', reduced: false });
+  clock.run(5);
+  assert.equal(calls.frames.length, 25);
+});
+
+test('a renderer that fails for good ends the loop and says so once', async () => {
+  const { controller, messages, clock, calls, notify } = setup();
+  await flush();
+  controller.handle({ type: 'visible', visible: true });
+  clock.run(5);
+  notify('failed');
+  notify('failed');
+  controller.handle({ type: 'resize', size: { width: 10, height: 10, dpr: 1 } });
+  clock.run(5);
+  assert.equal(calls.frames.length, 5);
+  assert.equal(calls.disposed, 1);
+  assert.deepEqual(messages.filter((message) => message.type === 'failed'), [{ type: 'failed', api: 'webgpu' }]);
+  assert.equal(messages.at(-1)?.type, 'failed', 'no stats follow for a field that is gone');
+});
+
+test('a rebuilt context is redrawn when no frame is coming to fill it', async () => {
+  const { controller, clock, calls, notify } = setup({ init: { reducedMotion: true } });
+  await flush();
+  notify('restored');
+  assert.equal(calls.frames.length, 360, 'the still, twice');
+
+  controller.handle({ type: 'motion', reduced: false });
+  controller.handle({ type: 'visible', visible: true });
+  clock.run(3);
+  notify('restored');
+  assert.equal(calls.frames.length, 363, 'a running loop fills the canvas by itself');
+});
+
+test('a rebuilt context whose frames stop arriving is given up; one that keeps drawing is kept', async () => {
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 1100));
+  const dead = setup();
+  const alive = setup();
+  await flush();
+  for (const field of [dead, alive]) {
+    field.controller.handle({ type: 'visible', visible: true });
+    field.clock.run(5);
+    field.notify('restored');
+    field.clock.run(2);
+  }
+  // The fake clock stands still between frames, so silence has to be told to it.
+  dead.clock.skip(1000);
+  await wait();
+  assert.equal(dead.messages.at(-1)?.type, 'failed');
+  assert.ok(alive.messages.every((message) => message.type !== 'failed'));
+  alive.controller.handle({ type: 'dispose' });
 });

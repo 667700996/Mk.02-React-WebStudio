@@ -81,6 +81,23 @@ test('isolated spikes and pauses are not mistaken for overload', () => {
   }, { runs: 40 });
 });
 
+test('a tier below 4 fps is stepped down, though no window ever fills', () => {
+  const { governor, path } = simulate(() => 1000 / 3, { seconds: 20 });
+  assert.equal(governor.tier, 0);
+  assert.ok(path.every((step) => step.reason === 'overrun'));
+  assert.ok(path[0].at <= 1_500, `first step at ${path[0].at} ms`);
+
+  // Two in a row — a tab switch, then a hitch on return — are still a pause.
+  const governed = createGovernor({ tierCount: tiers.length, initial: 2 });
+  let now = 0;
+  for (let i = 0; i < 300; i++) {
+    const interval = i % 10 < 2 ? 900 : 1000 / 60;
+    now += interval;
+    governed.sample(interval, now);
+  }
+  assert.equal(governed.tier, 2);
+});
+
 test('a busy GPU vetoes upgrades even while frames are on time', () => {
   const { governor, path } = simulate(() => noisy(1000 / 60), { gpu: () => 12 });
   assert.equal(governor.tier, 2);

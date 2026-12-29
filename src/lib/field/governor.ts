@@ -51,8 +51,10 @@ export type GovernorOptions = {
 
 export type GovernorDecision = { tier: number; reason: 'overrun' | 'headroom' } | null;
 
-/** Intervals longer than this are pauses (background tab, breakpoint), not slow frames. */
+/** One interval longer than this is a pause (background tab, breakpoint), not a slow frame. */
 const PAUSE = 250;
+/** This many of them back to back is no pause: the tier runs below 4 fps and has to go. */
+const STALL_RUN = 3;
 
 const percentile = (sorted: number[], p: number) => sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))];
 
@@ -75,6 +77,7 @@ export function createGovernor({
   let refresh = 1000 / 60;
 
   let overruns = 0;
+  let stalls = 0;
   let headroomSince: number | null = null;
   let changedAt = -Infinity;
   const failedAt = new Array<number>(tierCount).fill(-Infinity);
@@ -102,6 +105,17 @@ export function createGovernor({
     refresh = Math.max(1000 / 240, Math.min(1000 / 60, p10));
   };
 
+  /** This tier could not hold its budget: remember, and lengthen its sentence. */
+  const stepDown = (now: number): GovernorDecision => {
+    failedAt[tier] = now;
+    penalty[tier] = Math.min(maxBackoff, penalty[tier] ? penalty[tier] * 2 : backoff);
+    overruns = 0;
+    stalls = 0;
+    changedAt = now;
+    tier -= 1;
+    return { tier, reason: 'overrun' };
+  };
+
   return {
     get tier() {
       return tier;
@@ -119,8 +133,12 @@ export function createGovernor({
         // A pause is not evidence either way: start the window over.
         samples = [];
         headroomSince = null;
-        return null;
+        // A run of them is. No window can fill at that pace, so the run itself is the verdict.
+        stalls = interval > PAUSE ? stalls + 1 : 0;
+        if (stalls < STALL_RUN || tier === 0 || now - changedAt < cooldown) return null;
+        return stepDown(now);
       }
+      stalls = 0;
 
       if (gpuMs !== null) lastGpu = gpuMs;
       samples.push(interval);
@@ -140,13 +158,7 @@ export function createGovernor({
         headroomSince = null;
         overruns += 1;
         if (overruns < overrunWindows || tier === 0) return null;
-        // This tier could not hold its budget: remember, and lengthen its sentence.
-        failedAt[tier] = now;
-        penalty[tier] = Math.min(maxBackoff, penalty[tier] ? penalty[tier] * 2 : backoff);
-        overruns = 0;
-        changedAt = now;
-        tier -= 1;
-        return { tier, reason: 'overrun' };
+        return stepDown(now);
       }
 
       overruns = 0;

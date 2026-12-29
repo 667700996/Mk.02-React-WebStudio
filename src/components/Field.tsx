@@ -6,6 +6,7 @@ import type { FieldApi } from '@/lib/field/backend';
 import { initialTier } from '@/lib/field/governor';
 import type { FieldInit, FieldSize, FieldTheme, FromField, ToField } from '@/lib/field/protocol';
 import { publishFieldStats } from '@/lib/field/stats';
+import { motionPaused } from '@/lib/motion';
 
 const REDUCED = '(prefers-reduced-motion: reduce)';
 const DARK = '(prefers-color-scheme: dark)';
@@ -60,6 +61,7 @@ export default function Field() {
     let init: FieldInit | null = null;
     let worker: Worker | null = null;
     let fellBack = false;
+    let recovered = false;
     const teardown: Array<() => void> = [];
 
     // The transport changes over the field's life (worker → main-thread fallback), and the
@@ -94,13 +96,23 @@ export default function Field() {
             fallBack();
             break;
           }
-          host.dataset.state = 'unsupported';
-          host.replaceChildren();
-          publishFieldStats(null);
+          giveUp();
+          break;
+        case 'failed':
+          // WebGPU is gone for good, and a canvas never changes API: start over on a fresh one, once.
+          if (message.api === 'webgpu' && !recovered) recover();
+          else giveUp();
           break;
         case 'tier':
           break;
       }
+    };
+
+    const giveUp = () => {
+      transport = null;
+      host.dataset.state = 'unsupported';
+      host.replaceChildren();
+      publishFieldStats(null);
     };
 
     const createCanvas = () => {
@@ -125,6 +137,19 @@ export default function Field() {
       worker?.terminate();
       worker = null;
       void startOnMainThread();
+    }
+
+    /** WebGPU failed under a running field: the same thread again, on WebGL2. */
+    function recover() {
+      recovered = true;
+      transport = null;
+      delete host!.dataset.state;
+      publishFieldStats(null);
+      init = { ...init!, prefer: 'webgl2' };
+      if (worker) {
+        worker.terminate();
+        startInWorker();
+      } else void startOnMainThread();
     }
 
     const startInWorker = () => {
@@ -158,7 +183,7 @@ export default function Field() {
       init = {
         size: measure(host),
         theme: readTheme(),
-        reducedMotion: matchMedia(REDUCED).matches,
+        reducedMotion: matchMedia(REDUCED).matches || motionPaused.get(),
         tier: initialTier({
           cores: navigator.hardwareConcurrency,
           memory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
@@ -195,8 +220,9 @@ export default function Field() {
       darkQuery.addEventListener('change', syncTheme);
 
       const reducedQuery = matchMedia(REDUCED);
-      const syncMotion = () => send({ type: 'motion', reduced: reducedQuery.matches });
+      const syncMotion = () => send({ type: 'motion', reduced: reducedQuery.matches || motionPaused.get() });
       reducedQuery.addEventListener('change', syncMotion);
+      const unsubscribeMotion = motionPaused.subscribe(syncMotion);
 
       // Pointer events are coalesced to one message per frame; layout is read only then.
       let pending: PointerEvent | null = null;
@@ -235,6 +261,7 @@ export default function Field() {
         document.removeEventListener('visibilitychange', syncVisibility);
         darkQuery.removeEventListener('change', syncTheme);
         reducedQuery.removeEventListener('change', syncMotion);
+        unsubscribeMotion();
         window.removeEventListener('pointermove', onPointerMove);
         document.removeEventListener('pointerout', onPointerOut);
       });

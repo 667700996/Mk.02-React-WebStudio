@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { hasModifier, isLetterKey, isTypingContext } from '@/lib/keyboard';
 import { useFieldStats } from '@/lib/field/stats';
 import { toggleOverlay, useOverlays } from '@/lib/overlays';
+import { singleKeysOff } from '@/lib/shortcuts';
 import { formatBytes, formatMs, rate, useVitals } from '@/lib/vitals';
 
 const SAMPLES = 48;
@@ -180,7 +181,7 @@ function GridOverlay() {
           </span>
         ))}
       </div>
-      <p className="grid-overlay__legend">12 col · fluid gutter · 8pt rhythm — press G to hide</p>
+      <p className="grid-overlay__legend">12 col · fluid gutter · 8pt rhythm — G or Search to hide</p>
     </div>
   );
 }
@@ -191,7 +192,7 @@ export default function DevOverlays() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (hasModifier(event) || isTypingContext(event)) return;
+      if (singleKeysOff.get() || hasModifier(event) || isTypingContext(event)) return;
       if (isLetterKey(event, 'g')) toggleOverlay('grid');
       else if (isLetterKey(event, 'p')) toggleOverlay('hud');
     };

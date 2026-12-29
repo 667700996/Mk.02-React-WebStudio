@@ -67,9 +67,9 @@ The HUD's pixels are as recorded. Around it, each pixel's distance from the page
 <p align="center">
 <a href="#four-paths"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/particles-dark.svg"><img src="docs/media/metrics/particles-light.svg" width="134" alt="65,536 particles at the top quality tier, simulated on the GPU each frame"></picture></a>
 <a href="#four-paths"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/paths-dark.svg"><img src="docs/media/metrics/paths-light.svg" width="134" alt="4 render paths: WebGPU or WebGL2, each in a worker or on the main thread"></picture></a>
-<a href="#-quality-and-correctness"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/tests-dark.svg"><img src="docs/media/metrics/tests-light.svg" width="134" alt="55 tests, with 1,000 runs per property in CI"></picture></a>
+<a href="#-quality-and-correctness"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/tests-dark.svg"><img src="docs/media/metrics/tests-light.svg" width="134" alt="63 tests, with 1,000 runs per property in CI"></picture></a>
 <a href="#-accessibility"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/axe-dark.svg"><img src="docs/media/metrics/axe-light.svg" width="134" alt="0 accessibility violations found by an automated axe-core audit of 15 routes in both themes, at a 1440×900 viewport"></picture></a>
-<a href="#bundle"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/js-dark.svg"><img src="docs/media/metrics/js-light.svg" width="134" alt="129.3 kB of gzipped JavaScript that the home page of the production build loads before the field starts; the field loads up to 10.9 kB more after first paint"></picture></a>
+<a href="#bundle"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/js-dark.svg"><img src="docs/media/metrics/js-light.svg" width="134" alt="131.3 kB of gzipped JavaScript that the home page of the production build loads before the field starts; the field loads up to 11.1 kB more after first paint"></picture></a>
 <a href="package.json"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/deps-dark.svg"><img src="docs/media/metrics/deps-light.svg" width="134" alt="8 npm runtime dependencies, dev dependencies aside, with no UI kit and no animation library"></picture></a>
 </p>
 
@@ -80,9 +80,9 @@ The HUD's pixels are as recorded. Around it, each pixel's distance from the page
 
 - **65,536 particles.** The top tier of the [quality governor](#a-quality-governor-not-a-guess), simulated on the GPU each frame ([Four paths](#four-paths)).
 - **4 render paths.** WebGPU or WebGL2, each in a worker or on the main thread ([Four paths](#four-paths)).
-- **55 tests.** `npm test` runs them all, and CI sets 1,000 runs per property ([Quality and correctness](#-quality-and-correctness)).
+- **63 tests.** `npm test` runs them all, and CI sets 1,000 runs per property ([Quality and correctness](#-quality-and-correctness)).
 - **0 axe violations.** An automated axe-core audit covered 15 routes in both themes, at a 1440×900 viewport ([procedure](docs/measurements.md#accessibility-audit)).
-- **129.3&nbsp;kB of home page JavaScript.** The gzip size of what the production build loads before the field starts; the field loads up to 10.9&nbsp;kB more after first paint ([Bundle](#bundle)).
+- **131.3&nbsp;kB of home page JavaScript.** The gzip size of what the production build loads before the field starts; the field loads up to 11.1&nbsp;kB more after first paint ([Bundle](#bundle)).
 - **8 dependencies.** The npm runtime dependencies in [`package.json`](package.json), dev dependencies aside, with no UI kit and no animation library.
 
 </details>
@@ -149,7 +149,7 @@ Each reason names the place to check it, on a local copy ([Quick start](#-quick-
 - **Its source is part of the site.** `/source` typesets 15 modules, shaders included, from the files on disk. A test fails if a single code line is lost ([Literate source](#literate-source)).
 - **Its motion is solved, not scripted.** Each spring has an exact solution, compiled to a CSS `linear()` easing, and an independent RK4 integrator checks it. The colophon at `/colophon` plots every curve beside its stops ([Springs compiled to CSS](#springs-compiled-to-css)).
 - **Its renderer can be swapped while you watch.** Two complete GPU backends sit behind one interface. Open `/?field=webgl2` or `/?field=main`, then compare the HUD's GPU and frame p95 rows ([Usage](#-usage)).
-- **Its claims come with their checks.** `npm test` runs 55 tests, and a failing property prints the seed that replays it. The axe-core audit has a written [procedure](docs/measurements.md#accessibility-audit).
+- **Its claims come with their checks.** `npm test` runs 63 tests, and a failing property prints the seed that replays it. The axe-core audit has a written [procedure](docs/measurements.md#accessibility-audit).
 - **It stays light.** The site has 8 runtime dependencies, no UI kit and no animation library. The field's loop, renderers and shaders load after first paint ([`package.json`](package.json), [Performance](#-performance)).
 
 <p align="right"><a href="#-contents">↑&nbsp;Contents</a> · <a href="#top">↑&nbsp;Back&nbsp;to&nbsp;top</a></p>
@@ -162,8 +162,8 @@ The screenshots are 1440×900 at 2× density, and GitHub shows the set that matc
 
 <table>
   <tr>
-    <td width="50%" valign="top"><a href="docs/media/home-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/home-dark.webp"><img src="docs/media/home-light.webp" alt="Home page: the headline “Make complexity feel inevitable.” over a faint particle field, a status row with availability, location, coordinates and local time, and the field caption: 65,536 particles, WebGPU compute, off main thread, 3.2 ms GPU"></picture></a><br><sub><b>Home.</b> The particle field runs behind the headline, and its caption reports the backend, the thread and the GPU time.</sub></td>
-    <td width="50%" valign="top"><a href="docs/media/hud-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/hud-dark.webp"><img src="docs/media/hud-light.webp" alt="Home page with the performance HUD open: 60 fps, frame interval p50 16.7 ms and p99 16.8 ms, LCP 60 ms, CLS 0.000, INP 32 ms, 0 long frames, JS 132 kB; field: WebGPU in the worker, 65,536 particles, a 2880×1718 buffer, GPU about 3.2 ms, p95 16.7 ms"></picture></a><br><sub><b>HUD (<kbd>P</kbd>).</b> Frame histogram, Web Vitals for this visit, and field telemetry.</sub></td>
+    <td width="50%" valign="top"><a href="docs/media/home-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/home-dark.webp"><img src="docs/media/home-light.webp" alt="Home page: the headline “Make complexity feel inevitable.” over a faint particle field, a status row, and the field caption (65,536 particles, WebGPU compute, off main thread, GPU time) beside a Pause motion button"></picture></a><br><sub><b>Home.</b> The particle field runs behind the headline, and its caption reports the backend, the thread and the GPU time. The button beside it pauses all motion.</sub></td>
+    <td width="50%" valign="top"><a href="docs/media/hud-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/hud-dark.webp"><img src="docs/media/hud-light.webp" alt="Home page with the performance HUD open: 60 fps, frame interval p50 16.7 ms and p99 16.8 ms, LCP about 60 ms, CLS 0.000, INP 24 ms, JS 134 kB; field: WebGPU in the worker, 65,536 particles, a 2880×1718 buffer, GPU under 2 ms, p95 about 16.7 ms"></picture></a><br><sub><b>HUD (<kbd>P</kbd>).</b> Frame histogram, Web Vitals for this visit, and field telemetry.</sub></td>
   </tr>
   <tr>
     <td valign="top"><a href="docs/media/command-menu-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/command-menu-dark.webp"><img src="docs/media/command-menu-light.webp" alt="Command menu open with the query “gov”, showing the source module “Quality governor”, the action “Toggle layout grid” and the page “Colophon”, grouped by Source, Actions and Navigate"></picture></a><br><sub><b>Command menu (<kbd>⌘</kbd>+<kbd>K</kbd>).</b> Fuzzy ranking across source modules, actions and pages.</sub></td>
@@ -194,7 +194,7 @@ The screenshots are 1440×900 at 2× density, and GitHub shows the set that matc
     <td valign="top"><a href="docs/media/blog-post-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/blog-post-dark.webp"><img src="docs/media/blog-post-light.webp" alt="The post “Commonline Launch Blueprint”, with its category, date, reading time, tags and the start of its body text"></picture></a><br><sub><b>Insights.</b> Markdown and MDX posts with build-time highlighting, also published as RSS.</sub></td>
   </tr>
   <tr>
-    <td colspan="2" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/contact-dark.webp"><img src="docs/media/contact-light.webp" width="100%" alt="Contact page with a form for name, email, company, reason and message"></picture><br><sub><b>Contact.</b> Until a delivery provider is connected, the form's route answers 501 (<a href="#contact-api">Contact API</a>).</sub></td>
+    <td colspan="2" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/contact-dark.webp"><img src="docs/media/contact-light.webp" width="100%" alt="Contact page with a form for name, email, company, reason and message"></picture><br><sub><b>Contact.</b> The form drafts the message in the visitor's email app; it does not use the API route, which answers 501 (<a href="#contact-api">Contact API</a>).</sub></td>
   </tr>
 </table>
 
@@ -228,9 +228,9 @@ Then:
 
 _Those commands need Node, npm and a network; the field needs a browser with WebGPU or WebGL2._
 
-- **Node 22.18+ or 23.6+.** `npm test` and `npm run bench` run TypeScript directly through Node's type stripping (the commands are under [Reference](#-reference)). Next.js 15.5 itself needs only Node 18.18+, so `npm run dev` may work on older versions while the tests do not. CI uses Node 22; `package.json` declares no `engines` field.
+- **Node 22.18+ or 23.6+.** `npm test` and `npm run bench` run TypeScript directly through Node's type stripping (the commands are under [Reference](#-reference)). Next.js 15.5 itself needs only Node 18.18+, so `npm run dev` may work on older versions while the tests do not. CI uses Node 22, and `package.json` declares the same range in its `engines` field.
 - **npm.** The lockfile is `package-lock.json`, and `npm ci` reproduces its exact tree, as CI does.
-- **Network access during `next build`.** The root layout loads Geist through `next/font/google` ([`app/layout.tsx`](src/app/layout.tsx)), and the social cards fetch their fonts from Google Fonts. Both sources go to the network on a build without a warm `.next/cache`, as in CI. With no network the build stops with ``Failed to fetch `Geist` from Google Fonts``; when the font host fails for every face of one social card, it stops with `Error: No fonts are loaded` ([FAQ and troubleshooting](#-faq-and-troubleshooting)).
+- **No network during `next build`.** The Geist fonts of the pages and the social cards are files in [`src/assets/fonts/`](src/assets/fonts), so the build fetches nothing. On 2026-12-29 a build with an empty `.next/` and outgoing web traffic blocked ran to the end.
 - **For the field, a browser with WebGPU or WebGL2.** Without either, the page is complete and the field is absent.
 
 For the production build:
@@ -263,6 +263,11 @@ _Once the site runs, keyboard shortcuts open its instruments and one query param
 
 <kbd>/</kbd>, <kbd>P</kbd>, <kbd>G</kbd> and the case-study arrows stay quiet while you type, while a dialog is open, and inside a radio group, listbox or slider ([`isTypingContext`](src/lib/keyboard.ts)); <kbd>⌘</kbd>+<kbd>K</kbd> and <kbd>Ctrl</kbd>+<kbd>K</kbd> work everywhere, and close the menu when it is open. Letter shortcuts also work on non-Latin keyboard layouts, because they fall back to the physical key ([`keyboard.test.ts`](tests/keyboard.test.ts)).
 
+Two actions in the command menu change how the site behaves, and both choices last until they are undone:
+
+- **Pause motion.** It stops everything that moves by itself, as the button under the hero and in every footer does ([Accessibility](#-accessibility)).
+- **Turn off single-key shortcuts.** It silences <kbd>/</kbd>, <kbd>P</kbd> and <kbd>G</kbd>; <kbd>⌘</kbd>+<kbd>K</kbd> and <kbd>Ctrl</kbd>+<kbd>K</kbd> still open the menu.
+
 The query string chooses the field's path:
 
 - **`/`.** WebGPU if available, else WebGL2; in a worker if the canvas can be transferred to one, else on the main thread.
@@ -293,20 +298,20 @@ The diagram shows what crosses between the four owners:
 %%{init: {'theme':'base','fontFamily':'Helvetica, Arial, sans-serif','look':'classic','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; } .flowchart-link { stroke-width: 2px; } .transition { stroke-width: 2px; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'#fafaf9','clusterBorder':'#8b8b92','titleColor':'#5c5c62','edgeLabelBackground':'#ffffff','textColor':'#111112'}}}%%
 flowchart TB
   accTitle: What crosses between the four owners
-  accDescr: The build hands the main thread static HTML and the spring easings as CSS. The main thread sends the worker typed messages, the last of them dispose; the worker answers with ready, stats every 500 ms and tier changes, or unsupported. The worker sends the GPU uniforms and draw commands every frame; only GPU timings come back, never particles.
+  accDescr: The build hands the main thread static HTML and the spring easings as CSS. The main thread sends the worker typed messages, the last of them dispose; the worker answers with ready, stats every 500 ms and tier changes, or with unsupported or failed. The worker sends the GPU uniforms and draw commands every frame; only GPU timings come back, never particles.
   build(["Build"])
   main["Main thread"]
   worker["Worker"]
   gpu["GPU"]:::sig
   build -- "static HTML · CSS easings" --> main
   main -- "init · resize · pointer ·<br/>theme · motion ·<br/>visible · dispose" --> worker
-  worker -- "ready · stats every 500 ms ·<br/>tier changes · unsupported" --> main
+  worker -- "ready · stats every 500 ms ·<br/>tier changes ·<br/>unsupported · failed" --> main
   worker -- "uniforms and draw<br/>commands, every frame" --> gpu
   gpu -. "GPU time only,<br/>never the particles" .-> worker
   classDef sig fill:#ff4f00,stroke:#ff4f00,color:#111112
 ```
 
-The messages are typed in [`protocol.ts`](src/lib/field/protocol.ts). At boot the field waits until the browser is idle, so it does not compete with first paint; a worker that finds no GPU context reports unsupported, and the page retries once on the main thread.
+The messages are typed in [`protocol.ts`](src/lib/field/protocol.ts). At boot the field waits until the browser is idle, so it does not compete with first paint; a worker that finds no GPU context reports unsupported, and the page retries once on the main thread. A renderer that fails later reports failed ([Failure handling](#failure-handling)).
 
 <details>
 <summary><b>Boot sequence, step by step</b></summary>
@@ -521,6 +526,7 @@ classDiagram
     +setOpacity(opacity) void
     +resize(width, height) void
     +frame(input) gpuMs or null
+    +watch(listener) void
     +dispose() void
   }
   class createWebGPURenderer {
@@ -550,7 +556,7 @@ classDiagram
   runField --> Governor : asks for a tier
 ```
 
-**The frame loop.** It is a small state machine ([`loop.ts:187-282`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/loop.ts#L187-L282)). Inside Ready, unlabelled arrows into Still mean reduced motion: at the start, or turned on later. A still is also redrawn after a resize or a theme change.
+**The frame loop.** It is a small state machine ([`loop.ts`](src/lib/field/loop.ts)). Inside Ready, unlabelled arrows into Still mean reduced motion or the pause control. If either is on at the start, the loop renders one picture; turned on later, it holds the last frame. A still is redrawn after a resize, a theme change or a rebuilt GPU context.
 
 The state diagram shows the loop's states and transitions:
 
@@ -558,7 +564,7 @@ The state diagram shows the loop's states and transitions:
 %%{init: {'theme':'base','fontFamily':'Helvetica, Arial, sans-serif','look':'classic','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; } .flowchart-link { stroke-width: 2px; } .transition { stroke-width: 2px; } .statediagram-cluster rect.inner { fill: #e4e4e0 !important; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#78787e','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','textColor':'#111112','edgeLabelBackground':'#ffffff','compositeBackground':'transparent','compositeTitleBackground':'#f4f4f2','compositeBorder':'#8b8b92','stateLabelColor':'#111112','transitionColor':'#78787e','transitionLabelColor':'#111112'}}}%%
 stateDiagram-v2
   accTitle: Loop lifecycle
-  accDescr: Booting becomes Ready, Unsupported or Released. Ready starts in Still under reduced motion and in Paused otherwise. Paused and Running swap as the field enters and leaves the view; turning reduced motion on from either renders a still, and turning it off runs again only when the field is in view. A still is redrawn after a resize or a theme change. Messages queued during boot are replayed in order; a missing GPU API is reported, not thrown; a dispose that arrives during boot frees the GPU when the renderer lands; after dispose nothing reaches the renderer. Dispose always ends in Released.
+  accDescr: Booting becomes Ready, Unsupported or Released. Ready starts in Still under reduced motion or the pause control, and in Paused otherwise. Paused and Running swap as the field enters and leaves the view; turning either setting on holds the last frame as a still, and turning it off runs again only when the field is in view. A still is redrawn after a resize, a theme change or a rebuilt GPU context. Messages queued during boot are replayed in order; a missing GPU API is reported, not thrown; a dispose that arrives during boot frees the GPU when the renderer lands; after dispose nothing reaches the renderer. Dispose always ends in Released, and a renderer that is lost for good in Failed.
   direction TB
   [*] --> Booting: init
   Booting --> Ready: renderer ready,<br/>queue replayed
@@ -576,15 +582,19 @@ stateDiagram-v2
     Still --> Paused: motion, off screen
   }
   Ready --> Released: dispose
+  Ready --> Failed: GPU lost for good
   Released --> [*]
   Unsupported --> [*]
+  Failed --> [*]
 ```
 
 **Choosing a path.** A canvas accepts one kind of context for its whole life, so WebGPU claims the canvas only once a device and every pipeline exist, and any refusal before then falls back to WebGL2. The one gap is a throw after the claim, while configuring the WebGPU context or filling the first buffer. On the worker paths the page retries once on a fresh main-thread canvas ([`Field.tsx:93`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/components/Field.tsx#L93)), which tries WebGPU first again, so a failure that repeats is not recovered; the main-thread paths have no retry. With neither API present the field never boots ([`Field.tsx:57`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/components/Field.tsx#L57)). The order of attempts is in [`select.ts`](src/lib/field/select.ts).
 
-<a id="failure-handling"></a>**Failure handling.** A lost WebGPU device is replaced: a new one is requested and every resource rebuilt ([`webgpu.ts:238-256`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/webgpu.ts#L238-L256)). The WebGL2 renderer asks for a restore of a lost context and rebuilds after it ([`renderer.ts:248-261`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/renderer.ts#L248-L261)). A loss with no replacement device, and any other WebGPU runtime error, are not recovered: the field stays blank or frozen. The drawing buffer is also clamped to the largest size each API allows.
+<a id="failure-handling"></a>**Failure handling.** A lost WebGPU device is replaced: a new one is requested and every resource rebuilt ([`webgpu.ts`](src/lib/field/webgpu.ts)). The WebGL2 renderer asks for a restore of a lost context and rebuilds after it ([`renderer.ts`](src/lib/field/renderer.ts)). The drawing buffer is also clamped to the largest size each API allows.
 
-**Cost.** On an Apple M4, each of the four paths held 65,536 particles at a frame p95 of 16.7–16.8&nbsp;ms, with GPU times of 3.20–3.81&nbsp;ms. Each path was read once, in its own load; the three HUD loads of the default path read GPU times of 3.20–4.19&nbsp;ms ([Performance](#-performance)). After first paint the field loads up to 10.9&nbsp;kB gzip more: two chunks on the worker path, one on the main-thread path ([Bundle](#bundle)).
+A rebuild counts only once frames keep arriving, because in headless Chrome&nbsp;159 a WebGPU canvas in a worker stopped a few frames after a crash of the GPU process, with no error. If they stop, if no replacement device is granted, or on any other WebGPU runtime error, the loop ends and reports `failed`. The page then starts the field again on WebGL2, once, on a fresh canvas in the same thread ([`Field.tsx`](src/components/Field.tsx)). This was checked in Chrome by crashing the GPU process, with and without a replacement device, and by injecting an error.
+
+**Cost.** On an Apple M4, each of the four paths held 65,536 particles at a frame p95 of 16.7–16.8&nbsp;ms, with GPU times of 3.20–3.81&nbsp;ms. Each path was read once, in its own load; the three HUD loads of the default path read GPU times of 3.20–4.19&nbsp;ms ([Performance](#-performance)). After first paint the field loads up to 11.1&nbsp;kB gzip more: two chunks on the worker path, one on the main-thread path ([Bundle](#bundle)).
 
 **Tests.** [`loop.test.ts`](tests/loop.test.ts) drives the real loop with a fake renderer and a fake clock. It covers:
 
@@ -597,12 +607,14 @@ stateDiagram-v2
 - [pointer easing](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/loop.test.ts#L170)
 - [one still per burst of resizes](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/loop.test.ts#L201)
 - [nothing after dispose](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/loop.test.ts#L189)
+- motion turned off mid-visit, which holds the last frame
+- a renderer that fails for good, reported once
+- a rebuilt context, redrawn when no frame is coming and given up when its frames stop
 
-**Limits.** [Not tested](#not-tested) lists what the tests leave open. The field itself has four limits:
+**Limits.** [Not tested](#not-tested) lists what the tests leave open. The field itself has three limits:
 
 - **Frame rate.** Neither the fade nor the ink is the same per second at 60&nbsp;Hz and 120&nbsp;Hz. The floor is subtracted per&nbsp;frame, not per second. Ink is per frame too: each particle deposits the same amount every frame, whatever the frame interval ([`loop.ts:124-128`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/loop.ts#L124-L128)). At 120&nbsp;Hz a texel under a moving particle therefore receives about twice as many deposits. How long a single deposit lasts depends on the tier and the field's size ([Decay](docs/field-uniforms.md#decay-webgpu-group0-binding1-of-the-fade-pipeline)).
-- **No replacement device.** If none is granted ([`webgpu.ts:248-251`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/webgpu.ts#L248-L251)), the loss handler only marks the field as failed and never asks the page for a fresh canvas. The field therefore does not fall back to WebGL2. It stays blank or frozen until the home page loads again, by a reload or by a link from another page of the site.
-- **Any other WebGPU runtime error.** It stops the field, leaving it blank or frozen ([`webgpu.ts:202-208`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/webgpu.ts#L202-L208)). Its error handler logs one warning, and the browser reports each error as well.
+- **One restart.** The page restarts a failed field once, and only from WebGPU to WebGL2. If WebGL2 then fails too, or was the first choice, the field is removed and the page goes on without it.
 - **Drawing buffer.** It is clamped on both APIs, to the largest size allowed. On WebGL2 that is the GPU's largest texture and viewport. On WebGPU it is the device's default of 8,192&nbsp;px, because the device is requested without raised limits ([`webgpu.ts:109`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/webgpu.ts#L109), [`webgpu.ts:292`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/webgpu.ts#L292), [`renderer.ts:265`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/renderer.ts#L265) and [`renderer.ts:296`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/renderer.ts#L296)).
 
 </details>
@@ -622,7 +634,7 @@ The flowchart follows one full window of frame intervals through the governor's 
 %%{init: {'theme':'base','fontFamily':'Helvetica, Arial, sans-serif','look':'classic','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; } .flowchart-link { stroke-width: 2px; } .transition { stroke-width: 2px; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'#fafaf9','clusterBorder':'#8b8b92','titleColor':'#5c5c62','edgeLabelBackground':'#ffffff','textColor':'#111112'}}}%%
 flowchart TD
   accTitle: What the governor does with each window of frame intervals
-  accDescr: An interval over 250 ms, or one that is not positive, counts as a pause and restarts the window. A full window of 30 intervals updates the learned refresh rate, the 10th percentile of the last 240 intervals. Within 1 s of the last change the tier is held. If the window's p90 is over 1.45 times refresh for the second window running, the tier steps down, and the failed tier's backoff starts at 2 s and doubles with each later failure. If p90 has been under 1.2 times refresh for 3 s, GPU time is at most half of refresh and the next tier's backoff is over, the tier steps up. Otherwise the tier is held.
+  accDescr: An interval over 250 ms, or one that is not positive, counts as a pause and restarts the window; three in a row over 250 ms step the tier down. A full window of 30 intervals updates the learned refresh rate, the 10th percentile of the last 240 intervals. Within 1 s of the last change the tier is held. If the window's p90 is over 1.45 times refresh for the second window running, the tier steps down, and the failed tier's backoff starts at 2 s and doubles with each later failure. If p90 has been under 1.2 times refresh for 3 s, GPU time is at most half of refresh and the next tier's backoff is over, the tier steps up. Otherwise the tier is held.
   l("a full window of<br/>30 intervals:<br/>learn refresh,<br/>p10 of the last 240")
   l --> c{{"tier changed in<br/>the last 1 s?"}}
   c -- yes --> h1(["hold the tier"])
@@ -643,7 +655,7 @@ flowchart TD
 
 **Principle.** Frame intervals are collected in windows of 30. A refresh rate is **learned** from the 10th percentile of the last 240 intervals and clamped to 60–240&nbsp;Hz (30&nbsp;Hz only when a steady 30&nbsp;fps comes with an idle GPU). _Refresh_ is its interval in milliseconds. The learned rate is the device's own fastest recent pace, which need not be the display's ([The learned rate on real displays](#the-learned-rate-on-real-displays)).
 
-Quality then moves one tier at a time. A step down is quick, because a dropped frame is felt at once; a step up is slow. A tier that failed is retried only after a backoff that doubles with each further failure, the same idea as TCP congestion control[^tcp]. A pause, meaning an interval over 250&nbsp;ms or one that is not positive, empties the window.
+Quality then moves one tier at a time. A step down is quick, because a dropped frame is felt at once; a step up is slow. A tier that failed is retried only after a backoff that doubles with each further failure, the same idea as TCP congestion control[^tcp]. A pause, meaning an interval over 250&nbsp;ms or one that is not positive, empties the window; three long ones in a row step the tier down.
 
 **Each rule in full.** Every name links to its source lines.
 
@@ -651,7 +663,8 @@ Quality then moves one tier at a time. A step down is quick, because a dropped f
 - [**Headroom**](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L151-L166): p90 < 1.2&nbsp;×&nbsp;refresh for **3&nbsp;s** counted from the end of the first such window, and GPU time ≤&nbsp;½&nbsp;refresh; up one tier.
 - [**Cooldown**](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L134-L137): no change within 1&nbsp;s of the last one.
 - [**Backoff**](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L145): 2&nbsp;s for a failed tier, doubling to a 60&nbsp;s cap ([`governor.ts:69`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L69)).
-- [**Pause**](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L118-L123): an interval over 250&nbsp;ms, or one that is not positive, restarts the window and the headroom wait, because a pause is not load. The loop stops while a tab is hidden, and its first interval on return is 0. The rule cannot tell a slow frame from a pause, though, so a tier that runs below 4&nbsp;fps, or stalls that long at least once in every 30&nbsp;frames, never completes a window and is never stepped down.
+- [**Pause**](src/lib/field/governor.ts): an interval over 250&nbsp;ms, or one that is not positive, restarts the window and the headroom wait, because a pause is not load. The loop stops while a tab is hidden, and its first interval on return is 0.
+- [**Stall**](src/lib/field/governor.ts): **3**&nbsp;intervals over 250&nbsp;ms in a row are load, not a pause, so a tier that runs below 4&nbsp;fps steps down without waiting for a window. The cooldown still applies.
 - [**30&nbsp;Hz**](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L94-L102): a steady 30&nbsp;fps counts as a 30&nbsp;Hz display only while the GPU is idle (under 8&nbsp;ms). Where there is no GPU timer, a real 30&nbsp;Hz cap is therefore held to the 60&nbsp;Hz budget, and the field settles at T0, the lowest tier ([`governor.test.ts:59-63`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/governor.test.ts#L59-L63)).
 
 **The five tiers.** The table lists them, and where a device starts.
@@ -719,13 +732,14 @@ In that run the field holds 16,384 particles and probes 32,768 at 3.5, 9.9, 16.3
 - [learns a 120&nbsp;Hz display](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/governor.test.ts#L45) and holds it to a 120&nbsp;Hz budget;
 - [refuses to read an overloaded 30&nbsp;fps as a 30&nbsp;Hz display](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/governor.test.ts#L59), unless the GPU proves it idle;
 - [ignores isolated spikes](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/governor.test.ts#L76);
+- steps a tier below 4&nbsp;fps down to T0, and still reads two long frames in a row as a pause;
 - [lets a busy GPU veto upgrades](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/governor.test.ts#L84), even while frames are on time;
 - [never leaves the tier range](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/governor.test.ts#L90), whatever it is fed (a property test);
 - [starts conservatively](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/governor.test.ts#L102) on constrained hardware.
 
 **Limits.** [Not tested](#not-tested) lists what the tests leave open. The rules themselves have two limits:
 
-- **Slow tiers.** The pause rule cannot tell a slow frame from a pause, so a tier that runs below 4&nbsp;fps is never stepped down.
+- **Isolated stalls.** One or two long frames look like a pause. A tier that stalls past 250&nbsp;ms at least once in every 30&nbsp;frames, but never three times in a row, completes no window and is not stepped down.
 - **Hopeless tiers.** The backoff stops at 60&nbsp;s, so a tier that never fits is still probed about once a minute.
 
 </details>
@@ -905,7 +919,7 @@ flowchart LR
 
 The regex rule is the classic one. A `/` starts a regex when it follows an operator, an opening bracket or parenthesis, either brace, a semicolon or a keyword such as `return`, unless it is plainly a JSX tag (`</tag>` or `/>`). After `)`, `]`, an identifier or a number it is division.
 
-**Cost.** Parsing all 15 modules, 2,703&nbsp;lines by `wc -l`, takes a median of 1.76&nbsp;ms ([Hot paths](#hot-paths)). The commit that fixed the quadratic look-behind, [`a0ad22f`](https://github.com/667700996/Mk.02-React-WebStudio/commit/a0ad22fe), recorded 42&nbsp;ms → 5&nbsp;ms on that day's modules.
+**Cost.** Parsing all 15 modules, 2,703&nbsp;lines by `wc -l` at the measured commit, takes a median of 1.76&nbsp;ms ([Hot paths](#hot-paths)). The commit that fixed the quadratic look-behind, [`a0ad22f`](https://github.com/667700996/Mk.02-React-WebStudio/commit/a0ad22fe), recorded 42&nbsp;ms → 5&nbsp;ms on that day's modules.
 
 **Tests.** In [`literate.test.ts`](tests/literate.test.ts):
 
@@ -1118,9 +1132,15 @@ A replay runs the whole suite; see [Property tests without a framework](#propert
 
 <br>
 
-[`siteConfig.ts`](src/lib/siteConfig.ts) holds the name, tagline, location, canonical URL (`https://commonline.studio`), navigation and social links. The canonical URL feeds the sitemap, the RSS feed and the social cards; no deployment is linked from this README. The social links are configuration and the README does not repeat them; the GitHub one names an account that does not exist.
+[`siteConfig.ts`](src/lib/siteConfig.ts) holds the name, tagline, location, canonical URL (`https://commonline.studio`), navigation and social links. The canonical URL feeds the sitemap, the RSS feed and the social cards; no deployment is linked from this README. The social links are configuration and the README does not repeat them; the GitHub one is the author's account, and the other three have not been checked.
 
-The theme choice is stored in `localStorage['theme']` (`light` or `dark`; removed means "follow the system"). An inline script applies it before first paint, so the page never flashes ([`themeScript.ts`](src/lib/themeScript.ts)).
+Three choices are kept in `localStorage`; removing a key restores the default:
+
+- **`theme`.** `light` or `dark`; without it the site follows the system.
+- **`motion`.** `paused` while the pause control is on ([`motion.ts`](src/lib/motion.ts)).
+- **`single-key-shortcuts`.** `off` while <kbd>/</kbd>, <kbd>P</kbd> and <kbd>G</kbd> are turned off ([`shortcuts.ts`](src/lib/shortcuts.ts)).
+
+An inline script applies the theme and the pause before first paint, so the page never flashes ([`themeScript.ts`](src/lib/themeScript.ts)).
 
 [`next.config.ts`](next.config.ts) turns on React strict mode, removes `X-Powered-By`, and sends four security headers: `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, and a `Permissions-Policy` that disables camera, microphone and geolocation.
 
@@ -1133,7 +1153,7 @@ The theme choice is stored in `localStorage['theme']` (`light` or `dark`; remove
 
 <br>
 
-`POST /api/contact` takes a JSON body. The same validator runs in the form and on the server ([`contact.ts`](src/lib/contact.ts)). The fields:
+`POST /api/contact` takes a JSON body. The same validator runs in the form and on the server ([`contact.ts`](src/lib/contact.ts)). The form itself never calls the route: it opens a draft in the visitor's email app ([`ContactForm.tsx`](src/components/contact/ContactForm.tsx)). The fields:
 
 | Name | What it does |
 | :-- | :-- |
@@ -1205,19 +1225,19 @@ The two APIs time slightly different work. WebGPU's timestamps run from the comp
 > [!TIP]
 > Load matters. With a server and a browser running on the same machine, the five benchmarks read 3–4× slower: 0.58&nbsp;ms, 0.09&nbsp;ms, 3.4&nbsp;ms, 5.5&nbsp;ms and 6.1&nbsp;µs, in list order. Compare runs on an idle machine.
 
-<a id="bundle"></a>**Bundle.** The first three rows come from the route table that `npm run build` prints, the last two from each file in `.next/` through gzip with `-9n`:
+<a id="bundle"></a>**Bundle.** These sizes were measured again on 2026-12-29, on the code as it is now. The first three rows come from the route table that `npm run build` prints, the last two from each file in `.next/` through gzip with `-9n`:
 
 | Item | Size |
 | :-- | --: |
-| The home route's own JavaScript | 5.52&nbsp;kB |
-| Home page first load, as Next.js reports it | 116&nbsp;kB |
+| The home route's own JavaScript | 6.41&nbsp;kB |
+| Home page first load, as Next.js reports it | 117&nbsp;kB |
 | Shared by all routes | 103&nbsp;kB |
-| Home page JavaScript before the field starts, root layout included | 129.3&nbsp;kB |
-| Field worker entry and loop, fetched after first paint | 10.9&nbsp;kB |
+| Home page JavaScript before the field starts, root layout included | 131.3&nbsp;kB |
+| Field worker entry and loop, fetched after first paint | 11.1&nbsp;kB |
 
-Sizes are gzip. The first-load figure from Next.js leaves out the 13.3&nbsp;kB root-layout chunk; counting it gives the 129.3&nbsp;kB row, polyfills for old browsers aside. The HUD's JS row (132 in the HUD screenshot) counts in KiB and includes scripts fetched later; the [HUD's JS breakdown](docs/measurements.md#hud-js) gives the parts.
+Sizes are gzip. The first-load figure from Next.js leaves out the 14.0&nbsp;kB root-layout chunk; counting it gives the 131.3&nbsp;kB row, polyfills for old browsers aside. The HUD's JS row (134 in the HUD screenshot) counts in KiB and includes scripts fetched later; the [HUD's JS breakdown](docs/measurements.md#hud-js) gives the parts.
 
-The two chunks in the last row are 3.0&nbsp;kB and 26.1&nbsp;kB before compression: the worker's entry with the governor, and the loop with both backends and their shaders. The governor also ships in the home page's own chunk, about 0.7&nbsp;kB gzip, because `Field.tsx` imports its starting-tier function from it. On the main-thread path the page fetches only the loop chunk and uses the home page chunk's copy of the governor.
+The two chunks in the last row are 3.1&nbsp;kB and 26.6&nbsp;kB before compression: the worker's entry with the governor, and the loop with both backends and their shaders. The governor also ships in the home page's own chunk, about 0.7&nbsp;kB gzip, because `Field.tsx` imports its starting-tier function from it. On the main-thread path the page fetches only the loop chunk and uses the home page chunk's copy of the governor.
 
 The build prerenders 55 routes, as listed in its prerender manifest: 29 pages, 21 social cards, the 404 page, the feed, the sitemap, `robots.txt` and the favicon.
 
@@ -1227,9 +1247,9 @@ Not measured: Lighthouse, other devices, Firefox and Safari. Lighthouse budgets 
 
 ## ◆ Quality and correctness
 
-_55 tests hold the five systems and the code around them in place, and CI runs them all on every push to `main`._
+_63 tests hold the five systems and the code around them in place, and CI runs them all on every push to `main`._
 
-By suite: `literate` 10, `governor` 9, `loop` 9, `spring` 9, `fuzzy` 5, `color`, `contact` and `format` 3 each, `keyboard` and `vitals` 2&nbsp;each. CI runs property tests at 1,000&nbsp;runs ([The check pipeline](#the-check-pipeline)); its triggers are under [Development](#-development).
+By suite: `loop` 13, `governor` and `literate` 10 each, `spring` 9, `fuzzy` 5, `color`, `contact`, `format` and `storedFlag` 3 each, `keyboard` and `vitals` 2&nbsp;each. CI runs property tests at 1,000&nbsp;runs ([The check pipeline](#the-check-pipeline)); its triggers are under [Development](#-development).
 
 Each of the [Deep dives](#-deep-dives) names what its suite pins, under **Tests**: [A GPU particle field, off the main thread](#a-gpu-particle-field-off-the-main-thread), [A quality governor, not a guess](#a-quality-governor-not-a-guess), [Springs compiled to CSS](#springs-compiled-to-css), [Literate source](#literate-source) and [Instruments](#instruments). [Not tested](#not-tested) lists behaviours the tests are known to leave uncovered.
 
@@ -1267,7 +1287,7 @@ flowchart TB
 
 ### Not tested
 
-The 55 tests leave described behaviours uncovered in at least twelve areas, from the canvas claim and the shaders to the governor's constants. The index lists them, and it grows as more mutations are run. Each one can be removed or loosened without failing a test, at the default property runs and at CI's 1,000&nbsp;runs.
+The 63 tests leave described behaviours uncovered in at least twelve areas, from the canvas claim and the shaders to the governor's constants. The index lists them, and it grows as more mutations are run. Each one can be removed or loosened without failing a test, at the default property runs and at CI's 1,000&nbsp;runs.
 
 <details>
 <summary><b>The index, by area</b></summary>
@@ -1276,15 +1296,15 @@ The 55 tests leave described behaviours uncovered in at least twelve areas, from
 
 - **Canvas claim.** The order in which WebGPU claims the canvas ([Hard problems, and what solved them](#hard-problems-and-what-solved-them)); no measured run met a WebGPU refusal, so none of them exercised the fallback after one.
 - **Shaders.** Checked only by running each path in a browser ([Four paths](#four-paths)).
-- **Field.** Touch input being ignored, the wait for idle before boot, the early exit when neither API exists, the WebGPU-first order and its `?field=webgl2` override. The device-loss rebuild, the stop on any other WebGPU runtime error, the WebGL2 context restore, the page's off-screen and hidden-tab signals and its retry on the main thread. The drawing-buffer clamp, the ink-density law, the point size, the fade's per-second multiplier and its per-frame 1.5/255 floor ([Hard problems, and what solved them](#hard-problems-and-what-solved-them), [A GPU particle field, off the main thread](#a-gpu-particle-field-off-the-main-thread)).
-- **Loop.** Turning reduced motion on mid-visit, Still to Paused, the theme redraw, the replay order, a renderer that throws (only one that returns nothing is tested). The tier's resolution scale and the pointer velocity ([A GPU particle field, off the main thread](#a-gpu-particle-field-off-the-main-thread)).
-- **Governor.** The pause rule, the cooldown, the restart of the overrun count after a step down, the 3&nbsp;s headroom wait and its restart on any window without headroom. The choice of the 10th percentile for the learned refresh, the near-30&nbsp;fps and steadiness conditions of the 30&nbsp;Hz rule. The start rule for four&nbsp;cores or fewer and whether failed probes keep coming ([A quality governor, not a guess](#a-quality-governor-not-a-guess)).
+- **Field.** Touch input being ignored, the wait for idle before boot, the early exit when neither API exists, the WebGPU-first order and its `?field=webgl2` override. The renderers' side of a device loss, a runtime error and a context restore. The page's off-screen and hidden-tab signals, its retry on the main thread, its restart on WebGL2 after a failure and its reaction to the pause control. The drawing-buffer clamp, the ink-density law, the point size, the fade's per-second multiplier and its per-frame 1.5/255 floor ([Hard problems, and what solved them](#hard-problems-and-what-solved-them), [A GPU particle field, off the main thread](#a-gpu-particle-field-off-the-main-thread)).
+- **Loop.** Still to Paused, the theme redraw, the replay order, a renderer that throws (only one that returns nothing is tested). The tier's resolution scale and the pointer velocity ([A GPU particle field, off the main thread](#a-gpu-particle-field-off-the-main-thread)).
+- **Governor.** The half of the pause rule for intervals that are not positive. The cooldown, also after a stall, the restart of the overrun count after a step down, the 3&nbsp;s headroom wait and its restart on any window without headroom. The choice of the 10th percentile for the learned refresh, the near-30&nbsp;fps and steadiness conditions of the 30&nbsp;Hz rule. The start rule for four&nbsp;cores or fewer and whether failed probes keep coming ([A quality governor, not a guess](#a-quality-governor-not-a-guess)).
 - **Springs and transitions.** The velocity half of the settling rule, the 0.002 tolerance of the shipped easings, the width of the critical band, the `cubic-bezier` fallback where `linear()` is missing. The view-transition skip under reduced motion and the 1.2&nbsp;s release of a stalled view transition ([Springs compiled to CSS](#springs-compiled-to-css)).
 - **Lexer.** String skipping, substitution nesting, brace counting inside substitutions, block and line comments, regex character classes. Regex starts after `(`, `[`, `{`, `;`, operators other than `=` and keywords other than `return`, the division rule, the JSX rule and the `@ts-`, `prettier` and `#region` directives ([Literate source](#literate-source)).
 - **Instruments.** The CLS and INP rules; the fallback to `longtask` where long-animation-frame entries are missing; the HUD recording frames only while it is open. In the command menu, substrings ranking above scattered letters and the word-start bonus within scattered matches ([Instruments](#instruments)).
-- **Elsewhere.** The post loader's rules, the theme script that prevents a flash, the contact route's status codes, the security headers and `isTypingContext`.
+- **Elsewhere.** The post loader's rules, the theme script that prevents a flash, the contact route's status codes, the security headers, `isTypingContext` and the single-key switch in the menu and the overlays (only its stored value is tested).
 - **Loop constants and start state.** The device-pixel-ratio cap of&nbsp;2, the 500&nbsp;ms stats cadence, the 1/20&nbsp;s step cap and the random start time ([A GPU particle field, off the main thread](#a-gpu-particle-field-off-the-main-thread), [A quality governor, not a guess](#a-quality-governor-not-a-guess), [Architecture](#-architecture), [`field-uniforms.md`](docs/field-uniforms.md)).
-- **Governor constants.** The ten-core threshold of the T3 start rule, the 240&nbsp;Hz clamp, the backoff's 2&nbsp;s start, growth factor of&nbsp;2 and 60&nbsp;s cap, the idle-GPU limit of the 30&nbsp;Hz rule. The length of the 240-interval history, the 30-frame window, the 90th percentile its overrun and headroom rules read, and the overrun, busy-veto and headroom thresholds ([A quality governor, not a guess](#a-quality-governor-not-a-guess)). Each can be moved some way without failing a test; the [ranges that pass](docs/measurements.md#governor-ranges) are in the measurements doc.
+- **Governor constants.** The ten-core threshold of the T3 start rule, the 240&nbsp;Hz clamp, the 250&nbsp;ms pause threshold and the run of 3 stalls. The backoff's 2&nbsp;s start, growth factor of&nbsp;2 and 60&nbsp;s cap, the idle-GPU limit of the 30&nbsp;Hz rule. The length of the 240-interval history, the 30-frame window, the 90th percentile its overrun and headroom rules read, and the overrun, busy-veto and headroom thresholds ([A quality governor, not a guess](#a-quality-governor-not-a-guess)). Each can be moved some way without failing a test; the [ranges that pass](docs/measurements.md#governor-ranges) are in the measurements doc.
 - **Instruments constants.** Five of the eight rating limits: both of CLS's, INP's good one and both of TTFB's ([Instruments](#instruments)).
 
 </details>
@@ -1295,7 +1315,7 @@ At least four changes pass at the default property runs and fail only at CI's 1,
 
 ## ◆ Accessibility
 
-_The field, reveals and view transitions stop under reduced motion, and an axe-core audit of 15 routes in both themes found 0 violations._
+_All motion stops under reduced motion, a button pauses the loops for everyone else, and an axe-core audit of 15 routes in both themes found 0 violations._
 
 It covers at least one route of every page template except the 404 page ([procedure](docs/measurements.md#accessibility-audit)). It is automated, so it finds only what a rule can detect.
 
@@ -1306,12 +1326,12 @@ It covers at least one route of every page template except the 404 page ([proced
 
 Beyond the audit, what the code does and does not do:
 
-- **Motion.** Under `prefers-reduced-motion`, reveal animations, view transitions and artwork loops stop. The field simulates 180 steps at once, shows the result as a still and schedules no animation frames. That is [tested](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/loop.test.ts#L126) when reduced motion is on at load; turning it on later has no test.
-- **Not yet gated.** These ignore reduced motion (for example [`_base.scss:264-293`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/styles/_base.scss#L264-L293)): the button press; icon and arrow nudges; the work-card zoom; the navigation icons; the scroll-progress bar; and the colophon's easing-run and spring-run dots. Each spring-run dot lasts as long as its spring takes to settle.
-- **No pause control.** The field, the pulsing status dot on the home and contact pages ([`_base.scss:224`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/styles/_base.scss#L224)) and the home page's three artworks cannot be paused on the page. This falls short of WCAG&nbsp;2.2.2.
-- **Where the motion stops.** The field, the status dot and the artworks all stop under the system's reduced-motion setting. The field and the HALO and FLUX artworks also stop out of view or in a hidden tab. The AXIOM artwork stops out of view or under the pointer, but keeps cycling in a hidden tab ([`AxiomArtwork.tsx:65-71`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/components/artwork/AxiomArtwork.tsx#L65-L71)).
+- **Motion.** Under `prefers-reduced-motion`, reveal animations, view transitions, artwork loops and every CSS transition stop, and the scroll-progress bar is hidden ([`_base.scss`](src/styles/_base.scss)). The field simulates 180 steps at once, shows the result as a still and schedules no animation frames. That is [tested](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/loop.test.ts#L126), as is turning it on mid-visit, when the field holds its last frame.
+- **Checked in Chrome.** On 11 pages, with reduced motion on, no element had a running animation or a transition with a duration, the command menu included. The colophon's play buttons, whose only job is to start a movement, are hidden.
+- **Pause control.** **Pause motion** stops the field, the pulsing status dot and the artworks, which WCAG&nbsp;2.2.2 asks for. The button is under the hero and in every footer, and the command menu has the same action. The choice is stored and applied before first paint ([`MotionToggle.tsx`](src/components/MotionToggle.tsx)). Hover effects and page transitions still run.
+- **Where the motion stops.** The field, the status dot and the artworks all stop under the system's reduced-motion setting and the pause control. The field and the HALO and FLUX artworks also stop out of view or in a hidden tab. The AXIOM artwork stops out of view or under the pointer, but keeps cycling in a hidden tab ([`AxiomArtwork.tsx:65-71`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/components/artwork/AxiomArtwork.tsx#L65-L71)).
 - **Pause on the case-study pages.** There the playground can stop its artwork: AXIOM's Auto-trace checkbox, and HALO's Time scale and FLUX's Tempo sliders at 0 ([`ArtworkPlayground.tsx`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/components/work/ArtworkPlayground.tsx)).
-- **Keyboard.** The command menu, case-study stepping, the HUD and the grid all have shortcuts and visible focus ([`_base.scss:91`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/styles/_base.scss#L91)). The shortcuts <kbd>/</kbd>, <kbd>P</kbd> and <kbd>G</kbd> are single keys that work on any page outside text fields and cannot be turned off or remapped, which falls short of WCAG 2.1.4. The theme switch is a radio group with arrow keys ([`ThemeSwitch.tsx`](src/components/ThemeSwitch.tsx)).
+- **Keyboard.** The command menu, case-study stepping, the HUD and the grid all have shortcuts and visible focus ([`_base.scss:91`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/styles/_base.scss#L91)). The shortcuts <kbd>/</kbd>, <kbd>P</kbd> and <kbd>G</kbd> are single keys that work on any page outside text fields. The command menu turns them off, which is one of the ways to meet WCAG&nbsp;2.1.4 ([`shortcuts.ts`](src/lib/shortcuts.ts)). The theme switch is a radio group with arrow keys ([`ThemeSwitch.tsx`](src/components/ThemeSwitch.tsx)).
 - **Semantics.** The command menu is a native `<dialog>` with an ARIA combobox and `aria-activedescendant` ([`CommandMenu.tsx`](src/components/CommandMenu.tsx)).
 - **Contrast.** Code uses Shiki's high-contrast GitHub themes; the dark one replaced `github-dark` after the axe-core audit flagged its contrast (commit [`394eae0`](https://github.com/667700996/Mk.02-React-WebStudio/commit/394eae0f)).
 - **Progressive enhancement.** Content is never hidden without JavaScript: reveal animations apply only under a `.js` class ([`_base.scss:369`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/styles/_base.scss#L369)).
@@ -1334,7 +1354,7 @@ _Ten choices shaped this code; each one states its reason, its price and where i
 - **Render source pages from the files on disk.** _Why:_ the pages cannot drift from the code, as hand-written excerpts can. _Cost:_ comments are published as prose, so they have to be written to be read. _Held by:_ [Literate source](#literate-source).
 - **Test with `node:test` and type stripping.** _Why:_ there is no test framework to install, unlike Jest or Vitest. Tests run on the toolchain CI already has. _Cost:_ they need Node 22.18+ or 23.6+ and syntax that can be erased, so no enums and no namespaces. Tested modules import each other by relative `.ts` paths, not `@/` aliases. _Held by:_ [`tests/`](tests).
 - **Write a 66-line property harness.** _Why:_ it gives replayable seeds without a dependency. _Cost:_ it does no shrinking. A failure prints its seed and input, not a minimal case. _Held by:_ [`property.ts`](tests/support/property.ts).
-- **Answer 501 from the contact route until delivery exists.** _Why:_ the caller learns that the message was not delivered. _Cost:_ the form cannot be used until a provider is connected. _Held by:_ [Contact API](#contact-api).
+- **Answer 501 from the contact route until delivery exists.** _Why:_ the caller learns that the message was not delivered. _Cost:_ the form can only open a draft in the visitor's email app, and nothing is sent from the site. _Held by:_ [Contact API](#contact-api).
 
 <p align="right"><a href="#-contents">↑&nbsp;Contents</a> · <a href="#top">↑&nbsp;Back&nbsp;to&nbsp;top</a></p>
 
@@ -1357,19 +1377,19 @@ _The ideas underneath come from earlier work, credited here as the code's own co
 
 ## ◆ Codebase
 
-_All of it fits in 116 files and 12,725 lines, with the particle field as the most commented area._
+_All of it fits in 121 files and 13,198 lines, with the particle field as the most commented area._
 
-The count covers the tracked source, style, test, content and config files at commit [`19121af`](https://github.com/667700996/Mk.02-React-WebStudio/tree/19121afd75c7b293d6a5fd585e7f426bd23b4e5c). Of those lines, 10,477 are code, 659 comments and 1,589 blank.
+The count covers the source, style, test, content and config files as they stood on 2026-12-29. Of those lines, 10,865 are code, 700 comments and 1,633 blank.
 
 | Area (files) | Lines |
 | :-- | :-- |
-| [`src/styles`](src/styles) (8) | 3,132&nbsp;code, 78&nbsp;comments, 654&nbsp;blank |
-| [`src/components`](src/components) (30) | 2,169&nbsp;code, 80&nbsp;comments, 275&nbsp;blank |
-| [`src/app`](src/app) (22) | 1,584&nbsp;code, 6&nbsp;comments, 137&nbsp;blank |
-| [`src/lib/field`](src/lib/field) (11) | 1,384&nbsp;code, 262&nbsp;comments, 234&nbsp;blank |
-| [`src/lib`](src/lib), other (21) | 1,229&nbsp;code, 175&nbsp;comments, 159&nbsp;blank |
-| [`tests`](tests) (11) | 701&nbsp;code, 42&nbsp;comments, 88&nbsp;blank |
-| config, content, hooks, scripts, CI (13) | 278&nbsp;code, 16&nbsp;comments, 42&nbsp;blank |
+| [`src/styles`](src/styles) (8) | 3,188&nbsp;code, 85&nbsp;comments, 666&nbsp;blank |
+| [`src/components`](src/components) (31) | 2,237&nbsp;code, 83&nbsp;comments, 279&nbsp;blank |
+| [`src/app`](src/app) (22) | 1,590&nbsp;code, 7&nbsp;comments, 137&nbsp;blank |
+| [`src/lib/field`](src/lib/field) (11) | 1,457&nbsp;code, 273&nbsp;comments, 241&nbsp;blank |
+| [`src/lib`](src/lib), other (24) | 1,275&nbsp;code, 189&nbsp;comments, 168&nbsp;blank |
+| [`tests`](tests) (12) | 834&nbsp;code, 46&nbsp;comments, 100&nbsp;blank |
+| config, content, hooks, scripts, CI (13) | 284&nbsp;code, 17&nbsp;comments, 42&nbsp;blank |
 
 **Method.** The count runs over `git ls-files` for `.ts .tsx .scss .mdx .md .mjs .yml .json`, excluding `docs/`, READMEs and the lockfile. A line is blank if empty after trimming, and a comment if it starts with `//` or lies inside a block comment. Shader code inside template strings counts as code, and its comment lines as comments. Per-area totals match `wc -l`.
 
@@ -1388,18 +1408,18 @@ The treemap shows the lines per file:
 %%{init: {'theme':'base','fontFamily':'Helvetica, Arial, sans-serif','look':'classic','treemap':{'valueFontSize':14,'labelFontSize':16},'themeVariables':{'fontSize':'13px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','textColor':'#111112','cScale0':'#ffc9b0','cScale1':'#ffe3d6','cScale2':'#f4f4f2','cScale3':'#e4e4e0','cScaleLabel0':'#111112','cScaleLabel1':'#111112','cScaleLabel2':'#111112','cScaleLabel3':'#111112'}}}%%
 treemap-beta
   accTitle: Lines per file in src/lib/field, comments and blank lines included
-  accDescr: 1,880 lines in all. Backends: webgpu.ts 389 and renderer.ts, the WebGL2 one, 376. Shaders: shaders.ts, GLSL, 237 and wgsl.ts, WGSL, 211. Control: loop.ts 285 and governor.ts 181. Wiring, five small files: 201.
-"src/lib/field · 1,880 lines":::root
+  accDescr: 1,971 lines in all. Backends: webgpu.ts 408 and renderer.ts, the WebGL2 one, 389. Shaders: shaders.ts, GLSL, 237 and wgsl.ts, WGSL, 211. Control: loop.ts 325 and governor.ts 193. Wiring, five small files: 208.
+"src/lib/field · 1,971 lines":::root
     "Backends · WebGPU, WebGL2":::sec
-        "webgpu.ts": 389:::leaf
-        "renderer.ts": 376:::leaf
+        "webgpu.ts": 408:::leaf
+        "renderer.ts": 389:::leaf
     "Shaders · GLSL, WGSL":::sec
         "shaders.ts": 237:::leaf
         "wgsl.ts": 211:::leaf
     "Control":::sec
-        "loop.ts": 285:::leaf
-        "governor.ts": 181:::leaf
-    "wiring": 201:::leaf
+        "loop.ts": 325:::leaf
+        "governor.ts": 193:::leaf
+    "wiring": 208:::leaf
   classDef sec fill:#ffe3d6,fill-opacity:1,stroke:#8b8b92,font-size:16px
   classDef root fill:#f4f4f2,fill-opacity:1,stroke:#8b8b92,font-size:16px
   classDef leaf fill:#ffc9b0,fill-opacity:1,stroke:#8b8b92,stroke-width:1px,font-size:18px
@@ -1410,11 +1430,11 @@ treemap-beta
 
 <br>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/field-treemap-dark.svg"><img src="docs/media/diagrams/field-treemap-light.svg" alt="Static treemap of src/lib/field: backends webgpu.ts 389 and renderer.ts 376 lines, shaders 237 and 211, loop 285 and governor 181, and five small wiring files"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/field-treemap-dark.svg"><img src="docs/media/diagrams/field-treemap-light.svg" alt="Static treemap of src/lib/field: backends webgpu.ts 408 and renderer.ts 389 lines, shaders 237 and 211, loop 325 and governor 193, and five small wiring files"></picture>
 
 </details>
 
-By file: the backends `webgpu.ts` 389 and `renderer.ts` 376; the shaders `shaders.ts` 237 and `wgsl.ts` 211; the control `loop.ts` 285 and `governor.ts` 181; the wiring, five small files, 201.
+By file: the backends `webgpu.ts` 408 and `renderer.ts` 389; the shaders `shaders.ts` 237 and `wgsl.ts` 211; the control `loop.ts` 325 and `governor.ts` 193; the wiring, five small files, 208.
 
 </details>
 
@@ -1432,6 +1452,7 @@ By file: the backends `webgpu.ts` 389 and `renderer.ts` 376; the shaders `shader
 ├── scripts/bench.ts          micro-benchmarks
 ├── src/
 │   ├── app/                  routes (App Router), the API, feed, sitemap and social cards
+│   ├── assets/fonts/         Geist, for the pages and the social cards
 │   ├── components/           UI, HUD, command menu, field host, artwork
 │   ├── hooks/                animation frame, in-view, reduced motion
 │   ├── lib/
@@ -1523,11 +1544,9 @@ _What the site does not do yet is written down, beside the four areas the next w
 ### Known limits
 
 - **Deployment.** The site is not deployed yet, so it runs only on a local copy ([Quick start](#-quick-start)).
-- **Contact form.** The route answers 501 until a delivery provider is connected ([Contact API](#contact-api)).
-- **Offline builds.** The build fetches Google Fonts and stops without a network ([Installation](#-installation)).
-- **Motion.** The field has no pause control, and some hover, press and demonstration motions ignore the reduced-motion setting ([Accessibility](#-accessibility)).
-- **GPU failures.** The field stays blank or frozen after a WebGPU loss with no replacement device ([A GPU particle field, off the main thread](#a-gpu-particle-field-off-the-main-thread)).
-- **Slow tiers.** The governor never steps down a tier that runs below 4&nbsp;fps ([A quality governor, not a guess](#a-quality-governor-not-a-guess)).
+- **Contact delivery.** The form only opens a draft in the visitor's email app, and the route answers 501 until a delivery provider is connected ([Contact API](#contact-api)).
+- **GPU failures.** A failed WebGPU field restarts once, on WebGL2; if that fails too, the page goes on without it ([Failure handling](#failure-handling)).
+- **Isolated stalls.** A tier that keeps stalling past 250&nbsp;ms, but never three frames in a row, is not stepped down ([A quality governor, not a guess](#a-quality-governor-not-a-guess)).
 - **Test coverage.** The tests leave described behaviours uncovered in at least twelve areas ([Not tested](#not-tested)).
 - **Measurements.** Lighthouse, other devices, Firefox and Safari have not been measured ([Performance](#-performance)).
 
@@ -1538,9 +1557,6 @@ These things do not exist yet, by area:
 - **Quality gates.**
   - axe-core in CI (today: a local audit)
   - Lighthouse budgets in CI (today: never run)
-  - offline builds (today: the build fetches Google Fonts)
-  - an `engines` field for Node 22.18+ or 23.6+ (today: none)
-  - reduced-motion gating for hover, press and demonstration motions (today: partial)
 - **Delivery.**
   - a contact delivery provider (today: the route answers 501)
   - an analytics provider (today: a DOM event stub)
@@ -1566,9 +1582,6 @@ kanban
   gates[Quality gates]
     g1[axe-core in CI<br/>today: a local audit]
     g2[Lighthouse budgets in CI<br/>today: never run]
-    g3[Offline builds<br/>today: the build fetches Google Fonts]
-    g4[An engines field<br/>for Node 22.18+ or 23.6+<br/>today: none]
-    g5[Reduced-motion gating for hover, press and demonstration motions<br/>today: partial]
   delivery[Delivery]
     d1[Contact delivery provider<br/>today: the route answers 501]
     d2[Analytics provider<br/>today: a DOM event stub]
@@ -1593,7 +1606,7 @@ kanban
 
 </details>
 
-The list draws on [`next-steps.md`](docs/next-steps.md), which also holds larger ideas. Four items come from checking the code instead: offline builds, the contact delivery provider, the `engines` field and reduced-motion gating.
+The list draws on [`next-steps.md`](docs/next-steps.md), which also holds larger ideas. One item comes from checking the code instead: the contact delivery provider.
 
 <p align="right"><a href="#-contents">↑&nbsp;Contents</a> · <a href="#top">↑&nbsp;Back&nbsp;to&nbsp;top</a></p>
 
@@ -1615,11 +1628,9 @@ Your Node does not strip types by default; that needs 22.18+ or 23.6+ ([Installa
 
 <br>
 
-The build fetches the Geist fonts from Google Fonts in two places. `next/font/google` loads the page fonts while the code compiles, with retries ([`app/layout.tsx`](src/app/layout.tsx)); with no network it stops the build with ``Failed to fetch `Geist` from Google Fonts``. The 21 social cards then fetch their three faces with plain `fetch`. Next.js caches those responses during the build, so later cards can reuse a face an earlier card received; a face that fails is not cached, and there is no retry ([`og.tsx`](src/lib/og.tsx)).
+The checkout is older than 2026-12-29. Until then the build fetched the Geist fonts from Google Fonts in two places, for the pages and for the 21 social cards, and stopped when the font host failed. That stopped CI at least twice without a code change: the [run&nbsp;on&nbsp;`b489d75`](https://github.com/667700996/Mk.02-React-WebStudio/actions/runs/50770319442) and the [run&nbsp;on&nbsp;`8d1c897`](https://github.com/667700996/Mk.02-React-WebStudio/actions/runs/50973927999).
 
-Next.js keeps those responses in `.next/cache`, so a local rebuild reuses them; CI starts without that cache and downloads them on every build. A face that fails is left out, so a card can ship in fewer faces without a warning. When all three faces fail for one card, `next/og` throws `Error: No fonts are loaded` and the build stops, despite the "offline builds fall back" comment in `og.tsx`.
-
-That failure has stopped CI at least twice: the [run&nbsp;on&nbsp;`b489d75`](https://github.com/667700996/Mk.02-React-WebStudio/actions/runs/50770319442) and the [run&nbsp;on&nbsp;`8d1c897`](https://github.com/667700996/Mk.02-React-WebStudio/actions/runs/50973927999). The CI badge can therefore turn red without a code change. Build with network access ([Installation](#-installation)), and retry when the font host fails. A permanent fix, offline builds with bundled fonts, is on the [Roadmap](#-roadmap).
+The fonts are now files in [`src/assets/fonts/`](src/assets/fonts), read by [`app/layout.tsx`](src/app/layout.tsx) and [`og.tsx`](src/lib/og.tsx), and the build needs no network. Update the checkout, or build the old one with network access and retry.
 
 </details>
 
@@ -1631,11 +1642,11 @@ That failure has stopped CI at least twice: the [run&nbsp;on&nbsp;`b489d75`](htt
 Check, in order:
 
 - **Are you on the home page?** The field runs only there.
-- **Is reduced motion on?** Then the field shows one still frame by design.
+- **Is reduced motion on, or motion paused?** Then the field shows one still frame by design. **Play motion**, under the hero, undoes a pause.
 - **Does the browser have WebGPU or WebGL2?** Without either, there is no field; the rest of the page works.
 - **Is the browser idle yet?** The field starts once the browser is idle, or after 2.5&nbsp;s at most; if idle callbacks are missing, after a fixed 0.9&nbsp;s ([`Field.tsx:37-44`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/components/Field.tsx#L37-L44)).
 
-The HUD (<kbd>P</kbd>) shows a Field section with the backend and thread when the field runs, and none when neither backend is available. After a GPU failure that is not recovered, it can go on showing figures over a blank or frozen field. Reloading the page starts a new field if the browser still offers a GPU ([A GPU particle field, off the main thread](#a-gpu-particle-field-off-the-main-thread)).
+The HUD (<kbd>P</kbd>) shows a Field section with the backend and thread when the field runs, and none when neither backend is available. After a WebGPU failure the field starts again on WebGL2, and the section names the new backend; if that fails too, the field and the section disappear ([Failure handling](#failure-handling)). Reloading the page starts over with WebGPU.
 
 </details>
 
@@ -1708,7 +1719,7 @@ _The code is open source under the MIT License, so it can be read, run and reuse
 Released under the [MIT License](LICENSE), © 2025 [Hwan](https://github.com/667700996).
 
 - **Built with.** [Next.js](https://nextjs.org), [React](https://react.dev), [Sass](https://sass-lang.com), [Shiki](https://shiki.style), [gray-matter](https://www.jsdelivr.com/package/npm/gray-matter), [next-mdx-remote](https://www.jsdelivr.com/package/npm/next-mdx-remote) and [rehype-pretty-code](https://rehype-pretty.pages.dev). The accessibility audit used [axe-core](https://www.deque.com/axe/).
-- **Fonts.** [Geist](https://vercel.com/font).
+- **Fonts.** [Geist and Geist Mono](https://vercel.com/font), under the SIL Open Font License 1.1 ([`OFL.txt`](src/assets/fonts/OFL.txt)).
 - **README art.** The banner is a drawing made for this README after the particle field on the site's home page.
 
 <p align="right"><a href="#-contents">↑&nbsp;Contents</a> · <a href="#top">↑&nbsp;Back&nbsp;to&nbsp;top</a></p>

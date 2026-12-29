@@ -58,7 +58,9 @@ export type FromField =
   | { type: 'ready'; api: FieldApi; gpuTimer: boolean; capacity: number }
   | { type: 'stats'; stats: FieldStats }
   | { type: 'tier'; tier: number; reason: 'overrun' | 'headroom' }
-  | { type: 'unsupported'; reason: string };
+  | { type: 'unsupported'; reason: string }
+  /** The GPU context is gone for good. This canvas is spent; a fresh one may still work. */
+  | { type: 'failed'; api: FieldApi };
 
 /** Compile-time exhaustiveness: a `switch` that misses a case leaves `value` not `never`. */
 export function unreachable(value: never): never {

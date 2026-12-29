@@ -58,7 +58,7 @@ export const siteConfig: SiteConfig = {
   primaryCta: { label: 'Begin a project', href: '/contact' },
   secondaryCta: { label: 'Explore selected work', href: '/#work' },
   socials: [
-    { label: 'GitHub', href: 'https://github.com/commonline-studio' },
+    { label: 'GitHub', href: 'https://github.com/667700996' },
     { label: 'LinkedIn', href: 'https://www.linkedin.com/company/commonline-studio/' },
     { label: 'X', href: 'https://x.com/commonlinestudio' },
     { label: 'YouTube', href: 'https://www.youtube.com/@commonlinestudio' },

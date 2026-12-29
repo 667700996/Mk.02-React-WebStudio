@@ -40,6 +40,8 @@ const paths = {
   ),
   grid: <path d="M2.5 2.5h11v11h-11zM6.17 2.5v11M9.83 2.5v11" />,
   pulse: <path d="M1.5 8.5h3l1.5-4 3 8 1.5-4h4" />,
+  pause: <path d="M5.5 3.5v9M10.5 3.5v9" />,
+  play: <path d="M5 3.5 12 8l-7 4.5z" />,
   enter: <path d="M13 3.5v4a2 2 0 0 1-2 2H3M6 6.5l-3 3 3 3" />,
 } as const;
 

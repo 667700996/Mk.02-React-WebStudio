@@ -4,6 +4,7 @@ import FieldCaption from '@/components/FieldCaption';
 import Icon from '@/components/Icon';
 import LiveVitals from '@/components/LiveVitals';
 import LocalTime from '@/components/LocalTime';
+import MotionToggle from '@/components/MotionToggle';
 import SectionHead from '@/components/SectionHead';
 import { TransitionLink } from '@/components/ViewTransitions';
 import ProjectArtwork from '@/components/work/ProjectArtwork';
@@ -57,7 +58,10 @@ function Hero() {
         </div>
       </div>
 
-      <FieldCaption />
+      <div className="hero__field">
+        <FieldCaption />
+        <MotionToggle />
+      </div>
 
       <ol className="grid hero__rail" aria-label="Areas of practice">
         {practiceAreas.map((area, index) => (

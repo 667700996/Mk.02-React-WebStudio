@@ -17,7 +17,7 @@
  * between tiers mid-flight without a stutter or a visible reset.
  */
 
-import { fitWithin, look, pointSize, type FieldColors, type FieldRenderer, type FrameInput } from './backend.ts';
+import { fitWithin, look, pointSize, type FieldColors, type FieldRenderer, type FieldRendererEvent, type FrameInput } from './backend.ts';
 import {
   fadeFragment,
   fullscreenVertex,
@@ -138,6 +138,8 @@ export function createWebGLRenderer(canvas: Canvas, capacity: number): FieldRend
   let height = 1;
   let colors: FieldColors = { ink: [0.07, 0.07, 0.07], accent: [1, 0.31, 0] };
   let lost = false;
+  let failed = false;
+  let notify: (event: FieldRendererEvent) => void = () => {};
   let opacity = 0.1;
   let frameIndex = 0;
 
@@ -252,10 +254,17 @@ export function createWebGLRenderer(canvas: Canvas, capacity: number): FieldRend
     lost = true;
   };
   const onRestored = () => {
-    lost = false;
     // Everything from the lost context is already gone; forget it rather than delete it.
     trails = [];
-    build();
+    try {
+      build();
+    } catch {
+      failed = true;
+      notify('failed');
+      return;
+    }
+    lost = false;
+    notify('restored');
   };
   canvas.addEventListener('webglcontextlost', onLost);
   canvas.addEventListener('webglcontextrestored', onRestored);
@@ -271,6 +280,10 @@ export function createWebGLRenderer(canvas: Canvas, capacity: number): FieldRend
     gpuTimer: timer !== null,
     get lost() {
       return lost;
+    },
+    watch(listener: (event: FieldRendererEvent) => void) {
+      notify = listener;
+      if (failed) listener('failed');
     },
     get count() {
       return count;

@@ -5,7 +5,9 @@ import { Fragment, KeyboardEvent, useCallback, useEffect, useId, useMemo, useRef
 import Icon, { type IconName } from '@/components/Icon';
 import { fuzzyMatch } from '@/lib/fuzzy';
 import { hasModifier, isLetterKey, isTypingContext } from '@/lib/keyboard';
+import { motionPaused, useMotionPaused } from '@/lib/motion';
 import { portfolioProjects } from '@/lib/portfolioProjects';
+import { singleKeysOff, useSingleKeysOff } from '@/lib/shortcuts';
 import { siteConfig } from '@/lib/siteConfig';
 import { sourceModules } from '@/lib/sourceIndex';
 import { toggleOverlay } from '@/lib/overlays';
@@ -52,6 +54,8 @@ export default function CommandMenu({ posts }: CommandMenuProps) {
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const listId = useId();
+  const paused = useMotionPaused();
+  const keysOff = useSingleKeysOff();
 
   const close = useCallback(() => dialogRef.current?.close(), []);
 
@@ -109,11 +113,31 @@ export default function CommandMenu({ posts }: CommandMenuProps) {
       },
       { id: 'grid', group: 'Actions', label: 'Toggle layout grid', hint: 'G', icon: 'grid', keywords: 'overlay columns design', run: () => toggleOverlay('grid') },
       { id: 'hud', group: 'Actions', label: 'Toggle performance monitor', hint: 'P', icon: 'pulse', keywords: 'fps vitals lcp cls inp hud', run: () => toggleOverlay('hud') },
+      {
+        id: 'motion',
+        group: 'Actions',
+        label: paused ? 'Play motion' : 'Pause motion',
+        icon: paused ? 'play' : 'pause',
+        keywords: 'animation stop accessibility field',
+        run: () => motionPaused.set(!paused),
+      },
+      {
+        id: 'single-keys',
+        group: 'Actions',
+        label: keysOff ? 'Turn on single-key shortcuts' : 'Turn off single-key shortcuts',
+        hint: '/ P G',
+        icon: 'enter',
+        keywords: 'keyboard accessibility speech',
+        run: () => {
+          singleKeysOff.set(!keysOff);
+          toast(keysOff ? 'Single-key shortcuts on' : 'Single-key shortcuts off');
+        },
+      },
       { id: 'theme-light', group: 'Actions', label: 'Theme: Light', icon: 'sun', keywords: 'appearance mode', run: () => setTheme('light') },
       { id: 'theme-dark', group: 'Actions', label: 'Theme: Dark', icon: 'moon', keywords: 'appearance mode', run: () => setTheme('dark') },
       { id: 'theme-system', group: 'Actions', label: 'Theme: Match system', icon: 'monitor', keywords: 'appearance mode auto', run: () => setTheme('system') },
     ];
-  }, [posts, router]);
+  }, [posts, router, paused, keysOff]);
 
   const results = useMemo(() => {
     if (!query.trim()) return commands.map((command) => ({ command, indices: [] as number[] }));
@@ -158,7 +182,7 @@ export default function CommandMenu({ posts }: CommandMenuProps) {
         event.preventDefault();
         if (dialogRef.current?.open) close();
         else open();
-      } else if (event.key === '/' && !hasModifier(event) && !isTypingContext(event)) {
+      } else if (event.key === '/' && !singleKeysOff.get() && !hasModifier(event) && !isTypingContext(event)) {
         event.preventDefault();
         open();
       }
