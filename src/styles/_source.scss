@@ -146,6 +146,15 @@
     li::marker { font-family: var(--font-mono); font-size: 0.8em; color: var(--fg-3); }
   }
 
+  // What a line computed, once the page has been run.
+  &__code samp {
+    margin-left: 3ch;
+    font: inherit;
+    border-bottom: 1px solid var(--accent);
+    color: var(--fg);
+    font-variant-numeric: tabular-nums;
+  }
+
   // Equations and diagrams in comments: set like a formula, not like code.
   &__math {
     padding: var(--s-3) var(--s-4);
@@ -218,3 +227,70 @@
 }
 
 :root[data-theme='dark'] .literate__code span { color: var(--shiki-dark); }
+
+// ── Modules that run on their own page ──────────────────────
+.live {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3) var(--s-5);
+
+  p { flex: 1 1 20rem; min-height: 2lh; color: var(--fg-2); }
+}
+
+.break {
+  display: grid;
+  gap: var(--s-4);
+  margin-top: var(--s-5);
+
+  &__controls { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+
+  textarea {
+    width: 100%;
+    height: clamp(260px, 44vh, 460px);
+    padding: var(--s-4);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-m);
+    background: var(--bg-raised);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.7;
+    tab-size: 2;
+    white-space: pre;
+    overflow: auto;
+    resize: vertical;
+
+    @media (pointer: coarse) { font-size: 1rem; } // Below that, iOS zooms the page in.
+  }
+
+  code { font-family: var(--font-mono); font-size: 0.875em; color: var(--fg); overflow-wrap: anywhere; }
+  del { color: var(--fg-3); }
+  ins { text-decoration: none; box-shadow: 0 2px var(--accent); font-weight: 600; }
+  &__change { margin-bottom: var(--s-3); .t-meta { margin-right: var(--s-2); } }
+
+  // Its room is kept: the longest answer pushes nothing down.
+  &__verdict {
+    min-height: 11.5rem;
+    color: var(--fg-2);
+
+    @include down($bp-md) { min-height: 25rem; }
+
+    strong { color: var(--fg); font-weight: 600; }
+
+    dl {
+      display: grid;
+      gap: var(--s-3) var(--col-gap);
+      margin-top: var(--s-4);
+
+      grid-template-columns: 1fr 1fr;
+      div:first-child { grid-column: 1 / -1; }
+
+      @include up($bp-md) {
+        grid-template-columns: 2fr 1fr 1fr;
+        div:first-child { grid-column: auto; }
+      }
+    }
+
+    dd { margin-top: var(--s-1); color: var(--fg); font-variant-numeric: tabular-nums; }
+  }
+}

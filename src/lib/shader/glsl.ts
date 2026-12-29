@@ -1,12 +1,12 @@
 /**
  * # GLSL front end
  *
- * Reads a GLSL ES 3.00 vertex shader whose outputs are captured with transform feedback: one
- * `in vec4`, one `out vec4`, any uniforms. Everything here is about declarations; the rest of
- * the language is shared with WGSL.
+ * Reads a GLSL ES 3.00 shader of one of three kinds: a vertex shader whose one output is captured
+ * with transform feedback, a vertex shader that places points, or a fragment shader. Everything
+ * here is about declarations; the rest of the language is shared with WGSL.
  */
 
-import { sameType, type, type Func, type Shader, type Type, type Variable } from './ir.ts';
+import { sameType, type, type Func, type Shader, type Stage, type Type, type Variable } from './ir.ts';
 import { createFrontend } from './statements.ts';
 
 const types: Record<string, Type> = {
@@ -17,11 +17,12 @@ const types: Record<string, Type> = {
 
 const typeNamed = (name: string) => (Object.hasOwn(types, name) ? types[name] : undefined);
 
-export function compileGlsl(source: string): Shader {
+export function compileGlsl(source: string, stage: Stage = 'update'): Shader {
   const front = createFrontend(source, {
     typeNamed,
     abstractLiterals: false,
     overloads: true,
+    texel: 'texture',
     // `const float e = …;` or `vec2 p = …;`: a type name that is not being called.
     declaration({ cursor, initialise }) {
       const { start } = cursor.token;
@@ -29,19 +30,24 @@ export function compileGlsl(source: string): Shader {
       const declared = typeNamed(cursor.token.text);
       if (!declared) return constant ? cursor.fail('Expected a type') : null;
       cursor.next();
-      return initialise(cursor.name(), declared, constant, start);
+      return [initialise(cursor.name(), declared, constant, start)];
     },
   });
   const { cursor, define, defineFunction, local } = front;
   const uniforms: Variable[] = [];
-  const particle: Variable[] = [];
-  const connect = (name: string, declared: Type, space: 'input' | 'output' | 'index') => {
-    const variable: Variable = { name, type: declared, space, offset: 0, constant: space !== 'output' };
-    particle.push(variable);
+  const resources: Variable[] = [];
+  const connected: Variable[] = [];
+  const connect = (name: string, declared: Type, space: 'input' | 'output' | 'index', slot?: string) => {
+    const variable: Variable = { name, type: declared, space, offset: 0, constant: space !== 'output', slot };
+    connected.push(variable);
     define(name, variable);
   };
 
-  connect('gl_VertexID', type('i32'), 'index');
+  if (stage !== 'fragment') connect('gl_VertexID', type('i32'), 'index');
+  if (stage === 'vertex') {
+    connect('gl_Position', type('f32', 4), 'output', 'position');
+    connect('gl_PointSize', type('f32'), 'output', 'size');
+  }
 
   const typeName = () => typeNamed(cursor.token.text) ?? cursor.fail(`Expected a type, found ${cursor.token.text}`);
   const takeType = () => {
@@ -64,6 +70,14 @@ export function compileGlsl(source: string): Shader {
       while (!cursor.accept(')')) if (cursor.next().kind === 'end') cursor.fail('Expected )');
     }
     if (cursor.accept('uniform')) {
+      if (cursor.accept('sampler2D')) {
+        const picture: Variable = { name: cursor.name(), type: type('f32', 4), space: 'texture', offset: 0, constant: true };
+        if (resources.length) cursor.fail('One texture is supported', start);
+        resources.push(picture);
+        define(picture.name, picture);
+        cursor.expect(';');
+        continue;
+      }
       const declared = takeType();
       if (declared.scalar === 'bool') cursor.fail('A uniform bool is not supported', start);
       const name = cursor.name();
@@ -76,9 +90,15 @@ export function compileGlsl(source: string): Shader {
     }
     if (cursor.is('in') || cursor.is('out')) {
       const space = cursor.next().text === 'in' ? 'input' : 'output';
-      const taken = particle.some((variable) => variable.space === space);
-      if (taken || !sameType(takeType(), type('f32', 4))) cursor.fail('One vec4 in and one vec4 out are supported', start);
-      connect(cursor.name(), type('f32', 4), space);
+      const declared = takeType();
+      // Between the two drawing stages values go by name. Everywhere else it is one vec4: a particle or a colour.
+      const varying = stage === (space === 'input' ? 'fragment' : 'vertex');
+      const taken = connected.some((variable) => variable.space === space);
+      if (varying ? declared.scalar !== 'f32' : taken || !sameType(declared, type('f32', 4))) {
+        cursor.fail(varying ? 'Only floats are handed on' : 'One vec4 in and one vec4 out are supported', start);
+      }
+      const name = cursor.name();
+      connect(name, declared, space, varying ? name : space === 'output' && stage === 'fragment' ? 'target' : undefined);
       cursor.expect(';');
       continue;
     }
@@ -99,5 +119,5 @@ export function compileGlsl(source: string): Shader {
 
   const functions: Func[] = [...front.functions.values()].flat();
   const entry = front.functions.get('main')?.[0] ?? cursor.fail('No main function');
-  return { language: 'glsl', source, functions, entry, interface: particle, uniforms, uniformSize: uniforms.length * 16 };
+  return { language: 'glsl', stage, source, functions, entry, interface: connected, returnSlot: null, uniforms, resources, uniformSize: uniforms.length * 16 };
 }

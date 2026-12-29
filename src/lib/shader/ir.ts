@@ -14,10 +14,10 @@ export type Scalar = 'f32' | 'i32' | 'u32' | 'bool';
 export type Type = { readonly scalar: Scalar; readonly size: number };
 
 /**
- * `uniform` is shared by all invocations; `input` and `output` are one element of the particle
- * buffer, by invocation; `storage` is the whole buffer, indexed; `index` is the invocation's number.
+ * `uniform` is shared by all invocations; `input` and `output` are an invocation's own; `storage` is
+ * the particle buffer, indexed; `index` is the invocation's number; `texture` is a picture to read.
  */
-export type Space = 'local' | 'uniform' | 'input' | 'output' | 'storage' | 'index';
+export type Space = 'local' | 'uniform' | 'input' | 'output' | 'storage' | 'index' | 'texture';
 
 export type Variable = {
   name: string;
@@ -26,6 +26,12 @@ export type Variable = {
   /** Byte offset in the uniform block. */
   offset: number;
   constant: boolean;
+  /**
+   * What an input or output is joined to outside the shader: `position`, `size`, `vertex` or
+   * `target` for the fixed parts of the pipeline, otherwise the name or number by which a vertex
+   * shader's output finds a fragment shader's input. Without one it is the particle itself.
+   */
+  slot?: string;
 };
 
 export type Arithmetic = '+' | '-' | '*' | '/' | '&' | '|' | '^' | '<<' | '>>';
@@ -42,6 +48,8 @@ export type Expr = Span & { type: Type } & (
   | { op: 'const'; value: readonly number[]; abstract?: boolean }
   | { op: 'read'; variable: Variable }
   | { op: 'element'; variable: Variable; index: Expr }
+  /** One texel. `normalised`: the place is given from 0 to 1 (GLSL), not in whole texels (WGSL). */
+  | { op: 'texel'; variable: Variable; at: Expr; normalised: boolean }
   | { op: 'swizzle'; of: Expr; indices: readonly number[] }
   | { op: 'negate' | 'not' | 'convert'; of: Expr }
   | { op: 'binary'; operator: Operator; left: Expr; right: Expr }
@@ -65,14 +73,22 @@ export type Func = Span & {
   body: Statement[];
 };
 
+/** `update` moves particles, by transform feedback or in a compute shader; the other two draw them. */
+export type Stage = 'update' | 'vertex' | 'fragment';
+
 export type Shader = {
   language: 'glsl' | 'wgsl';
+  stage: Stage;
   source: string;
   functions: Func[];
   entry: Func;
-  /** The entry point's view of its particle: the variables whose space is input, output or index. */
+  /** What the entry point is given and gives: the variables whose space is input, output or index. */
   interface: Variable[];
+  /** The slot of the value the entry point returns, when it returns one. */
+  returnSlot: string | null;
   uniforms: Variable[];
+  /** The buffers and textures it can read. */
+  resources: Variable[];
   /** Size of the uniform block in bytes. */
   uniformSize: number;
 };

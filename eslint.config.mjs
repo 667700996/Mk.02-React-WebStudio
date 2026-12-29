@@ -18,6 +18,9 @@ const eslintConfig = [
       "out/**",
       "build/**",
       "next-env.d.ts",
+      ".readme-work/**",
+      // Finder and iCloud conflict copies ("file 2.ts"), which git ignores as well.
+      "**/* [2-9].*",
     ],
   },
 ];

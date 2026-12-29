@@ -5,8 +5,8 @@
  * a variable is declared, so each front end passes in its own rule for that and shares the rest,
  * scoping included.
  *
- * The subset is the one this site's simulation is written in, and no more: no loops, no arrays of
- * locals, no textures. Anything else stops with a `ShaderError` that names the line. A compiler
+ * The subset is the one this site's particles are moved and drawn with, and no more: no loops, no
+ * arrays of locals, no matrices. Anything else stops with a `ShaderError` that names the line. A compiler
  * whose output is compared bit by bit may refuse a program; it may not guess at one. (It is not a
  * validator: some of what it accepts, a GPU's compiler would send back.)
  */
@@ -19,8 +19,9 @@ type Dialect = {
   typeNamed: Scope['typeNamed'];
   abstractLiterals: boolean;
   overloads: boolean;
-  /** Parses a local declaration, or returns null when the next statement is not one. */
-  declaration(front: Frontend): Statement | null;
+  texel: Scope['texel'];
+  /** Parses a local declaration into what it does, if anything; null when the next statement is not one. */
+  declaration(front: Frontend): Statement[] | null;
 };
 
 export type Frontend = ReturnType<typeof createFrontend>;
@@ -34,6 +35,8 @@ export function createFrontend(source: string, dialect: Dialect) {
   /** Whether the particle buffer has been written, and where it was read in the statement at hand. */
   let stored = false;
   let reads: number[] = [];
+  /** The struct that the function being read gives back, once it is declared. */
+  let result: string | null = null;
   /** Constants that hold the invocation's own index. */
   const ownIndex = new WeakSet<Variable>();
 
@@ -60,6 +63,7 @@ export function createFrontend(source: string, dialect: Dialect) {
     functions,
     typeNamed: dialect.typeNamed,
     abstractLiterals: dialect.abstractLiterals,
+    texel: dialect.texel,
     // Another particle's element may or may not have been updated yet: a race, on the GPU as well.
     element({ index, start }) {
       if (!isOwnIndex(index)) cursor.fail('An invocation may only touch its own particle', start);
@@ -118,7 +122,7 @@ export function createFrontend(source: string, dialect: Dialect) {
     return { ...span, op: 'set', variable: place.variable, indices, value };
   }
 
-  function statement(returns: Type | null): Statement {
+  function statement(returns: Type | null): Statement[] {
     const { start } = cursor.token;
     if (cursor.accept('if')) {
       const condition = expression();
@@ -127,37 +131,51 @@ export function createFrontend(source: string, dialect: Dialect) {
       const end = cursor.last;
       const then = block(returns);
       let otherwise: Statement[] = [];
-      if (cursor.accept('else')) otherwise = cursor.is('if') ? [statement(returns)] : block(returns);
-      return { start, end, op: 'if', condition, then, otherwise };
+      if (cursor.accept('else')) otherwise = cursor.is('if') ? statement(returns) : block(returns);
+      return [{ start, end, op: 'if', condition, then, otherwise }];
     }
     if (cursor.accept('return')) {
-      const value = cursor.is(';') ? null : settle(expression(), returns?.scalar);
+      // A struct of outputs has been filled in field by field: returning it does nothing more.
+      const value = cursor.is(';') || (result && cursor.accept(result)) ? null : settle(expression(), returns?.scalar);
       if (value ? !returns || !sameType(value.type, returns) : returns) {
         cursor.fail(`This function returns ${returns ? describeType(returns) : 'nothing'}`, start);
       }
       cursor.expect(';');
       checkReads();
-      return { start, end: cursor.last, op: 'return', value };
+      return [{ start, end: cursor.last, op: 'return', value }];
     }
-    return dialect.declaration(frontend) ?? assignment();
+    return dialect.declaration(frontend) ?? [assignment()];
   }
 
   function block(returns: Type | null): Statement[] {
     const body: Statement[] = [];
     cursor.expect('{');
     scopes.push(new Map());
-    while (!cursor.accept('}')) body.push(statement(returns));
+    while (!cursor.accept('}')) body.push(...statement(returns));
     scopes.pop();
     return body;
   }
 
-  /** Parses a body with its parameters in scope and registers the function, so later ones may call it. */
-  function defineFunction(name: string, params: Variable[], returns: Type | null, start: number, entry: boolean): Func {
+  /** Names the struct whose fields are the entry point's outputs. */
+  const giveBack = (name: string, fields: Struct) => {
+    define(name, fields);
+    result = name;
+  };
+
+  /**
+   * Parses a body with its parameters in scope and registers the function, so later ones may call
+   * it. `names`: what the body can call them, when that is not simply their names.
+   */
+  function defineFunction(
+    name: string, params: Variable[], returns: Type | null, start: number, entry: boolean,
+    names: Array<[string, Variable | Struct]> = params.map((param) => [param.name, param]),
+  ): Func {
     const overloads = functions.get(name) ?? [];
     const same = (other: Func) => other.params.length === params.length && other.params.every((param, i) => sameType(param.type, params[i].type));
     if (dialect.overloads ? overloads.some(same) : overloads.length) cursor.fail(`${name} is declared twice`, start);
-    scopes.push(new Map(params.map((param) => [param.name, param])));
+    scopes.push(new Map(names));
     helper = !entry;
+    result = null;
     const body = block(returns);
     helper = false;
     scopes.pop();
@@ -167,6 +185,6 @@ export function createFrontend(source: string, dialect: Dialect) {
     return func;
   }
 
-  const frontend = { cursor, functions, define, defineFunction, initialise, local };
+  const frontend = { cursor, functions, define, defineFunction, giveBack, initialise, local };
   return frontend;
 }

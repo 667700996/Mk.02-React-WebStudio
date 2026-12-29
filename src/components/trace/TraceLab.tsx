@@ -2,6 +2,8 @@
 
 import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
+import Choices from '@/components/trace/Choices';
+import PixelPanel from '@/components/trace/PixelPanel';
 import { parseColor } from '@/lib/color';
 import type { FieldApi } from '@/lib/field/backend';
 import { createRenderer } from '@/lib/field/select';
@@ -10,13 +12,21 @@ import type { Trace } from '@/lib/shader/interpret';
 import { slice } from '@/lib/shader/slice';
 import { annotate, describeEvent, describeInput, formatPixels, inputsOf, inputsReached, lineAt, lineStarts, type Note } from '@/lib/trace/annotate';
 import { typeset, type Piece } from '@/lib/trace/listing';
-import { createSession, PARTICLES, type Landing, type Session, type SessionStatus } from '@/lib/trace/session';
+import type { PixelEvent } from '@/lib/trace/picture';
+import { createSession, PARTICLES, type Landing, type PixelReport, type PixelStage, type Session, type SessionStatus } from '@/lib/trace/session';
 import type { Agreement, Language } from '@/lib/trace/twin';
 
 type LabProps = { sources: Record<Language, string> };
 
 const REDUCED = '(prefers-reduced-motion: reduce)';
 const LANGUAGES = [['wgsl', 'WGSL'], ['glsl', 'GLSL']] as const;
+/** What a click on the picture asks about. */
+const SUBJECTS = [['particle', 'Particle'], ['pixel', 'Pixel']] as const;
+type Subject = (typeof SUBJECTS)[number][0];
+const STAGES = [['update', 'What moved it'], ['vertex', 'What placed it'], ['fragment', 'What coloured it']] as const;
+
+/** A pixel that was asked about, and the part of its making that is on show. */
+type Asking = { report: PixelReport; gpu: Uint8Array | null; event: PixelEvent | null; stage: PixelStage };
 const count = (value: number) => value.toLocaleString('en-US');
 
 type LineProps = { index: number; pieces: Piece[]; notes: Note[] | undefined; faded: boolean; active: boolean; onAsk: (event: number) => void };
@@ -79,6 +89,8 @@ export default function TraceLab({ sources }: LabProps) {
   const [playhead, setPlayhead] = useState<number | null>(null);
   /** Source offset of the statement asked about: it outlives any one trace. */
   const [asked, setAsked] = useState<number | null>(null);
+  const [subject, setSubject] = useState<Subject>('particle');
+  const [pixel, setPixel] = useState<Asking | null>(null);
 
   useEffect(() => {
     const host = canvasHostRef.current!;
@@ -96,7 +108,6 @@ export default function TraceLab({ sources }: LabProps) {
       const renderer = wanted === 'cpu' ? null : await createRenderer(freshCanvas(), PARTICLES, (wanted as FieldApi | null) ?? undefined).catch(() => null);
       if (disposed) return renderer?.dispose();
       renderer?.setCount(PARTICLES);
-      renderer?.setOpacity(0.16);
       const first: Language = renderer?.api === 'webgl2' ? 'glsl' : 'wgsl'; // The one this GPU is running.
       setLanguage(first);
 
@@ -112,7 +123,10 @@ export default function TraceLab({ sources }: LabProps) {
       if (disposed) return session.dispose();
       sessionRef.current = session;
 
-      const resize = () => session.resize(host.clientWidth, host.clientHeight, Math.min(2, window.devicePixelRatio || 1));
+      const resize = () => {
+        session.resize(host.clientWidth, host.clientHeight, Math.min(2, window.devicePixelRatio || 1));
+        setPixel(null); // Its picture was cleared.
+      };
       const resizer = new ResizeObserver(resize);
       resizer.observe(host);
       resize();
@@ -166,11 +180,13 @@ export default function TraceLab({ sources }: LabProps) {
     };
   }, [playing]);
 
-  const source = sources[language];
+  const pixelTrace = useMemo(() => (pixel?.event ? pixel.report.trace(pixel.event, pixel.stage) : null), [pixel?.report, pixel?.event, pixel?.stage]);
+  const latest = pixel?.event ? pixelTrace : trace;
+  const source = (latest?.shader.language === language && latest.shader.source) || sources[language];
   const lines = useMemo(() => typeset(source), [source]);
   const starts = useMemo(() => lineStarts(source), [source]);
   // Between a change of language and its first trace, the old trace belongs to other text.
-  const shown = trace?.shader.language === language ? trace : null;
+  const shown = latest?.shader.language === language ? latest : null;
   const steps = shown?.steps.length ?? 0;
   const position = Math.min(playhead ?? steps, steps);
   const notes = useMemo(() => shown && annotate(shown, starts, position), [shown, starts, position]);
@@ -204,17 +220,51 @@ export default function TraceLab({ sources }: LabProps) {
     if (always || top < 0 || top + row.offsetHeight > listing.clientHeight) listing.scrollTop = row.offsetTop - listing.clientHeight * share;
   }, []);
 
-  useEffect(() => scrollTo(mainLine(lines), 0.02), [lines, scrollTo]);
+  // A module of two shaders opens at the one that ran.
+  const opening = pixelTrace && shown ? lineAt(starts, shown.shader.entry.start) : mainLine(lines);
+  useEffect(() => scrollTo(opening, 0.02), [lines, opening, scrollTo]);
   useEffect(() => {
     if (shown && current !== null) scrollTo(lineAt(starts, shown.nodes[current].end), 0.4);
   }, [shown, current, starts, scrollTo]);
 
   const ask = useCallback((event: number) => {
-    if (!trace) return;
+    if (!latest) return;
     setPlaying(false);
-    setAsked(trace.nodes[event].start);
-    scrollTo(lineAt(starts, trace.nodes[event].end), 0.4, false);
-  }, [trace, starts, scrollTo]);
+    setAsked(latest.nodes[event].start);
+    scrollTo(lineAt(starts, latest.nodes[event].end), 0.4, false);
+  }, [latest, starts, scrollTo]);
+
+  /** Back to the end of the run, with nothing asked. */
+  const rewind = () => {
+    setPlayhead(null);
+    setAsked(null);
+  };
+
+  /** Asks about a pixel. Its history is of one moment, so the field stops there. */
+  const inspect = (at: Parameters<Session['inspect']>[0]) => {
+    const session = sessionRef.current;
+    if (!session) return;
+    rewind();
+    if (at) {
+      setPlaying(false);
+      session.setRunning(false);
+    }
+    const report = session.inspect(at);
+    if (!report) return setPixel(null);
+    const [event = null] = report.events.filter(({ particle }) => particle !== null).sort((a, b) => b.share - a.share);
+    setPixel({ report, gpu: null, event, stage: 'fragment' });
+    void report.gpu.then((gpu) => setPixel((current) => (current?.report === report ? { ...current, gpu } : current)));
+  };
+
+  const show = (part: Pick<Asking, 'event'> | Pick<Asking, 'stage'>) => {
+    rewind();
+    setPixel((current) => current && { ...current, ...part });
+  };
+
+  const choose = (next: Subject) => {
+    setSubject(next);
+    inspect(next === 'pixel' ? 'followed' : null);
+  };
 
   const place = (event: React.PointerEvent | React.MouseEvent) => {
     const rect = stageRef.current!.getBoundingClientRect();
@@ -230,8 +280,9 @@ export default function TraceLab({ sources }: LabProps) {
           <span className="trace__engine">
             {engine}
             {status && ` · frame ${count(status.frame)}`}
+            {status && !pixel && ` · particle ${count(status.picked)}`}
           </span>
-          <span className="trace__chain">{status ? `Particle ${count(status.picked)} of ${count(PARTICLES)}` : ''}</span>
+          <Choices label="A click asks about a" options={SUBJECTS} value={subject} onChoose={choose} />
         </div>
         <div
           ref={stageRef}
@@ -244,26 +295,39 @@ export default function TraceLab({ sources }: LabProps) {
             const { x, y } = place(event);
             sessionRef.current?.point(x, y, false);
           }}
-          onClick={(event) => sessionRef.current?.pick(place(event))}
+          onClick={(event) => (subject === 'pixel' ? inspect(place(event)) : sessionRef.current?.pick(place(event)))}
         >
           <div ref={canvasHostRef} className="trace__gpu" aria-hidden="true" />
           <canvas ref={overlayRef} aria-hidden="true" />
         </div>
 
         <div className="trace__controls">
-          <button type="button" className="button button--solid" disabled={!status} onClick={() => { setPlayhead(null); setAsked(null); setPlaying(!playing); }}>
+          <button type="button" className="button button--solid" disabled={!status} onClick={() => { rewind(); if (pixel) inspect(null); setPlaying(!playing); }}>
             <Icon name={playing ? 'pause' : 'play'} />
             {playing ? 'Pause' : 'Play'}
           </button>
-          <button type="button" className="button" disabled={!status} onClick={() => { setPlaying(false); sessionRef.current?.setRunning(false); sessionRef.current?.step(); }}>
+          <button type="button" className="button" disabled={!status} onClick={() => { setPlaying(false); sessionRef.current?.setRunning(false); sessionRef.current?.step(); if (subject === 'pixel') inspect(pixel?.report.place ?? 'followed'); }}>
             One frame
           </button>
-          <button type="button" className="button" disabled={!status} onClick={() => sessionRef.current?.pick()}>
-            Another particle
+          <button type="button" className="button" disabled={!status} onClick={() => (subject === 'pixel' ? inspect('any') : sessionRef.current?.pick())}>
+            {subject === 'pixel' ? 'Another pixel' : 'Another particle'}
           </button>
         </div>
 
-        <dl className="trace__proof">
+        {pixel ? (
+          <PixelPanel
+            report={pixel.report}
+            gpu={pixel.gpu}
+            hasGpu={Boolean(status?.api)}
+            chosen={pixel.event}
+            onChoose={(event) => show({ event })}
+            onFollow={(particle) => {
+              setSubject('particle');
+              inspect(null);
+              sessionRef.current?.pick(particle);
+            }}
+          />
+        ) : <dl className="trace__proof">
           <div>
             <dt className="t-meta">Forecast missed by</dt>
             <dd>{landing ? formatPixels(landing.distance) : '—'}</dd>
@@ -280,43 +344,35 @@ export default function TraceLab({ sources }: LabProps) {
             <dt className="t-meta">Frames since last sync</dt>
             <dd>{agreement ? count(agreement.steps) : '—'}</dd>
           </div>
-        </dl>
+        </dl>}
         <p className="trace__note t-meta">
           {status && !status.api && 'There is no GPU here to compare with; the picture is the CPU’s own.'}
-          {status?.api && status.particles < PARTICLES && `This processor keeps up with ${count(status.particles)} of the ${count(PARTICLES)} particles.`}
+          {status?.api && status.particles < PARTICLES && `This processor keeps up with ${count(status.particles)} of the ${count(PARTICLES)} particles.${pixel ? ' Ink of the others is missing from what it draws.' : ''}`}
         </p>
       </div>
 
       <div className="trace__right">
         <div className="trace__head t-meta">
-          <span className="trace__chain">{shown && (current !== null ? callChain(shown, current) : 'main, at the end of the frame')}</span>
-          <div className="choices" role="radiogroup" aria-label="Shader language">
-            {LANGUAGES.map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={language === value}
-                tabIndex={language === value ? 0 : -1}
-                onClick={() => {
-                  setLanguage(value);
-                  setAsked(null);
-                  setPlayhead(null);
-                  void sessionRef.current?.setLanguage(value);
-                }}
-                onKeyDown={(event) => {
-                  if (!/^Arrow/.test(event.key)) return;
-                  event.preventDefault();
-                  const other = (event.currentTarget.nextElementSibling ?? event.currentTarget.previousElementSibling) as HTMLButtonElement;
-                  other.focus();
-                  other.click();
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <span className="trace__chain">{shown && (current !== null ? callChain(shown, current) : `${shown.shader.entry.name}, at the end of ${pixel ? 'its run' : 'the frame'}`)}</span>
+          <Choices
+            label="Shader language"
+            options={LANGUAGES}
+            value={language}
+            onChoose={(value) => {
+              setLanguage(value);
+              rewind();
+              const at = pixel?.report.place;
+              void sessionRef.current?.setLanguage(value).then(() => at && inspect(at));
+            }}
+          />
         </div>
+        {pixel?.event && (
+          <div className="trace__stages">
+            {pixel.event.particle === null
+              ? <span className="t-meta">The pass that dims the picture</span>
+              : <Choices label="Shader" options={STAGES} value={pixel.stage} onChoose={(stage) => show({ stage })} />}
+          </div>
+        )}
 
         <ol ref={listingRef} className="listing" data-asked={!!answer || undefined} tabIndex={0} aria-label="Shader source with the values it computed">
           {lines.map((pieces, index) => (
@@ -364,7 +420,7 @@ export default function TraceLab({ sources }: LabProps) {
             {answer ? (
               <button type="button" className="playground__reset t-meta" onClick={() => setAsked(null)}>Show all</button>
             ) : (
-              <button type="button" className="playground__reset t-meta" disabled={!shown} onClick={() => shown && ask(current ?? shown.steps[steps - 1])}>Why this value?</button>
+              <button type="button" className="playground__reset t-meta" disabled={!shown} onClick={() => shown && ask(current ?? shown.steps.findLast((step) => shown.values[step].length)!)}>Why this value?</button>
             )}
           </div>
         </div>

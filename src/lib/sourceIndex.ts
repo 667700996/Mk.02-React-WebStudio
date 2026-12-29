@@ -8,8 +8,8 @@ export type SourceModule = {
   title: string;
   summary: string;
   topics: string[];
-  /** The module is itself on show, running, on /trace. */
-  live?: true;
+  /** What the page runs: the module's shaders for one particle, or a shader that its readers may break. */
+  live?: 'glsl' | 'wgsl' | 'faults';
 };
 
 export const sourceModules: SourceModule[] = [
@@ -40,7 +40,7 @@ export const sourceModules: SourceModule[] = [
     title: 'WGSL shaders',
     summary: 'The simulation restated for WebGPU: curl noise in a compute shader, instanced quads instead of points.',
     topics: ['WGSL', 'GPU'],
-    live: true,
+    live: 'wgsl',
   },
   {
     slug: 'field-select',
@@ -55,7 +55,7 @@ export const sourceModules: SourceModule[] = [
     title: 'GLSL shaders',
     summary: 'The WebGL2 fallback in GLSL ES 3.00: curl-noise advection by transform feedback, PCG hashing, persistence without 8-bit ghosting.',
     topics: ['GPU', 'GLSL', 'Fluid'],
-    live: true,
+    live: 'glsl',
   },
   {
     slug: 'field-renderer',
@@ -142,6 +142,21 @@ export const sourceModules: SourceModule[] = [
     topics: ['Scheduling', 'Measurement'],
   },
   {
+    slug: 'trace-picture',
+    path: 'src/lib/trace/picture.ts',
+    title: 'Picture',
+    summary: 'Why a pixel is the colour it is: the drawing shaders run again, with the rasteriser, the blending and the bytes between them written out.',
+    topics: ['Rasterisation', 'Verification'],
+  },
+  {
+    slug: 'trace-faults',
+    path: 'src/lib/trace/faults.ts',
+    title: 'Break the shader',
+    summary: 'How good is the test that holds two shaders together? Break one here, and see how soon a random particle gives it away.',
+    topics: ['Testing', 'Verification'],
+    live: 'faults',
+  },
+  {
     slug: 'view-transitions',
     path: 'src/components/ViewTransitions.tsx',
     title: 'View transitions',
@@ -171,9 +186,9 @@ export const sourceModules: SourceModule[] = [
   },
   {
     slug: 'property',
-    path: 'tests/support/property.ts',
+    path: 'src/lib/property.ts',
     title: 'Property testing',
-    summary: 'A dependency-free property-based testing harness with seeded, replayable failures.',
+    summary: 'A dependency-free property-based testing harness: seeded cases, and failures shrunk by replaying fewer and smaller random numbers.',
     topics: ['Testing'],
   },
 ];

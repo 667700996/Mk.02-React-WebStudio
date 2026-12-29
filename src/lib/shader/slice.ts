@@ -68,6 +68,9 @@ export function slice(trace: Trace, target: number, components = all(trace.value
         needed[from[0]] |= mask;
         needed[from[1]] |= 1;
         break;
+      case 'texel':
+        needed[from[0]] |= all(2);
+        break;
       case 'element':
       case 'if':
         needed[from[0]] |= 1;

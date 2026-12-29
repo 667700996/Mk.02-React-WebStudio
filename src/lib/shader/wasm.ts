@@ -256,6 +256,7 @@ function compileFunction(func: Func, entry: Variable[] | null, indexOf: Map<Func
       case 'const': return expr.value.map((v) => (scalar === 'f32' ? float(v) : { bits: v | 0 }));
       case 'read': return readVariable(expr.variable);
       case 'element': return loadParticles(evaluate(expr.index)[0]);
+      case 'texel': throw new RangeError('The drawing shaders run in the interpreter only');
       case 'swizzle': {
         const of = evaluate(expr.of);
         return expr.indices.map((i) => of[i]);
@@ -400,6 +401,7 @@ function compileFunction(func: Func, entry: Variable[] | null, indexOf: Map<Func
 
 /** Compiles a shader into the bytes of a WebAssembly module with room for `capacity` particles. */
 export function generate(shader: Shader, capacity: number): Uint8Array<ArrayBuffer> {
+  if (shader.stage !== 'update') throw new RangeError('Only shaders that move particles are compiled; the interpreter runs the others');
   if (shader.uniformSize > STATE_OFFSET) throw new RangeError('The uniform block does not fit below the particles');
   const indexOf = new Map(shader.functions.map((func, i) => [func, i + 1])); // 0 is the import.
   const signatures = shader.functions.map((func) => {

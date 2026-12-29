@@ -399,7 +399,7 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
       return gpuMs;
     },
 
-    particles: () => (lost || failed || disposed ? null : { device: r.device, buffer: r.particles, frame: frameIndex }),
+    contents: () => (lost || failed || disposed ? null : { device: r.device, buffer: r.particles, trail: r.trails[read], frame: frameIndex }),
 
     dispose() {
       disposed = true;

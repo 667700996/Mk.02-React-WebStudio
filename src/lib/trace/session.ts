@@ -10,15 +10,19 @@
  * seconds from now, which the GPU then hits or misses. A forecast assumes that the pointer stays
  * where it is, so when it moves, what was foreseen is dropped and not scored.
  *
+ * The last frames are kept, so that a pixel can be asked how it came by its colour: its history is
+ * played again by the drawing shaders (see `picture.ts`), and the same pixels are read from the GPU.
+ *
  * Without a GPU the twin is all there is, and it draws the field itself.
  */
 
 import type { FieldRenderer } from '../field/backend.ts';
 import { easePointer, movePointer, restingPointer } from '../field/pointer.ts';
 import type { FieldTheme } from '../field/protocol.ts';
-import { readParticles } from '../field/read.ts';
+import { readField, type PixelWindow } from '../field/read.ts';
 import { interpret, type Trace } from '../shader/interpret.ts';
 import { formatPixels } from './annotate.ts';
+import { explain, GRID, MEMORY, replay, type DrawingStage, type DrawnFrame, type PixelEvent, type Replay } from './picture.ts';
 import { compareStates, createTwin, uniformsFor, type Agreement, type Language, type Path, type StepInput, type Twin } from './twin.ts';
 
 export const PARTICLES = 4096;
@@ -33,6 +37,10 @@ const TRACE_EVERY = 6;
 const JUDGE_AFTER = 120;
 /** How long a verdict stays on screen, in steps. */
 const VERDICT_FOR = 90;
+/** Ink per particle and frame: heavier than the home page's, whose particles are many more. */
+const OPACITY = 0.16;
+/** Pixels to a side of the window around the one that is asked about: odd, so that it has a middle. */
+const ASKED = 11;
 /** The twin may use this much of a 16.7 ms frame before it follows fewer particles. */
 const TWIN_BUDGET = 4;
 
@@ -46,6 +54,21 @@ export type SessionStatus = {
 };
 
 export type Landing = { distance: number; seconds: number };
+
+/** A step of a pixel's making: the four shaders, in the order they run. */
+export type PixelStage = 'update' | DrawingStage;
+
+export type PixelReport = Replay & {
+  frame: number;
+  x: number;
+  y: number;
+  /** Where that is, in unit space, y up. */
+  place: { x: number; y: number };
+  /** The same window as the GPU has it, or null when it cannot be read. */
+  gpu: Promise<Uint8Array | null>;
+  /** One shader's part in one event, or null when that frame is no longer known. */
+  trace(event: PixelEvent, stage: PixelStage): Trace | null;
+};
 
 export type SessionEvents = {
   onStatus(status: SessionStatus): void;
@@ -64,8 +87,13 @@ export type Session = {
   setTheme(theme: FieldTheme, label: { font: string; paper: FieldTheme['ink'] }): void;
   resize(width: number, height: number, dpr: number): void;
   point(x: number, y: number, inside: boolean): void;
-  /** Follows the particle nearest to a place in unit space, y up; or one with far to go. */
-  pick(at?: { x: number; y: number }): void;
+  /** Follows the particle nearest to a place in unit space, y up; or one by its index; or one with far to go. */
+  pick(at?: { x: number; y: number } | number): void;
+  /**
+   * How the pixel at a place in unit space, y up, came by its colour, or the nearest one that has
+   * any; `followed` and `any` are where a particle is now. `null` ends the questioning.
+   */
+  inspect(at: { x: number; y: number } | 'followed' | 'any' | null): PixelReport | null;
   dispose(): void;
 };
 
@@ -80,7 +108,7 @@ export async function createSession(
   overlay: HTMLCanvasElement,
   language: Language,
   events: SessionEvents,
-  read: typeof readParticles = readParticles,
+  read: typeof readField = readField,
 ): Promise<Session> {
   let twin: Twin = await createTwin(language, PARTICLES);
   const context = overlay.getContext('2d')!;
@@ -110,10 +138,14 @@ export async function createSession(
   let latest: StepInput | null = null;
   /** Goes up when the GPU's particles are replaced: a reading asked for before then means nothing. */
   let generation = 0;
+  /** The latest frames, oldest first, and the input that led to each. */
+  let drawn: Array<DrawnFrame & { input: StepInput }> = [];
   /** Inputs since the last reading was asked for, to replay on top of it when it arrives late. */
   let journal: StepInput[] = [];
   let foreseen: Foreseen[] = [];
   let pin: Pin | null = null;
+  /** The pixel asked about, in unit space, y up. */
+  let marked: { x: number; y: number } | null = null;
   let label = { font: '12px monospace', paper: [1, 1, 1] as FieldTheme['ink'] };
   /** The language asked for last: compiling takes a moment, and another may be wanted by then. */
   let wanted = language;
@@ -124,6 +156,7 @@ export async function createSession(
   const adopt = (state: Float32Array, at: number) => {
     twin.state.set(state);
     for (const input of journal) if (input.frame > at) twin.advance(input, 0, active);
+    drawn.at(-1)?.state.set(twin.state);
     epoch = at;
   };
 
@@ -166,8 +199,18 @@ export async function createSession(
     const behind = at - answer.frame;
     frame -= behind;
     for (const input of journal) input.frame -= behind;
+    drawn = []; // The canvas is blank again, too.
     forget();
     adopt(answer.state, answer.frame);
+  }
+
+  /** Keeps the frame just drawn, in the memory of one that no pixel remembers any more. */
+  function remember(input: StepInput) {
+    const [w, h] = gpu?.resolution ?? [overlay.width, overlay.height];
+    if (drawn.length && (drawn[0].width !== w || drawn[0].height !== h)) drawn = []; // Resizing cleared the canvas.
+    const state = drawn.length < MEMORY ? new Float32Array(PARTICLES * 4) : drawn.shift()!.state;
+    state.set(twin.state);
+    drawn.push({ frame: input.frame, state, dt: input.dt, width: w, height: h, colors: theme, opacity: OPACITY, input });
   }
 
   function look() {
@@ -209,6 +252,13 @@ export async function createSession(
 
     context.lineCap = 'round';
     context.lineJoin = 'round';
+    if (marked) {
+      const [x, y] = place([marked.x, marked.y], 0);
+      context.strokeStyle = css(theme.accent, 1);
+      context.lineWidth = 2;
+      context.strokeRect(x - 9, y - 9, 18, 18);
+      return;
+    }
     for (const { index, points, length } of paths) {
       const chosen = index === picked;
       context.beginPath();
@@ -282,6 +332,7 @@ export async function createSession(
       }
     }
     if (reading) journal.push(input);
+    remember(input);
     if (plain) drawParticles(plain);
     look();
     draw();
@@ -315,12 +366,14 @@ export async function createSession(
   gpu?.watch((event) => {
     if (event === 'failed') {
       gpu = null; // The twin carries on alone.
+      drawn = [];
       forget();
       plain = plainCanvas().getContext('2d')!;
       sizePlain();
     } else void resume();
     status();
   });
+  gpu?.setOpacity(OPACITY);
   const first = gpu && (await read(gpu));
   if (first) {
     frame = first.frame;
@@ -358,7 +411,12 @@ export async function createSession(
       dpr = nextDpr;
       overlay.width = Math.round(width * dpr);
       overlay.height = Math.round(height * dpr);
+      const [wide, high] = gpu?.resolution ?? [0, 0];
       gpu?.resize(width * dpr, height * dpr);
+      if (!gpu || gpu.resolution[0] !== wide || gpu.resolution[1] !== high) {
+        drawn = []; // The canvas starts again from blank.
+        marked = null;
+      }
       sizePlain();
       forget();
       draw();
@@ -371,7 +429,8 @@ export async function createSession(
       forget();
     },
     pick(at) {
-      if (at) {
+      if (typeof at === 'number') picked = Math.min(at, active - 1);
+      else if (at) {
         let nearest = Infinity;
         for (let i = 0; i < active; i++) {
           const distance = Math.hypot((twin.state[i * 4] - at.x) * width, (twin.state[i * 4 + 1] - at.y) * height);
@@ -395,6 +454,57 @@ export async function createSession(
       draw();
       emitTrace();
       status();
+    },
+    inspect(at) {
+      if (at && !drawn.length) step(); // Just resized: a blank canvas has nothing to tell.
+      const now = drawn.at(-1);
+      marked = null;
+      if (!at || !now) {
+        draw();
+        return null;
+      }
+      // Of many particles one is surely past its first moments, when it has laid down next to nothing.
+      const index = at === 'any' ? Array.from({ length: 50 }, () => Math.floor(Math.random() * active)).find((i) => now.state[i * 4 + 2] > 0.2 && now.state[i * 4 + 2] < 0.8) ?? picked : picked;
+      const place = typeof at === 'string' ? { x: now.state[index * 4], y: now.state[index * 4 + 1] } : at;
+      const within = (value: number, size: number) => Math.max(0, Math.min(size - 1, Math.floor(value * size)));
+      let asked = { x: within(place.x, now.width), y: within(1 - place.y, now.height) };
+      const window: PixelWindow = {
+        x: Math.max(0, Math.min(now.width - ASKED, asked.x - (ASKED - 1) / 2)),
+        y: Math.max(0, Math.min(now.height - ASKED, asked.y - (ASKED - 1) / 2)),
+        width: Math.min(ASKED, now.width),
+        height: Math.min(ASKED, now.height),
+      };
+      const { language: spoken, shader } = twin;
+      const frames = [...drawn];
+      const play = () => replay(frames, window, asked, spoken, { api: gpu?.api ?? 'webgpu', steps: GRID });
+      let answer = play();
+      if (!answer.events.length) {
+        // Most of the picture is blank paper, and nobody aims at a pixel exactly: take the nearest with ink.
+        const inked = Array.from({ length: answer.pixels.length / 4 }, (_, i) => ({ x: window.x + (i % window.width), y: window.y + Math.floor(i / window.width), ink: answer.pixels[i * 4 + 3] }))
+          .filter(({ ink }) => ink)
+          .sort((a, b) => Math.hypot(a.x - asked.x, a.y - asked.y) - Math.hypot(b.x - asked.x, b.y - asked.y));
+        if (inked.length) {
+          asked = { x: inked[0].x, y: inked[0].y };
+          answer = play();
+        }
+      }
+      const found = { x: (asked.x + 0.5) / now.width, y: 1 - (asked.y + 0.5) / now.height };
+      marked = found;
+      draw();
+      return {
+        ...answer,
+        ...asked,
+        place: found,
+        frame: now.frame,
+        gpu: gpu ? read(gpu, window).then((answer) => (answer?.frame === now.frame ? answer.pixels : null)) : Promise.resolve(null),
+        trace(event, stage) {
+          const at = frames.findIndex((frame) => frame.frame === event.frame);
+          if (at < 0) return null;
+          if (event.particle === null || stage !== 'update') return explain(event, frames[at], asked, stage === 'update' ? 'fade' : stage, spoken);
+          if (!at) return null;
+          return interpret(shader, { uniforms: uniformsFor(spoken, frames[at].input), state: frames[at - 1].state, index: event.particle }).trace;
+        },
+      };
     },
     dispose() {
       disposed = true;

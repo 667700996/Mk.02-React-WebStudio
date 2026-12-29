@@ -71,7 +71,7 @@ export function annotate(trace: Trace, starts: number[], steps = trace.steps.len
 export function inputsReached(trace: Trace, needed: Uint8Array): Map<string, number> {
   const reached = new Map<string, number>();
   trace.nodes.forEach((node, event) => {
-    if (!needed[event] || (node.op !== 'read' && node.op !== 'element')) return;
+    if (!needed[event] || (node.op !== 'read' && node.op !== 'element' && node.op !== 'texel')) return;
     const { name, space } = node.variable;
     if (space !== 'local' && space !== 'output') reached.set(name, (reached.get(name) ?? 0) | needed[event]);
   });
@@ -85,7 +85,7 @@ export const describeInput = (name: string, components: number, size: number) =>
 /** Every input the shader could have used, in declaration order. */
 export const inputsOf = (shader: Shader): Array<{ name: string; size: number }> => [
   ...shader.interface.filter((variable) => variable.space !== 'output').map(({ name, type }) => ({ name, size: type.size })),
-  ...(shader.language === 'wgsl' ? [{ name: 'particles', size: 4 }] : []),
+  ...shader.resources.map(({ name, type }) => ({ name, size: type.size })),
   ...shader.uniforms.map(({ name, type }) => ({ name, size: type.size })),
 ];
 

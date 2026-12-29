@@ -379,7 +379,7 @@ export function createWebGLRenderer(canvas: Canvas, capacity: number): FieldRend
       return timer?.poll() ?? null;
     },
 
-    particles: () => (lost ? null : { gl, buffer: buffers[read], frame: frameIndex }),
+    contents: () => (lost ? null : { gl, buffer: buffers[read], trail: trails[read].framebuffer, frame: frameIndex }),
 
     dispose() {
       canvas.removeEventListener('webglcontextlost', onLost);

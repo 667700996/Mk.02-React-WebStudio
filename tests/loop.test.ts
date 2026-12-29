@@ -40,7 +40,7 @@ function fakeRenderer() {
       calls.frames.push(structuredClone(input));
       return null;
     },
-    particles: () => null,
+    contents: () => null,
     dispose: () => {
       calls.disposed++;
     },

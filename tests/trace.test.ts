@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import type { FieldReading } from '../src/lib/field/read.ts';
+import type { FieldReading, PixelWindow } from '../src/lib/field/read.ts';
 import { easePointer, movePointer, restingPointer } from '../src/lib/field/pointer.ts';
 import { createWebGPURenderer } from '../src/lib/field/webgpu.ts';
 import { SIMULATION_UNIFORM_SIZE } from '../src/lib/field/wgsl.ts';
@@ -313,15 +313,16 @@ async function fakeGpu(random: Random) {
     },
     resize: () => {},
     setColors: () => {},
+    setOpacity: () => {},
     dispose: () => {},
   } as unknown as FieldRenderer;
   return {
     renderer,
     // Slow on purpose: the answer is about a frame that has already passed. Turns of the event loop, not
     // milliseconds, so a busy machine changes nothing.
-    async read(): Promise<FieldReading | null> {
+    async read(_: FieldRenderer, window: PixelWindow | null = null): Promise<FieldReading | null> {
       if (lost) return null;
-      const answer = { frame, state: twin.state.slice() };
+      const answer = { frame, state: twin.state.slice(), pixels: window && new Uint8Array(window.width * window.height * 4) };
       await turns(5);
       return answer;
     },
@@ -356,7 +357,7 @@ test('a session keeps score against the GPU, through a lost context and a lost c
     onTrace: () => (traces += 1),
     onAgreement: (score, steps) => scores.push({ ...score, steps }),
     onLanding: (landing) => (landing ? landings.push(landing.distance) : (withdrawn += 1)),
-  }, () => gpu.read());
+  }, gpu.read);
   t.after(() => {
     session.dispose();
     Reflect.deleteProperty(globalThis, 'cancelAnimationFrame');
@@ -377,6 +378,24 @@ test('a session keeps score against the GPU, through a lost context and a lost c
   assert.ok(scores.length > 5 && scores.every((score) => score.exact === 1), 'the same simulation agrees with itself exactly');
   assert.ok(landings.length > 0 && landings.every((distance) => distance < 1e-3), 'and lands where it was foreseen');
   assert.ok(traces > 200);
+
+  // A pixel is asked about: what is told of it is one story, from the particle's move to the ink.
+  assert.equal(session.inspect(null), null);
+  const report = session.inspect('any')!;
+  const laid = report.events.filter(({ particle }) => particle !== null);
+  assert.ok(laid.length > 0);
+  for (const event of laid) {
+    const [moved, placed, coloured] = (['update', 'vertex', 'fragment'] as const).map((stage) => report.trace(event, stage)!);
+    const last = (trace: Trace) => trace.values[trace.steps.findLast((step) => trace.values[step].length)!];
+    // The vertex shader starts from the very particle that the update left behind.
+    const [x, y, age, seed] = last(moved);
+    assert.ok(placed.values.some((value) => value.length === 4 && value.every((v, k) => Object.is(v, [x, y, age, seed][k]))));
+    assert.ok(last(coloured)[3] > 0);
+  }
+  assert.equal((await report.gpu)?.length, report.pixels.length);
+  assert.deepEqual(session.inspect(report.place)?.events, report.events, 'the same place, the same story');
+  session.resize(301, 200, 1);
+  session.inspect(null);
 
   // Frames pass while the context is gone; the GPU neither counts them nor remembers its particles.
   gpu.lose();

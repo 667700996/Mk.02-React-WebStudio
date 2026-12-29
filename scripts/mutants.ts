@@ -9,11 +9,11 @@ import { updateVertex } from '../src/lib/field/shaders.ts';
 import { simulate } from '../src/lib/field/wgsl.ts';
 import { compileGlsl } from '../src/lib/shader/glsl.ts';
 import type { Shader } from '../src/lib/shader/ir.ts';
-import { tokenize, type Token } from '../src/lib/shader/lexer.ts';
 import { load } from '../src/lib/shader/wasm.ts';
 import { compileWgsl } from '../src/lib/shader/wgsl.ts';
+import { faultsOf, isSameNumber, withFault } from '../src/lib/trace/faults.ts';
 import { uniformsFor, type Language, type StepInput } from '../src/lib/trace/twin.ts';
-import { mulberry32 } from '../tests/support/property.ts';
+import { mulberry32 } from '../src/lib/property.ts';
 
 const PARTICLES = 1024;
 const random = mulberry32(7);
@@ -45,51 +45,29 @@ async function outputs(shader: Shader, language: Language) {
   });
 }
 
-const lastDigit = (text: string) => text.replace(/(\d)(?=[eiuf]|$)/, (digit) => String((Number(digit) + 1) % 10));
-
-const swaps: Record<string, string[]> = {
-  '+': ['-', '*'], '-': ['+'], '*': ['/', '+'], '/': ['*'], '<': ['>', '<='], '>': ['<', '>='], '>=': ['<', '>'],
-  '||': ['&&'], '^': ['&', '|'], '>>': ['<<'], '+=': ['-='], '*=': ['/='],
-  min: ['max'], max: ['min'], floor: ['fract', 'abs'], abs: ['floor'], fract: ['floor'],
-};
-
-/** Every way to change one token, as replacement texts. */
-function faults(token: Token, before: Token | undefined): string[] {
-  if (token.kind === 'number') return [lastDigit(token.text)];
-  if (before?.text === '.' && /^[xyzw]{1,4}$/.test(token.text)) {
-    return Array.from(token.text, (letter, i) => token.text.slice(0, i) + 'xyzw'['yzwx'.indexOf(letter)] + token.text.slice(i + 1));
-  }
-  return Object.hasOwn(swaps, token.text) ? swaps[token.text] : [];
-}
-
 const reference = await outputs(compileGlsl(updateVertex), 'glsl');
-const tokens = tokenize(simulate).filter((token) => token.kind !== 'comment');
-const body = simulate.indexOf('fn pcg'); // The struct above it is checked by the uniform test.
 const totals = { tried: 0, refused: 0, same: 0, caught: 0 };
 const escaped: string[] = [];
 
-for (const [i, token] of tokens.entries()) {
-  if (token.start < body || tokens[i - 1]?.text === '(' && tokens[i - 2]?.text === 'workgroup_size') continue;
-  for (const text of faults(token, tokens[i - 1])) {
-    totals.tried += 1;
-    if (token.kind === 'number' && !/[iu]$/.test(text) && Math.fround(parseFloat(text)) === Math.fround(parseFloat(token.text))) {
-      totals.same += 1; // The same 32-bit number: nothing was changed.
-      continue;
-    }
-    let shader: Shader;
-    try {
-      shader = compileWgsl(simulate.slice(0, token.start) + text + simulate.slice(token.end));
-    } catch {
-      totals.refused += 1;
-      continue;
-    }
-    const results = await outputs(shader, 'wgsl');
-    if (results.some((state, k) => state.some((value, j) => !Object.is(value, reference[k][j])))) totals.caught += 1;
-    else {
-      const from = simulate.lastIndexOf('\n', token.start) + 1;
-      const to = simulate.indexOf('\n', token.start);
-      escaped.push(`${token.text} → ${text} at ${token.start - from + 1} in: ${simulate.slice(from, to).trim()}`);
-    }
+for (const fault of faultsOf(simulate)) {
+  totals.tried += 1;
+  if (isSameNumber(fault)) {
+    totals.same += 1; // The same 32-bit number: nothing was changed.
+    continue;
+  }
+  let shader: Shader;
+  try {
+    shader = compileWgsl(withFault(fault, simulate));
+  } catch {
+    totals.refused += 1;
+    continue;
+  }
+  const results = await outputs(shader, 'wgsl');
+  if (results.some((state, k) => state.some((value, j) => !Object.is(value, reference[k][j])))) totals.caught += 1;
+  else {
+    const from = simulate.lastIndexOf('\n', fault.start) + 1;
+    const to = simulate.indexOf('\n', fault.start);
+    escaped.push(`${fault.was} → ${fault.now} at ${fault.start - from + 1} in: ${simulate.slice(from, to).trim()}`);
   }
 }
 

@@ -6,12 +6,12 @@ The README's measured figures, those in [Performance](../README.md#-performance)
 
 ## Repository commands
 
-* **89 tests:** `npm test` (and `PROPERTY_RUNS=1000 npm test`, as CI runs it)
-* **Script times (lint 1.6&nbsp;s, typecheck 1.1&nbsp;s, test 0.5&nbsp;s, build 8.9&nbsp;s, check 11.4&nbsp;s):** `time npm run <script>`, idle machine, warm cache, after one discarded run. The four steps sum to 12.0&nbsp;s unrounded; their rounded values add to 12.1. These times are from before the shader tests; with them, `npm test` took 14&nbsp;s on 2026-12-29 while other work was using the machine, and 27&nbsp;s with `PROPERTY_RUNS=1000`
+* **104 tests:** `npm test` (and `PROPERTY_RUNS=1000 npm test`, as CI runs it)
+* **Script times (lint 1.6&nbsp;s, typecheck 1.1&nbsp;s, test 0.5&nbsp;s, build 8.9&nbsp;s, check 11.4&nbsp;s):** `time npm run <script>`, idle machine, warm cache, after one discarded run. The four steps sum to 12.0&nbsp;s unrounded; their rounded values add to 12.1. These times are from before the shader tests; with them, `npm test` took 19&nbsp;s on 2026-12-29 while other work was using the machine, and 26&nbsp;s with `PROPERTY_RUNS=1000`
 * **Hot-path medians:** `npm run bench`, three runs on an idle machine. The bench labels the literate run 2,718 lines because splitting each file on newlines also counts the empty string after its final newline; `wc -l` counts 2,703. Both are for the 15 modules listed at the pinned commit; there are 23 now, with 4,676 lines
 * **Page and bundle sizes:** the route table printed by `npm run build`, and gzip with `-9n` on each file in `.next/` for the last two rows of the README's Bundle table
 * **72 prerendered routes:** the `routes` of `.next/prerender-manifest.json` after `npm run build`
-* **Home page JavaScript, 132.1&nbsp;kB:** the scripts in `.next/server/app/index.html` except the `noModule` polyfills, each compressed by gzip with `-9n`, summed: what the page loads before the field starts. The field's two chunks, below, come on top
+* **Home page JavaScript, 132.4&nbsp;kB:** the scripts in `.next/server/app/index.html` except the `noModule` polyfills, each compressed by gzip with `-9n`, summed: what the page loads before the field starts. The field's two chunks, below, come on top
 * **Field chunk sizes:** `gzip -9nc .next/static/chunks/<chunk>.js | wc -c` for the two chunks the worker loads; `-n` leaves the file name out of the header, as a server does
 
 ## Accessibility audit
@@ -66,7 +66,7 @@ console.log(`${routes.length} routes × 2 themes: ${violations} violations`);
 await browser.close();
 ```
 
-The 16 routes cover every page template except the 404 page: home, shader debugger, case study, about, blog index, post, contact, colophon, source index, source module and the legal pages. The other 22 `/source/[slug]` pages share the source-module template and were not audited one by one.
+The 16 routes cover every page template except the 404 page: home, shader debugger, case study, about, blog index, post, contact, colophon, source index, source module and the legal pages. The other 24 `/source/[slug]` pages share the source-module template. Of those, 14 were audited as well on 2026-12-29, among them the three that run code, after that code had run; so was `/trace` while it explained a pixel.
 
 ## Field and Web Vitals
 
@@ -137,7 +137,7 @@ The code added on 2026-12-29 was checked the same day, by the same procedure on 
 
 ## Shader debugger
 
-The figures under [A shader debugger on the CPU](../README.md#a-shader-debugger-on-the-cpu) come from four kinds of run, all on 2026-12-29.
+The figures under [A shader debugger on the CPU](../README.md#a-shader-debugger-on-the-cpu) come from five kinds of run, all on 2026-12-29.
 
 **Against a GPU.** A page in Chrome 159 is given the site's own shader strings and runs them on WebGL2 (transform feedback) and WebGPU (compute), outside the site's renderers. The same 4,096 particles, drawn from `mulberry32(2026)`, and the same inputs go to the twin: 1/60&nbsp;s a frame, a 1440×900 field, from 123.4&nbsp;s of field time. The pointer rests for 300 frames, then circles. After 1, 60, 300 and 600 frames the GPU's buffer is read back and compared in pixels. Metal is the Apple M4; SwiftShader is Chrome's software renderer. The first 256 particles of these runs are the test fixture `tests/fixtures/gpu.json`.
 
@@ -155,9 +155,15 @@ The figures under [A shader debugger on the CPU](../README.md#a-shader-debugger-
 
 **Against a port.** The port is ordinary JavaScript with 64-bit numbers, written by hand from the GLSL. Against WebGL2 on the M4 its median distance was 0.38&nbsp;px after 1 frame, 17&nbsp;px after 60 and 74&nbsp;px after 300. With only the literal 0.142857142857 rounded to 32 bits it was 0.0007&nbsp;px after 300. That literal decides `floor(p / 49)` for 5 of the 289 hash values. A port that rounds every step to 32 bits agrees as well as the compiled shader does.
 
-**Speed.** `npm run bench`, with other work on the machine (load average 20 or more), so the times are upper bounds. Each is a median: 4.5&nbsp;ms from WGSL to WebAssembly bytes, 1.26&nbsp;ms to interpret one particle with its trace, 1.49&nbsp;ms for 4,096 particles and 1.45&nbsp;ms for four particles 660 frames ahead. At a load of 47 they were 8.0, 2.1, 2.6 and 2.4&nbsp;ms. In a fresh Node process at that load, the front end, the generator and the start of the module took 41&nbsp;ms together at best. Scalar JavaScript generated from the same tree, with every result rounded to 32 bits, took 15 to 26 times as long as the WebAssembly; without the rounding about 10 times.
+**The picture.** The site's own renderers draw in Chrome 159 on Metal and on SwiftShader, and their pictures are read back. The twin starts from the GPU's particles after frame 1 and moves them by itself to frame 300. Then the last 96 frames are drawn again on the CPU, and each byte is compared with the GPU's, in windows of 15×15 pixels spread over the canvas. The share is of the pixels that hold ink on either side.
 
-**Seeded faults.** `node scripts/mutants.ts` changes one number, operator, swizzle or built-in of the WGSL at a time and compares 1,024 particles on 12 dispatches with the untouched GLSL. Of 427 faults the type checker refused 28 and 4 left the same 32-bit number. The comparison caught 389 of the other 395. It lists the six it missed: some may change nothing at all, the others need a rarer input.
+* **Length of memory:** with 64 frames 5.8% of the inked pixels came out different, because new ink keeps an older trace alive. Starting 96, 128, 192 or 300 frames back gave the same pixels.
+* **One step at a time:** from the GPU's own particles and its own last picture, 300×200 pixels and 90 frames give 5.34 million comparisons, about 350,000 of them of pixels that a point touched. On WebGPU 13 differed on Metal and 12 on SwiftShader; on WebGL2 about 445 and 10. Nearly all of the 445 are at accent points, which are 1.6 times as large; the rule by which Metal rounds their edges was not found.
+* **On the page:** `/trace` compares the same way, 121 pixels at a time. Of 80 clicks at random places on the M4 with WebGPU, 40 at each of 1× and 2× density, 79 gave 121 of 121 and one gave 119.
+
+**Speed.** `npm run bench` at a load average of about 9. Each is a median: 1.92&nbsp;ms from WGSL to WebAssembly bytes, 0.56&nbsp;ms to interpret one particle with its trace, 0.74&nbsp;ms for 4,096 particles, 0.65&nbsp;ms for four particles 660 frames ahead, 8.8&nbsp;ms to draw 11×11 pixels again over 96 frames and 3.0&nbsp;ms to send 1,000 random particles through both shaders. At a load of 47 the first four were 8.0, 2.1, 2.6 and 2.4&nbsp;ms. In a fresh Node process the front end, the generator and the start of the module took 7.8 to 8.2&nbsp;ms together, in five runs at a load of about 3; at a load of 47 they took 41&nbsp;ms. Scalar JavaScript generated from the same tree, with every result rounded to 32 bits, took 15 to 26 times as long as the WebAssembly; without the rounding about 10 times.
+
+**Seeded faults.** `node scripts/mutants.ts` changes one number, operator, swizzle or built-in of the WGSL at a time and compares 1,024 particles on 12 dispatches with the untouched GLSL. Of 427 faults the type checker refused 28 and 4 left the same 32-bit number. The comparison caught 389 of the other 395. It lists the six it missed: some may change nothing at all, the others need a rarer input. The search behind `/source/trace-faults` draws its inputs differently, on purpose near the edges, and tries up to 20,000. It caught 390 of the 395, half of them with the first particle and the slowest after 2,893, and took 9&nbsp;ms in the median, shrinking included. The untouched shader passed 100,000 particles.
 
 ## Demo recording
 

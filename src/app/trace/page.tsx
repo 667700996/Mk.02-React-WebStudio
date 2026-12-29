@@ -9,7 +9,7 @@ import { reveal } from '@/lib/reveal';
 
 export const metadata: Metadata = {
   title: 'Trace',
-  description: 'A debugger for the shader behind the home page: follow one particle through the code that moves it, value by value, and see where it goes next.',
+  description: 'A debugger for the shaders behind the home page: follow one particle through the code that moves it, value by value, or ask one pixel how it came by its colour.',
   alternates: { canonical: '/trace' },
 };
 
@@ -38,6 +38,18 @@ const parts = [
     href: '/source/trace-session',
     link: 'Read the comparison',
   },
+  {
+    title: 'A pixel is a history',
+    body: 'Each frame dims the last and lays its particles on top. For one pixel the last 96 frames are drawn again on the CPU, by the shaders that drew them, down to the rounding of a byte. The GPU’s own pixels lie beside them.',
+    href: '/source/trace-picture',
+    link: 'Read the redrawing',
+  },
+  {
+    title: 'A test you can try to beat',
+    body: 'Two shaders that must agree are tested by random particles. Change one and see: the first that moves differently is found in your browser, then cut down to the simplest that does.',
+    href: '/source/trace-faults',
+    link: 'Break the shader',
+  },
 ] as const;
 
 export default function TracePage() {
@@ -48,7 +60,7 @@ export default function TracePage() {
         <p className="t-body">
           The GPU moves these particles and shows no working. Here is the working: the same shader, run again on the
           CPU, with every number it computes for one of them. The orange line is that particle’s future, worked out
-          in advance: watch it arrive at the ring.
+          in advance: watch it arrive at the ring. Or ask about a pixel, and see whose ink it holds.
         </p>
       </header>
       <section className="container" aria-label="Shader debugger">
@@ -59,7 +71,7 @@ export default function TracePage() {
         <div className="grid">
           <SectionHead index="01" label="How it works" aside="No shader tool, no library" />
           <h2 id="trace-how" className="visually-hidden">How it works</h2>
-          <ol className="grid colophon__principles">
+          <ol className="grid colophon__principles trace-how">
             {parts.map(({ title, body, href, link }, index) => (
               <li key={href} {...reveal(index)}>
                 <span className="t-meta">{String(index + 1).padStart(2, '0')}</span>

@@ -24,6 +24,8 @@ export type Scope = {
   typeNamed(name: string): Type | undefined;
   /** Whether bare literals stay abstract until used (WGSL) or have a type at once (GLSL). */
   abstractLiterals: boolean;
+  /** The function that reads a texture: `texture` or `textureLoad`. */
+  texel: string;
   /** Told of every buffer element used; objects to any but the invocation's own. */
   element(expr: Extract<Expr, { op: 'element' }>): void;
 };
@@ -97,6 +99,8 @@ export function createExpressions(cursor: Cursor, scope: Scope) {
     const shift = operator === '<<' || operator === '>>';
     let left = settle(leftIn, shift || (rightIn.op === 'const' && rightIn.abstract) ? undefined : rightIn.type.scalar);
     let right = settle(rightIn, shift ? 'u32' : left.type.scalar);
+    // GLSL shifts by either kind of integer, WGSL by unsigned ones only.
+    if (shift && !scope.abstractLiterals && right.type.scalar === 'i32') right = convert(right, 'u32');
     const span = at(leftIn, rightIn);
     const mismatch = () => cursor.fail(`${describeType(leftIn.type)} ${operator} ${describeType(rightIn.type)} has no meaning`, leftIn.start);
 
@@ -201,6 +205,21 @@ export function createExpressions(cursor: Cursor, scope: Scope) {
     return list;
   }
 
+  /** `texture(u, uv)` or `textureLoad(t, xy, 0)`. Both read one texel: nothing here is filtered. */
+  function texel(start: number): Expr {
+    cursor.expect('(');
+    const { text, start: named } = cursor.token;
+    const variable = scope.lookup(cursor.name());
+    if (!variable || 'struct' in variable || variable.space !== 'texture') return cursor.fail(`${text} is not a texture`, named);
+    cursor.expect(',');
+    const at = expression();
+    const normalised = !scope.abstractLiterals;
+    if (!sameType(at.type, type(normalised ? 'f32' : 'i32', 2))) cursor.fail(`${describeType(at.type)} is not a place in a texture`, at.start);
+    if (!normalised) for (const token of [',', '0']) if (cursor.next().text !== token) cursor.fail('Only level 0 is read here');
+    cursor.expect(')');
+    return { start, end: cursor.last, op: 'texel', variable, at, normalised, type: variable.type };
+  }
+
   function primary(): Expr {
     const token = cursor.token;
     if (cursor.accept('(')) {
@@ -212,6 +231,7 @@ export function createExpressions(cursor: Cursor, scope: Scope) {
     if (token.kind !== 'name') return cursor.fail(`Expected an expression, found ${token.text}`);
 
     const name = cursor.next().text;
+    if (name === scope.texel && !scope.functions.has(name)) return texel(token.start);
     if (cursor.is('(')) {
       // Asked before the arguments are read, so that `for (;;)` is refused as itself.
       const known = scope.typeNamed(name) || Object.hasOwn(builtins, name) || Object.hasOwn(vectorComparisons, name) || scope.functions.has(name);
@@ -228,6 +248,7 @@ export function createExpressions(cursor: Cursor, scope: Scope) {
     }
     if (!found) return cursor.fail(`Nothing called ${name} is known here`, token.start);
     const span = { start: token.start, end: cursor.last };
+    if (found.space === 'texture') cursor.fail(`${name} is read with ${scope.texel}`, token.start);
     if (found.space !== 'storage') return { ...span, op: 'read', variable: found, type: found.type };
     cursor.expect('[');
     const index = settle(expression(), 'u32');

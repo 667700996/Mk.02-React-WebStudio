@@ -31,7 +31,7 @@ export default function ContactPage() {
               Roles, ambitious products, creative collaborations, or the problem nobody has quite solved yet.
             </p>
           </div>
-          <ContactForm />
+          <ContactForm delivers={Boolean(process.env.CONTACT_WEBHOOK_URL)} />
         </div>
       </section>
     </>

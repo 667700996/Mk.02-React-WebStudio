@@ -7,7 +7,7 @@
 
 import { createGovernor, tiers } from '../../src/lib/field/governor.ts';
 import { settlingTime, solveSpring, springs } from '../../src/lib/spring.ts';
-import { mulberry32 } from '../../tests/support/property.ts';
+import { mulberry32 } from '../../src/lib/property.ts';
 
 // The simulated device of tests/governor.test.ts: 60 fps up to tier 2, 38 fps above it,
 // with ±3 % jitter from mulberry32(7). A fresh generator, so this run starts the stream anew.

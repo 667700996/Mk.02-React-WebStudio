@@ -3,10 +3,13 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Fragment } from 'react';
 import Icon from '@/components/Icon';
+import BreakIt from '@/components/trace/BreakIt';
+import LiveValues from '@/components/trace/LiveValues';
 import { highlight } from '@/lib/highlight';
 import { describeSource, parseLiterate, type Block, type Inline } from '@/lib/literate';
 import { readSource } from '@/lib/sourceFiles';
 import { findSourceModule, sourceModules } from '@/lib/sourceIndex';
+import { simulation } from '@/lib/trace/faults';
 
 type Params = { params: Promise<{ slug: string }> };
 
@@ -100,7 +103,9 @@ export default async function SourcePage({ params }: Params) {
         <p className="t-meta">{String(position + 1).padStart(2, '0')} / {String(sourceModules.length).padStart(2, '0')} · {entry.topics.join(' · ')}</p>
         <h1 className="t-h1 literate__title">{entry.title}</h1>
         <p className="t-lead literate__lead">{entry.summary}</p>
-        {entry.live && (
+        {entry.live === 'faults' && <BreakIt source={simulation} />}
+        {entry.live && entry.live !== 'faults' && <LiveValues language={entry.live} />}
+        {entry.live && entry.live !== 'faults' && (
           <p>
             <Link href="/trace" prefetch={false} className="text-link">
               Watch it compute, value by value <Icon name="arrow-right" />

@@ -48,9 +48,13 @@ export type Trace = {
 export type Invocation = {
   /** Uniform values by variable name. */
   uniforms: Readonly<Record<string, Values>>;
-  /** The particle buffer, four floats each, as it was before the dispatch. */
-  state: ArrayLike<number>;
-  index: number;
+  /** The particle buffer, four floats each, as it was before the dispatch. A fragment shader sees none. */
+  state?: ArrayLike<number>;
+  index?: number;
+  /** What the pipeline hands to this invocation, by slot. */
+  inputs?: Readonly<Record<string, Values>>;
+  /** The one texture a shader here reads: its size, and what it holds at a whole-numbered place. */
+  texture?: { width: number; height: number; at(x: number, y: number): Values };
 };
 
 const f32 = Math.fround;
@@ -127,11 +131,19 @@ const returns = (statements: Statement[]): boolean =>
 
 const zeros = ({ size }: Type) => Array<number>(size).fill(0);
 
-/** Runs `shader` for one particle. Returns the particle's new state and the full trace. */
-export function interpret(shader: Shader, { uniforms, state, index }: Invocation): { state: number[]; trace: Trace } {
+export type Run = {
+  /** The particle's new state, from a shader that updates one. */
+  state: number[];
+  /** What it hands on to the pipeline, by slot. */
+  outputs: Record<string, Values>;
+  trace: Trace;
+};
+
+/** Runs `shader` once, and keeps the full trace. */
+export function interpret(shader: Shader, { uniforms, state = [], index = 0, inputs = {}, texture }: Invocation): Run {
   const nodes: TraceNode[] = [];
   const values: Values[] = [];
-  const inputs: number[][] = [];
+  const sources: number[][] = [];
   const control: number[] = [];
   const owner: number[] = [];
   const calls: Call[] = [];
@@ -147,16 +159,22 @@ export function interpret(shader: Shader, { uniforms, state, index }: Invocation
   function record(node: TraceNode, value: Values, from: number[]): number {
     nodes.push(node);
     values.push(value);
-    inputs.push(from);
+    sources.push(from);
     control.push(deciding);
     owner.push(current);
     return nodes.length - 1;
   }
 
+  function given({ name, slot, type: { size } }: Variable): Values {
+    const value = inputs[slot!];
+    if (value?.length !== size) throw new RangeError(`Input ${name} needs ${size} values`);
+    return value;
+  }
+
   function readVariable(variable: Variable): Values {
     const event = written.get(variable);
     if (event !== undefined) return values[event];
-    if (variable.space === 'input') return particle(index);
+    if (variable.space === 'input') return variable.slot === undefined ? particle(index) : given(variable);
     if (variable.space === 'index') return [index, 0, 0].slice(0, variable.type.size);
     if (variable.space !== 'uniform') return zeros(variable.type);
     const value = uniforms[variable.name];
@@ -175,6 +193,12 @@ export function interpret(shader: Shader, { uniforms, state, index }: Invocation
       case 'element': {
         const at = evaluate(expr.index);
         return record(expr, particle(values[at][0]), [at]);
+      }
+      case 'texel': {
+        const at = evaluate(expr.at);
+        if (!texture) throw new RangeError(`Nothing to read ${expr.variable.name} from`);
+        const [x, y] = expr.normalised ? [values[at][0] * texture.width, values[at][1] * texture.height].map(Math.floor) : values[at];
+        return record(expr, texture.at(x, y), [at]);
       }
       case 'swizzle': {
         const of = evaluate(expr.of);
@@ -294,6 +318,9 @@ export function interpret(shader: Shader, { uniforms, state, index }: Invocation
     return null;
   }
 
-  invoke(shader.entry, []);
-  return { state: result, trace: { shader, nodes, values, inputs, control, call: Int32Array.from(owner), calls, steps } };
+  const last = invoke(shader.entry, []);
+  const outputs: Run['outputs'] = {};
+  for (const variable of shader.interface) if (variable.space === 'output' && variable.slot) outputs[variable.slot] = readVariable(variable);
+  if (shader.returnSlot) outputs[shader.returnSlot] = values[last];
+  return { state: result, outputs, trace: { shader, nodes, values, inputs: sources, control, call: Int32Array.from(owner), calls, steps } };
 }
