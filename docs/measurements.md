@@ -2,16 +2,16 @@
 
 [← Back to the README](../README.md#-performance)
 
-The README's measured figures, those in [Performance](../README.md#-performance), the check-pipeline timings and the accessibility audit, came from the procedures below, run on 2026-12-21 on an Apple M4 (Mac16,12) with Node 22.18.0 and Google Chrome 159; the demo was recorded on 2026-12-28, and most mutation checks were run on 2026-12-23. The bundle sizes, the HUD JS breakdown, the accessibility audit and the checks marked so below were run again on 2026-12-29, on the code as it is now. Counted figures, such as tests, lines and files, are recomputed from the repository. Re-run a procedure to check a number, or to measure your own machine.
+The README's measured figures, those in [Performance](../README.md#-performance), the check-pipeline timings and the accessibility audit, came from the procedures below, run on 2026-12-21 on an Apple M4 (Mac16,12) with Node 22.18.0 and Google Chrome 159; the demo was recorded on 2026-12-29, and most mutation checks were run on 2026-12-23. The bundle sizes, the accessibility audit, everything about the [shader debugger](#shader-debugger) and the checks marked so below were measured on 2026-12-29, on the code as it is now. Counted figures, such as tests, lines and files, are recomputed from the repository. Re-run a procedure to check a number, or to measure your own machine.
 
 ## Repository commands
 
-* **63 tests:** `npm test` (and `PROPERTY_RUNS=1000 npm test`, as CI runs it)
-* **Script times (lint 1.6&nbsp;s, typecheck 1.1&nbsp;s, test 0.5&nbsp;s, build 8.9&nbsp;s, check 11.4&nbsp;s):** `time npm run <script>`, idle machine, warm cache, after one discarded run. The four steps sum to 12.0&nbsp;s unrounded; their rounded values add to 12.1
-* **Hot-path medians:** `npm run bench`, three runs on an idle machine. The bench labels the literate run 2,718 lines because splitting each file on newlines also counts the empty string after its final newline; `wc -l` counts 2,703
+* **89 tests:** `npm test` (and `PROPERTY_RUNS=1000 npm test`, as CI runs it)
+* **Script times (lint 1.6&nbsp;s, typecheck 1.1&nbsp;s, test 0.5&nbsp;s, build 8.9&nbsp;s, check 11.4&nbsp;s):** `time npm run <script>`, idle machine, warm cache, after one discarded run. The four steps sum to 12.0&nbsp;s unrounded; their rounded values add to 12.1. These times are from before the shader tests; with them, `npm test` took 14&nbsp;s on 2026-12-29 while other work was using the machine, and 27&nbsp;s with `PROPERTY_RUNS=1000`
+* **Hot-path medians:** `npm run bench`, three runs on an idle machine. The bench labels the literate run 2,718 lines because splitting each file on newlines also counts the empty string after its final newline; `wc -l` counts 2,703. Both are for the 15 modules listed at the pinned commit; there are 23 now, with 4,676 lines
 * **Page and bundle sizes:** the route table printed by `npm run build`, and gzip with `-9n` on each file in `.next/` for the last two rows of the README's Bundle table
-* **55 prerendered routes:** the `routes` of `.next/prerender-manifest.json` after `npm run build` (the Next.js progress counter says 58)
-* **Home page JavaScript, 131.3&nbsp;kB:** the scripts in `.next/server/app/index.html` except the `noModule` polyfills, each compressed by gzip with `-9n`, summed: what the page loads before the field starts. The field's two chunks, below, come on top
+* **72 prerendered routes:** the `routes` of `.next/prerender-manifest.json` after `npm run build`
+* **Home page JavaScript, 132.1&nbsp;kB:** the scripts in `.next/server/app/index.html` except the `noModule` polyfills, each compressed by gzip with `-9n`, summed: what the page loads before the field starts. The field's two chunks, below, come on top
 * **Field chunk sizes:** `gzip -9nc .next/static/chunks/<chunk>.js | wc -c` for the two chunks the worker loads; `-n` leaves the file name out of the header, as a server does
 
 ## Accessibility audit
@@ -40,7 +40,7 @@ import { readFileSync } from 'node:fs';
 
 const AXE = readFileSync('node_modules/axe-core/axe.min.js', 'utf8');
 const BASE = 'http://localhost:3124';
-const routes = ['/', '/work/halo', '/work/flux', '/work/axiom', '/about', '/blog',
+const routes = ['/', '/trace', '/work/halo', '/work/flux', '/work/axiom', '/about', '/blog',
   '/blog/first-post', '/blog/second-post', '/blog/third-post', '/contact', '/colophon',
   '/source', '/source/spring', '/privacy', '/terms'];
 
@@ -66,7 +66,7 @@ console.log(`${routes.length} routes × 2 themes: ${violations} violations`);
 await browser.close();
 ```
 
-The 15 routes cover every page template except the 404 page: home, case study, about, blog index, post, contact, colophon, source index, source module and the legal pages. The other 14 `/source/[slug]` pages share the source-module template and were not audited one by one.
+The 16 routes cover every page template except the 404 page: home, shader debugger, case study, about, blog index, post, contact, colophon, source index, source module and the legal pages. The other 22 `/source/[slug]` pages share the source-module template and were not audited one by one.
 
 ## Field and Web Vitals
 
@@ -85,15 +85,15 @@ For the HUD loads, the four-path loads, the recorded accessibility audit and the
 1. Start the production build: `npm start`. Open `/` in that Chrome at 1440×900 and 2× density (the 1440×859 field gives a 2880×1718 drawing buffer), in the dark theme.
 2. Wait 12&nbsp;s for the governor to settle, click the page at (1200, 640) so it has focus, press <kbd>P</kbd> and wait 4&nbsp;s more: the HUD's frame rows count only the intervals since it opened.
 3. Read the frame rate, the p50 and p99, GPU time, LCP, CLS and long animation frames, the rows of the README's table. Do this for three separate loads.
-4. For the four paths, open `/?field=webgpu` (the default path, asked for explicitly; [`Field.tsx:31-33`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/components/Field.tsx#L31-L33)), `/?field=webgl2`, `/?field=main` and `/?field=webgl2,main` once each, in loads separate from step 3 and with the same waits, and read the particles, GPU and frame p95 rows of the HUD's Field section.
+4. For the four paths, open `/?field=webgpu` (the default path, asked for explicitly; [`Field.tsx`](../src/components/Field.tsx)), `/?field=webgl2`, `/?field=main` and `/?field=webgl2,main` once each, in loads separate from step 3 and with the same waits, and read the particles, GPU and frame p95 rows of the HUD's Field section.
 
 The HUD, four-path, audit and demo runs used `next start -p 3124`, which serves the same build as `npm start`; the later breakdown loads below used rebuilds of the same commit, with byte-identical chunk files, on other ports. The HUD loads, the four-path loads and the audit used one persistent Chrome profile that earlier runs had already used; the HUD loads ran in the audit's browser straight after its 30 loads, and the four-path loads in a later launch. So the HTTP and shader caches were warm for every HUD load, the first included.
 
 In the four-path loads no script was new to the HTTP cache, only each `?field=` document and, in the last load, four small route-prefetch responses (not scripts); only the first WebGL2 load compiled its shaders; and every one of them inherited the dark theme the profile already held.
 
-<a id="hud-js"></a>The HUD's JS row (134 in the README's HUD screenshot, labelled kB) is not the build's figure. It adds up the body size of every script the page fetched, as sent, and divides by 1,024, so its kB are KiB ([`vitals.ts:89-93`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L89-L93), [`vitals.ts:172`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L172)). On 2026-12-29, in a fresh profile, the home page showed 134; the demo, recorded a day earlier from the code before that day's changes, shows 132. The scripts of the 134 load break down as follows:
+<a id="hud-js"></a>The HUD's JS row (136 in the README's HUD screenshot, labelled kB) is not the build's figure. It adds up the body size of every script the page fetched, as sent, and divides by 1,024, so its kB are KiB ([`vitals.ts:89-93`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L89-L93), [`vitals.ts:172`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L172)). On 2026-12-29, in a fresh profile, the home page showed 134 before the shader debugger was added, and 136 after it. The scripts of the load that showed 134 break down as follows:
 
-* the README's 131.3&nbsp;kB row plus the worker's entry script, in KiB: about 130&nbsp;KiB;
+* the scripts loaded before the field starts, 131.3&nbsp;kB then, plus the worker's entry script, in KiB: about 130&nbsp;KiB;
 * the page chunks of `/about`, `/blog`, `/contact` and `/source`, which Next.js prefetches for the links in view: 3.8&nbsp;KiB in that load (another load may prefetch fewer of these chunks);
 * the difference between what the server sent and `gzip -9n`: about 0.7&nbsp;KiB, because the server compresses a little less tightly and sends files under 1&nbsp;KiB uncompressed.
 
@@ -107,7 +107,7 @@ The README's [Not tested](../README.md#not-tested) index comes from mutation run
 2. Run `npm test` at the default property runs, then again with `PROPERTY_RUNS=1000`, as CI does. For a threshold, repeat steps 1 and 2 with a series of values to find the range that passes.
 3. If removing or loosening the behaviour leaves every test passing in both runs, it goes in the index. A test that fails only when a value is tightened does not count as covering the rule, because the rule can still be removed or loosened unnoticed.
 
-No test runs the shaders, and the canvas-claim order has no test either, although one with a stub `navigator.gpu` and a canvas that records its `getContext` calls could pin it in Node. These, and behaviours with no test file at all, such as the security headers in `next.config.ts`, are listed from reading the code and the tests, not from a mutation.
+No test runs a shader on a GPU, although the simulation shader is compiled and run on the CPU. The canvas-claim order has no test either, although one with a stub `navigator.gpu` and a canvas that records its `getContext` calls could pin it in Node. These, and behaviours with no test file at all, such as the security headers in `next.config.ts`, are listed from reading the code and the tests, not from a mutation.
 
 The code added on 2026-12-29 was checked the same day, by the same procedure on the current files: the stall rule, the held frame under reduced motion, the check on a rebuilt context and the stored settings. The other values in the table below come from the earlier runs; for the backoff, its growth, the overrun, the headroom, the percentile and the T3 start, a few passing values were run again and still pass.
 
@@ -131,23 +131,43 @@ The code added on 2026-12-29 was checked the same day, by the same procedure on 
 | Headroom, 1.2 | above ~1.05 | below ~1.05 |
 
 * **Units:** the busy veto is a share of the refresh interval; idle-GPU values are in milliseconds and first-backoff values in seconds. The first-backoff values are not one range, so no single bound holds them.
-* **Percentile and history:** the window percentile picks a frame by rank: of the 30 intervals sorted fastest first, it takes number ⌊p&nbsp;×&nbsp;30⌋&nbsp;+&nbsp;1, capped at 30 ([`governor.ts:57`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/field/governor.ts#L57)). The shipped 0.9 takes the 28th. Any value that takes the 28th or a faster one passes, and one that takes the 29th or 30th fails; 0 takes the fastest; a history with no length limit fails.
+* **Percentile and history:** the window percentile picks a frame by rank: of the 30 intervals sorted fastest first, it takes number ⌊p&nbsp;×&nbsp;30⌋&nbsp;+&nbsp;1, capped at 30 ([`governor.ts`](../src/lib/field/governor.ts)). The shipped 0.9 takes the 28th. Any value that takes the 28th or a faster one passes, and one that takes the 29th or 30th fails; 0 takes the fastest; a history with no length limit fails.
 * **† Only at CI's runs:** window percentiles 0.94 and 0.95 and window lengths 7 to 10 and 19 to 20 pass at the default runs and fail only at 1,000. The passing lengths are not one range, so every length from 1 to 100 was run, and 110, 120 and 150.
 * **Clamp and cap:** the 240&nbsp;Hz clamp passes at 120 and 480&nbsp;Hz and when removed; the backoff's 60&nbsp;s cap passes at 45&nbsp;s and when raised or removed but fails at 10 and 30&nbsp;s. No wider range was searched for them.
 
+## Shader debugger
+
+The figures under [A shader debugger on the CPU](../README.md#a-shader-debugger-on-the-cpu) come from four kinds of run, all on 2026-12-29.
+
+**Against a GPU.** A page in Chrome 159 is given the site's own shader strings and runs them on WebGL2 (transform feedback) and WebGPU (compute), outside the site's renderers. The same 4,096 particles, drawn from `mulberry32(2026)`, and the same inputs go to the twin: 1/60&nbsp;s a frame, a 1440×900 field, from 123.4&nbsp;s of field time. The pointer rests for 300 frames, then circles. After 1, 60, 300 and 600 frames the GPU's buffer is read back and compared in pixels. Metal is the Apple M4; SwiftShader is Chrome's software renderer. The first 256 particles of these runs are the test fixture `tests/fixtures/gpu.json`.
+
+| Run, 600 frames | Median,&nbsp;px | p99,&nbsp;px | Other life |
+| :-- | --: | --: | --: |
+| M4, start 123&nbsp;s | 0.0011 | 0.028 | 6 |
+| M4, another seed | 0.0012 | 0.020 | 4 |
+| M4, start 1,000&nbsp;s | 0.0025 | 0.036 | 7 |
+| M4, start 10,000&nbsp;s | 0.016 | 301 | 51 |
+| SwiftShader, start 123&nbsp;s | 0.0006 | 0.0096 | 0 |
+
+* **Other life:** particles whose ages differ by more than a frame, because one side let them die and be reborn a frame before the other. From a start at 10,000&nbsp;s they are more than 1% of all, so they set the 99th percentile. The home page and `/trace` start at a random time under 1,000&nbsp;s.
+* **Identical particles:** 1.2% of particles on the M4 still have all four numbers equal to the last bit after 600 frames, and 5.4% on SwiftShader.
+* **On the page itself:** the same comparison runs live on `/trace`, against your own GPU. In these runs forecasts of two seconds missed by 0.0001 to 0.006&nbsp;px. The page starts the twin again from the GPU's numbers every 600 frames, so its error does not build up further.
+
+**Against a port.** The port is ordinary JavaScript with 64-bit numbers, written by hand from the GLSL. Against WebGL2 on the M4 its median distance was 0.38&nbsp;px after 1 frame, 17&nbsp;px after 60 and 74&nbsp;px after 300. With only the literal 0.142857142857 rounded to 32 bits it was 0.0007&nbsp;px after 300. That literal decides `floor(p / 49)` for 5 of the 289 hash values. A port that rounds every step to 32 bits agrees as well as the compiled shader does.
+
+**Speed.** `npm run bench`, with other work on the machine (load average 20 or more), so the times are upper bounds. Each is a median: 4.5&nbsp;ms from WGSL to WebAssembly bytes, 1.26&nbsp;ms to interpret one particle with its trace, 1.49&nbsp;ms for 4,096 particles and 1.45&nbsp;ms for four particles 660 frames ahead. At a load of 47 they were 8.0, 2.1, 2.6 and 2.4&nbsp;ms. In a fresh Node process at that load, the front end, the generator and the start of the module took 41&nbsp;ms together at best. Scalar JavaScript generated from the same tree, with every result rounded to 32 bits, took 15 to 26 times as long as the WebAssembly; without the rounding about 10 times.
+
+**Seeded faults.** `node scripts/mutants.ts` changes one number, operator, swizzle or built-in of the WGSL at a time and compares 1,024 particles on 12 dispatches with the untouched GLSL. Of 427 faults the type checker refused 28 and 4 left the same 32-bit number. The comparison caught 389 of the other 395. It lists the six it missed: some may change nothing at all, the others need a rarer input.
+
 ## Demo recording
 
-The demo is a screencast of the same production build, made on 2026-12-28 with Puppeteer and Chrome 159, with the same flags as [Field and Web Vitals](#field-and-web-vitals), on the same Apple M4. The scripts are in the README work folder, which is not part of the repository; the steps are:
+The demo is a screencast of `/trace` from the production build, made on 2026-12-29 with Puppeteer and Chrome 159, with the same flags as [Field and Web Vitals](#field-and-web-vitals), on the same Apple M4. The scripts are in the README work folder, which is not part of the repository; the steps are:
 
-1. Open `/` at 1440×900 and 1× density, in the light or the dark theme. At 2× density, with the recorder and other processes loading the machine, the governor stepped down, so the clip was recorded at 1×.
-2. Hide everything but the field and the HUD with a stylesheet: `body * { visibility: hidden } .field, .field *, .hud, .hud * { visibility: visible }`. The same stylesheet switches off the field's fade mask (`mask-image: none`), removes the HUD's shadow and sets the HUD's `bottom` to 57&nbsp;px, 41&nbsp;px higher than on the site, so that it lies over the field.
-3. After 0.7&nbsp;s press <kbd>P</kbd>, which opens the HUD, and move the pointer in a figure of eight, 7&nbsp;s to a lap. The position is logged for every frame.
-4. Record lossless PNG frames, and read the HUD's rate, particle count and frame p95 ten times a second.
-5. Cut 4&nbsp;s at 10&nbsp;fps, starting 2.4&nbsp;s into the dark take and 2.0&nbsp;s into the light one. In both, the HUD reads 32,768 particles at first and 65,536 from about 1.5&nbsp;s into the clip, at 60&nbsp;fps with a frame p95 of 16.7–16.8&nbsp;ms. Several takes were made; a take whose HUD showed no LCP value, or long frames, was not used.
-6. Outside the HUD, fit each pixel's offset from the page colour, `(11, 11, 12)` in the dark theme and `(250, 250, 249)` in the light one, to the field's two colours, grey ink and the accent. The weights cannot go below zero, and a threshold of 1 level is taken off each. This removes recording noise. It also maps the reddish end of an accent trail back to orange, because the field's per-frame floor clears green and blue before red.
-7. Raise both weights on one saturating curve, `room × (1 − exp(−K × w ÷ room))`, where `room` is the distance from the page colour to the strongest colour allowed. `K` is 11 for the grey and 15.4 for the accent. A weak trail is therefore shown up to 11 or 15 times as strong as on the site.
-8. Leave the HUD's own pixels as recorded.
-9. Draw a 2&nbsp;px ring in the theme's accent (`#ff5d1a` dark, `#ff4f00` light) at the logged pointer position, because the site draws no cursor.
-10. Crop 1000×554 at (0, 305), scale it to 900×499 and encode it as animated WebP at quality 28 with sharp RGB-to-YUV conversion, set to play once: 4&nbsp;s, inside the 5&nbsp;s that WCAG 2.2.2 allows without a pause control. The phone version is a 440×540 crop of the same frames at (0, 319), not scaled.
+1. Open `/trace` at 1200×940 and 1× density, in the light or the dark theme; for the phone version, at 390×844 and 2×.
+2. Press **Another particle** until the particle is young, moves well and is far from the edges, so that it lives through the two seconds of a forecast.
+3. Wait until a new forecast is pinned, then record PNG frames. Shortly before the particle arrives, move the pointer to the value of the line that adds the pointer's push to `velocity`.
+4. After the forecast is scored, click that value. The page pauses, dims what the value does not depend on and says what it uses. The phone version ends with the score.
+5. Draw a 26&nbsp;px ring in the theme's accent at the pointer, because a screencast shows no cursor. Nothing else is added or changed.
+6. Crop to the debugger and encode at 12&nbsp;fps as animated WebP at quality 50 with sharp RGB-to-YUV conversion, set to play once. Every version is under the 5&nbsp;s that WCAG 2.2.2 allows without a pause control.
 
-The still shown under reduced motion is the last frame of the same clip, with the same treatment, and on a phone the last frame of the phone crop.
+The still shown under reduced motion is the last frame of the same clip.

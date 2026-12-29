@@ -1,0 +1,233 @@
+@use 'tokens' as *;
+
+// ── Trace: a shader, debugged ───────────────────────────────
+.trace-hero {
+  display: grid;
+  gap: var(--s-3) var(--col-gap);
+  padding-block: clamp(var(--s-5), 4vh, var(--s-6)) var(--s-5);
+
+  p { max-width: 68ch; color: var(--fg-2); }
+
+  @include up($bp-md) {
+    grid-template-columns: 5fr 7fr;
+    align-items: end;
+  }
+}
+
+.trace {
+  row-gap: var(--s-6);
+
+  &__left,
+  &__right {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-4);
+    min-width: 0;
+  }
+
+  @include up($bp-lg) {
+    &__left { grid-column: 1 / span 5; }
+    &__right { grid-column: 6 / -1; }
+  }
+
+  &__stage {
+    position: relative;
+    height: clamp(240px, 34vh, 460px);
+    border-radius: var(--radius-m);
+    background: var(--bg-raised);
+    box-shadow: inset 0 0 0 1px var(--line);
+    overflow: hidden;
+    cursor: crosshair;
+    touch-action: manipulation;
+
+    @include up($bp-md) { height: clamp(260px, 46vh, 460px); }
+
+    canvas,
+    .trace__gpu {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+  }
+
+  &__stage canvas { font-family: var(--font-mono); } // Read by the marks that are drawn on it.
+  &__engine { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  // Its room is kept, so that nothing moves when there is something to say.
+  &__note {
+    min-height: 2lh;
+    color: var(--fg-2);
+
+    @include up($bp-md) { min-height: 1lh; }
+  }
+
+  &__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+
+    .button:first-child { min-width: 6.75rem; } // “Play” and “Pause” take the same room.
+    @include down($bp-md) {
+      .button { padding-inline: 12px; font-size: 0.8125rem; }
+      .button:first-child { min-width: 5.5rem; }
+    }
+    .button:disabled { opacity: 0.35; cursor: default; }
+  }
+
+  &__proof {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--col-gap);
+
+    > div {
+      padding-block: var(--s-3);
+      border-top: 1px solid var(--line);
+    }
+
+    dd {
+      margin-top: var(--s-1);
+      font-size: 1.25rem;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    > div:first-child dd { color: var(--accent); }
+  }
+
+  &__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s-4);
+    min-height: 28px;
+  }
+
+  &__chain {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--fg);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .choices { flex: none; flex-wrap: nowrap; }
+
+  &__foot {
+    display: grid;
+    gap: var(--s-3);
+  }
+
+  &__scrub {
+    grid-template-columns: 1fr auto;
+
+    input { grid-area: 2 / 1 / 3 / -1; } // On a phone it needs the whole width for its 400 steps.
+
+    @include up($bp-md) {
+      grid-template-columns: auto minmax(96px, 1fr) 5.5rem;
+      input { grid-area: auto; }
+    }
+  }
+
+  &__why {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--s-4);
+    min-height: 4.5em;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--fg-2);
+
+    strong { color: var(--fg); font-weight: 600; }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+      color: var(--fg);
+    }
+
+    button { flex: none; white-space: nowrap; }
+  }
+}
+
+.listing {
+  position: relative;
+  height: clamp(320px, 58vh, 620px);
+  padding-block: var(--s-3);
+  border-radius: var(--radius-m);
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  overflow: auto;
+  overscroll-behavior: contain;
+  counter-reset: line;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.75;
+
+  &__line {
+    display: flex;
+    counter-increment: line;
+
+    &::before {
+      content: counter(line);
+      flex: none;
+      width: 4.5ch;
+      margin-right: 2ch;
+      text-align: right;
+      color: var(--fg-3);
+      user-select: none;
+    }
+
+    // Long lines wrap, with the rest hanging under the statement.
+    code { flex: 1; min-width: 0; padding-left: 4ch; text-indent: -4ch; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+    // Set back, never below a readable contrast; what the answer rests on gets the mark.
+    &[data-faded] code *,
+    &[data-faded] button { color: var(--fg-3); font-weight: 400; }
+    &[data-faded] button { border-color: var(--line); }
+    &[data-active] { background: var(--accent-soft); }
+  }
+
+  &[data-asked] &__line:not([data-faded]) { box-shadow: inset 2px 0 var(--accent); }
+
+  // Room for two numbers is kept on every line, so that their arrival does not wrap it anew.
+  &__line code { margin-right: 22ch; }
+
+  &__notes {
+    flex: none;
+    min-width: 22ch;
+    margin-left: -22ch;
+    padding-inline: var(--s-3);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+
+    button {
+      border-bottom: 1px solid var(--accent);
+      line-height: 1.4;
+      white-space: nowrap;
+
+      @include hover { &:hover { background: var(--accent-soft); } }
+    }
+  }
+
+  // On a phone there is no room beside the code, so the numbers go beneath it.
+  @include down($bp-md) {
+    &__line { flex-wrap: wrap; }
+    &__line code { flex-basis: calc(100% - 6.5ch); margin-right: 0; }
+
+    &__notes {
+      margin: 0 0 2px;
+      padding-left: 6.5ch;
+      text-align: left;
+    }
+  }
+
+  [data-kind='comment'],
+  [data-kind='directive'] { color: var(--fg-3); }
+  [data-kind='keyword'] { color: var(--fg-2); }
+  [data-kind='symbol'] { color: var(--fg-3); }
+  [data-kind='call'] { font-weight: 600; }
+}

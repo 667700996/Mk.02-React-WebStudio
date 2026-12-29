@@ -100,6 +100,13 @@ export default async function SourcePage({ params }: Params) {
         <p className="t-meta">{String(position + 1).padStart(2, '0')} / {String(sourceModules.length).padStart(2, '0')} · {entry.topics.join(' · ')}</p>
         <h1 className="t-h1 literate__title">{entry.title}</h1>
         <p className="t-lead literate__lead">{entry.summary}</p>
+        {entry.live && (
+          <p>
+            <Link href="/trace" prefetch={false} className="text-link">
+              Watch it compute, value by value <Icon name="arrow-right" />
+            </Link>
+          </p>
+        )}
       </header>
 
       <div className="container">

@@ -8,7 +8,7 @@ Sources: [`src/lib/field/wgsl.ts`](../src/lib/field/wgsl.ts) (structs and size c
 
 ## Particle record
 
-One `vec4f` per particle, 16&nbsp;bytes. The GPU owns it; the CPU writes it at creation (`mappedAtCreation` in WebGPU, `bufferData` in WebGL2), and again only after a device loss or a context restore, and never reads it back.
+One `vec4f` per particle, 16&nbsp;bytes. The GPU owns it; the CPU writes it at creation (`mappedAtCreation` in WebGPU, `bufferData` in WebGL2), and again only after a device loss or a context restore. The home page never reads it back; the shader debugger on `/trace` does, through [`read.ts`](../src/lib/field/read.ts).
 
 | Field<br>offset&nbsp;·&nbsp;type | Meaning |
 | :-- | :-- |
@@ -17,7 +17,7 @@ One `vec4f` per particle, 16&nbsp;bytes. The GPU owns it; the CPU writes it at c
 | `age`<br>8&nbsp;·&nbsp;f32 | 0 at birth, 1 at death; advanced by `dt / lifespan` |
 | `seed`<br>12&nbsp;·&nbsp;f32 | fixed per particle; picks the lifespan, `mix(5, 11, fract(seed · 7.31))` s, and whether the particle is drawn in the accent colour (`seed ≤ accentRatio`) |
 
-The buffer holds 65,536 × 16&nbsp;B = **1&nbsp;MiB** (2&nbsp;MiB on WebGL2, which has two buffers). It is allocated once, at the top tier's capacity, whatever the current tier. A tier change never reallocates it: it changes how many particles are dispatched and drawn, and the ink opacity; between T0, T1 and T2 it also changes the drawing-buffer scale, which reallocates and clears the trail textures (`loop.ts:130-139`).
+The buffer holds 65,536 × 16&nbsp;B = **1&nbsp;MiB** (2&nbsp;MiB on WebGL2, which has two buffers). It is allocated once, at the top tier's capacity, whatever the current tier. A tier change never reallocates it: it changes how many particles are dispatched and drawn, and the ink opacity; between T0, T1 and T2 it also changes the drawing-buffer scale, which reallocates and clears the trail textures (`applyTier` in [`loop.ts`](../src/lib/field/loop.ts)).
 
 * **WebGPU**: one `STORAGE` buffer, updated in place by the compute pass (`array<vec4f>`, `read_write`).
 * **WebGL2**: two buffers that alternate as transform-feedback source and target.
@@ -85,4 +85,4 @@ WebGL2 equivalents: `u_decay` (the multiplier); in the fade shader the floor is 
 | Decay | 16 |
 | **Total, WebGPU** | **144** |
 
-Nothing is read back except GPU time: when `timestamp-query` is available, the two timestamps are resolved into a 16-byte buffer and mapped asynchronously.
+On the home page nothing is read back except GPU time: when `timestamp-query` is available, the two timestamps are resolved into a 16-byte buffer and mapped asynchronously.

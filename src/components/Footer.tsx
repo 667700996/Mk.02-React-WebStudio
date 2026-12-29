@@ -14,6 +14,7 @@ const sitemap = [
   { label: 'Contact', href: '/contact' },
   { label: 'Colophon', href: '/colophon' },
   { label: 'Source', href: '/source' },
+  { label: 'Trace', href: '/trace' },
 ];
 
 export default function Footer() {
@@ -34,7 +35,8 @@ export default function Footer() {
             <ul>
               {sitemap.map((item) => (
                 <li key={item.href}>
-                  <Link href={item.href}>{item.label}</Link>
+                  {/* The debugger is the heaviest page here; it is fetched when asked for, not in case. */}
+                  <Link href={item.href} prefetch={item.href === '/trace' ? false : undefined}>{item.label}</Link>
                 </li>
               ))}
             </ul>

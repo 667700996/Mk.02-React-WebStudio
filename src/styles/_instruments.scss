@@ -518,6 +518,7 @@
       border-top: 1px solid var(--line-strong);
 
       h3 { margin-top: var(--s-5); }
+      .text-link { align-self: flex-start; }
     }
 
     @include up($bp-sm) { li { grid-column: span 2; } }

@@ -8,6 +8,8 @@ export type SourceModule = {
   title: string;
   summary: string;
   topics: string[];
+  /** The module is itself on show, running, on /trace. */
+  live?: true;
 };
 
 export const sourceModules: SourceModule[] = [
@@ -38,6 +40,7 @@ export const sourceModules: SourceModule[] = [
     title: 'WGSL shaders',
     summary: 'The simulation restated for WebGPU: curl noise in a compute shader, instanced quads instead of points.',
     topics: ['WGSL', 'GPU'],
+    live: true,
   },
   {
     slug: 'field-select',
@@ -52,6 +55,7 @@ export const sourceModules: SourceModule[] = [
     title: 'GLSL shaders',
     summary: 'The WebGL2 fallback in GLSL ES 3.00: curl-noise advection by transform feedback, PCG hashing, persistence without 8-bit ghosting.',
     topics: ['GPU', 'GLSL', 'Fluid'],
+    live: true,
   },
   {
     slug: 'field-renderer',
@@ -80,6 +84,62 @@ export const sourceModules: SourceModule[] = [
     title: 'Field protocol',
     summary: 'Discriminated unions for every message across the worker boundary, checked for exhaustiveness.',
     topics: ['Types', 'Concurrency'],
+  },
+  {
+    slug: 'shader-lexer',
+    path: 'src/lib/shader/lexer.ts',
+    title: 'Shader lexer',
+    summary: 'One tokeniser for GLSL and WGSL that never loses its place: every token keeps its offsets into the source.',
+    topics: ['Compilers', 'Parsing'],
+  },
+  {
+    slug: 'shader-ir',
+    path: 'src/lib/shader/ir.ts',
+    title: 'Shader IR',
+    summary: 'The typed tree both shader languages reduce to, and both execution engines run.',
+    topics: ['Compilers', 'Types'],
+  },
+  {
+    slug: 'shader-expressions',
+    path: 'src/lib/shader/expressions.ts',
+    title: 'Shader expressions',
+    summary: 'Precedence climbing with types: parsing and checking in one pass, with WGSL’s abstract literals folded exactly.',
+    topics: ['Compilers', 'Type systems'],
+  },
+  {
+    slug: 'shader-interpret',
+    path: 'src/lib/shader/interpret.ts',
+    title: 'Shader interpreter',
+    summary: 'Runs one shader invocation in the GPU’s own 32-bit arithmetic and records every value with what it came from.',
+    topics: ['Interpreters', 'Numerical methods', 'Debugging'],
+  },
+  {
+    slug: 'shader-slice',
+    path: 'src/lib/shader/slice.ts',
+    title: 'Why is it that?',
+    summary: 'Dynamic slicing, component by component: everything that had a part in one value, and nothing that did not.',
+    topics: ['Program analysis', 'Debugging'],
+  },
+  {
+    slug: 'shader-wasm',
+    path: 'src/lib/shader/wasm.ts',
+    title: 'Shader to WebAssembly',
+    summary: 'A code generator from the shader tree to WebAssembly bytes: four invocations in lockstep, one to a SIMD lane, with masks for branches.',
+    topics: ['Compilers', 'WebAssembly', 'SIMD'],
+  },
+  {
+    slug: 'trace-twin',
+    path: 'src/lib/trace/twin.ts',
+    title: 'Twin',
+    summary: 'The particle field a second time, on the CPU, from the same shader source: readable at any moment, and able to run ahead.',
+    topics: ['Simulation', 'Verification'],
+  },
+  {
+    slug: 'trace-session',
+    path: 'src/lib/trace/session.ts',
+    title: 'Trace session',
+    summary: 'GPU and twin side by side in fixed steps, with the GPU’s memory read back twice a second to keep score.',
+    topics: ['Scheduling', 'Measurement'],
   },
   {
     slug: 'view-transitions',

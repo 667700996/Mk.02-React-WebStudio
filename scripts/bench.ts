@@ -7,9 +7,13 @@
 import { readFileSync } from 'node:fs';
 import { createGovernor, tiers } from '../src/lib/field/governor.ts';
 import { fuzzyMatch } from '../src/lib/fuzzy.ts';
+import { restingPointer } from '../src/lib/field/pointer.ts';
 import { parseLiterate } from '../src/lib/literate.ts';
+import { interpret } from '../src/lib/shader/interpret.ts';
+import { generate } from '../src/lib/shader/wasm.ts';
 import { sourceModules } from '../src/lib/sourceIndex.ts';
 import { simplify, solveSpring, springEasing, springs, type Point } from '../src/lib/spring.ts';
+import { compileField, createTwin, uniformsFor, type StepInput } from '../src/lib/trace/twin.ts';
 
 type Result = { name: string; median: number; p10: number; p90: number; unit: string };
 
@@ -31,6 +35,11 @@ const sourceLines = sources.reduce((sum, text) => sum + text.split('\n').length,
 const curve: Point[] = Array.from({ length: 1000 }, (_, i) => [i / 999, solveSpring(springs.bouncy).position((i / 999) * 1.015)]);
 const labels = ['Selected work', 'Colophon — how this site is built', 'Toggle performance monitor', 'Quality governor', 'Theme: Match system'];
 
+const twin = await createTwin('wgsl', 4096);
+for (let i = 0; i < twin.state.length; i++) twin.state[i] = Math.random();
+const step: StepInput = { time: 100, dt: 1 / 60, aspect: 1.6, frame: 1, count: 4096, pointer: { ...restingPointer(), strength: 0.5 } };
+const uniforms = uniformsFor('wgsl', step);
+
 const results = [
   bench('springEasing (bouncy) · solve + sample + simplify', 'ms', () => springEasing(springs.bouncy), { batches: 40, perBatch: 20 }),
   bench('simplify · 1,000-point spring curve', 'ms', () => simplify(curve, 0.002), { batches: 40, perBatch: 200 }),
@@ -39,6 +48,10 @@ const results = [
     for (let i = 0, now = 0; i < 10_000; i++) governor.sample(16.7, (now += 16.7));
   }, { batches: 40, perBatch: 5 }),
   bench(`parseLiterate · all ${sources.length} modules (${sourceLines.toLocaleString('en-US')} lines)`, 'ms', () => sources.forEach(parseLiterate), { batches: 30, perBatch: 5 }),
+  bench('shader · WGSL to WebAssembly bytes', 'ms', () => generate(compileField('wgsl'), 4096), { batches: 40, perBatch: 5 }),
+  bench('shader · one particle interpreted, with its trace', 'ms', () => interpret(twin.shader, { uniforms, state: twin.state, index: 5 }), { batches: 40, perBatch: 20 }),
+  bench('shader · 4,096 particles in WebAssembly', 'ms', () => twin.advance(step, 0, 4096), { batches: 40, perBatch: 20 }),
+  bench('shader · four particles, 660 steps ahead', 'ms', () => twin.foresee(step, false, 5, 660), { batches: 40, perBatch: 20 }),
   bench('fuzzyMatch · 5 labels × 4 queries', 'µs', () => {
     for (const query of ['sw', 'gov', 'perf', 'colophon']) for (const label of labels) fuzzyMatch(query, label);
   }, { batches: 40, perBatch: 2000 }),

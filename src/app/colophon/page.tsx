@@ -187,7 +187,8 @@ export default function ColophonPage() {
             <p className="t-body">
               The field behind the home page takes whichever path the device supports, and every path produces
               the same image. Each one can be forced from here, so all four run on a single machine.{' '}
-              <Link className="text-link" href="/source/field-select">Read the selection logic</Link>
+              <Link className="text-link" href="/source/field-select">Read the selection logic</Link> or{' '}
+              <Link className="text-link" href="/trace" prefetch={false}>watch one particle computed</Link>
             </p>
           </div>
           <div className="colophon__wide paths" {...reveal(1)}>

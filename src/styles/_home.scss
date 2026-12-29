@@ -93,8 +93,22 @@
     position: absolute;
     right: var(--gutter);
     margin-top: calc(clamp(var(--s-9), 14vh, 176px) - var(--s-6));
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
     min-height: 32px;
     transform: translateY(-8px);
+  }
+
+  &__trace {
+    color: var(--fg-2);
+    font-size: 0.8125rem;
+    white-space: nowrap;
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-underline-offset: 4px;
+
+    @include hover { &:hover { color: var(--fg); } }
   }
 
   // Live readout from the field. Out of flow, so that it cannot push its neighbour when it arrives.

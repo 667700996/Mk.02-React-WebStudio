@@ -176,7 +176,7 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
       usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_DST,
     });
 
-    const particles = device.createBuffer({ size: capacity * 16, usage: GPUBufferUsage.STORAGE, mappedAtCreation: true });
+    const particles = device.createBuffer({ size: capacity * 16, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC, mappedAtCreation: true });
     new Float32Array(particles.getMappedRange()).set(seed(capacity));
     particles.unmap();
 
@@ -398,6 +398,8 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
 
       return gpuMs;
     },
+
+    particles: () => (lost || failed || disposed ? null : { device: r.device, buffer: r.particles, frame: frameIndex }),
 
     dispose() {
       disposed = true;

@@ -70,6 +70,7 @@ export default function CommandMenu({ posts }: CommandMenuProps) {
       { id: 'about', group: 'Navigate', label: 'About', icon: 'arrow-right', hint: '/about', run: go('/about') },
       { id: 'blog', group: 'Navigate', label: 'Insights', icon: 'arrow-right', hint: '/blog', run: go('/blog') },
       { id: 'contact', group: 'Navigate', label: 'Contact', icon: 'arrow-right', hint: '/contact', run: go('/contact') },
+      { id: 'trace', group: 'Navigate', label: 'Trace — debug the shader', icon: 'arrow-right', hint: '/trace', keywords: 'gpu webgpu webgl wgsl glsl debugger particle field wasm', run: go('/trace') },
       { id: 'colophon', group: 'Navigate', label: 'Colophon — how this site is built', icon: 'arrow-right', hint: '/colophon', keywords: 'design system tokens stack', run: go('/colophon') },
       ...portfolioProjects.map<Command>((project) => ({
         id: `work-${project.slug}`,

@@ -15,6 +15,7 @@ import type { FieldRenderer } from './backend.ts';
 import { createGovernor, tiers } from './governor.ts';
 import type { FieldInit, FieldSize, FieldStats, FieldThread, FromField, ToField } from './protocol.ts';
 import { unreachable } from './protocol.ts';
+import { easePointer, movePointer, restingPointer } from './pointer.ts';
 import { createRenderer } from './select.ts';
 
 export type Scheduler = {
@@ -109,9 +110,8 @@ function drive(gl: FieldRenderer, init: FieldInit, emit: (message: FromField) =>
   let gpuMs: number | null = null;
   let drawn = false; // Whether the canvas holds a picture yet.
 
-  // The pointer is eased in the loop, so a burst of events never produces a jolt.
-  const pointer = { x: 0.5, y: 0.5, strength: 0, vx: 0, vy: 0 };
-  let pointerTarget = 0;
+  const pointer = restingPointer();
+  let pointerInside = false;
   let lastPointer: { x: number; y: number; at: number } | null = null;
 
   // Stats for the current report window.
@@ -170,10 +170,7 @@ function drive(gl: FieldRenderer, init: FieldInit, emit: (message: FromField) =>
     const dt = Math.min(interval / 1000, 1 / 20);
     time += dt;
 
-    pointer.strength += (pointerTarget - pointer.strength) * (1 - Math.exp(-dt * 4));
-    const drag = Math.exp(-dt * 3);
-    pointer.vx *= drag;
-    pointer.vy *= drag;
+    easePointer(pointer, pointerInside, dt);
 
     const measured = gl.frame({ time, dt, pointer });
     drawn = true;
@@ -224,7 +221,7 @@ function drive(gl: FieldRenderer, init: FieldInit, emit: (message: FromField) =>
 
   /** Reduced motion still deserves the picture — one frozen moment of the flow, rendered once. */
   const still = () => {
-    const calm = { x: 0.5, y: 0.5, strength: 0, vx: 0, vy: 0 };
+    const calm = restingPointer();
     for (let i = 0; i < STILL_STEPS; i++) gl.frame({ time: time + i / 60, dt: 1 / 60, pointer: calm });
     drawn = true;
     report();
@@ -280,18 +277,9 @@ function drive(gl: FieldRenderer, init: FieldInit, emit: (message: FromField) =>
           const now = performance.now();
           const x = message.x;
           const y = 1 - message.y; // DOM y grows downward; GL y grows upward.
-          if (lastPointer && message.inside) {
-            const elapsed = Math.max(8, now - lastPointer.at) / 1000;
-            // Field-space velocity: unit space is stretched by the aspect ratio and doubled.
-            const aspect = size.width / Math.max(1, size.height);
-            const vx = ((x - lastPointer.x) * aspect * 2) / elapsed;
-            const vy = ((y - lastPointer.y) * 2) / elapsed;
-            pointer.vx += (Math.max(-6, Math.min(6, vx)) - pointer.vx) * 0.5;
-            pointer.vy += (Math.max(-6, Math.min(6, vy)) - pointer.vy) * 0.5;
-          }
-          pointer.x = x;
-          pointer.y = y;
-          pointerTarget = message.inside ? 1 : 0;
+          const from = message.inside ? lastPointer : null;
+          movePointer(pointer, x, y, from, now - (lastPointer?.at ?? now), size.width / Math.max(1, size.height));
+          pointerInside = message.inside;
           lastPointer = message.inside ? { x, y, at: now } : null;
           return;
         }

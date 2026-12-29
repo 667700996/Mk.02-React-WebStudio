@@ -60,6 +60,7 @@ function Hero() {
 
       <div className="hero__field">
         <FieldCaption />
+        <Link href="/trace" prefetch={false} className="hero__trace">Trace a particle</Link>
         <MotionToggle />
       </div>
 

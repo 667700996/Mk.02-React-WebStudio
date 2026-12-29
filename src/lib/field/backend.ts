@@ -16,6 +16,12 @@ export type FrameInput = {
   pointer: { x: number; y: number; strength: number; vx: number; vy: number };
 };
 
+/** Where the drawn particles lie on the GPU, for whoever wants to copy them: see `read.ts`. */
+export type ParticleSource = { frame: number } & (
+  | { gl: WebGL2RenderingContext; buffer: WebGLBuffer }
+  | { device: GPUDevice; buffer: GPUBuffer }
+);
+
 /** `restored`: a lost GPU context was rebuilt, with a blank canvas. `failed`: it never will be. */
 export type FieldRendererEvent = 'restored' | 'failed';
 
@@ -41,6 +47,8 @@ export interface FieldRenderer {
   resize(width: number, height: number): void;
   /** Simulates one step and draws it. Returns the latest GPU time in ms, when measurable. */
   frame(input: FrameInput): number | null;
+  /** The particles as of the latest frame. Null while the context is lost. */
+  particles(): ParticleSource | null;
   dispose(): void;
 }
 
