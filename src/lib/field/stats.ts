@@ -3,20 +3,25 @@
 import { useSyncExternalStore } from 'react';
 import type { FieldStats } from './protocol.ts';
 
+/** One value that many components may read, and that tells them when it changes. */
+function createStore<T>() {
+  let current: T | null = null;
+  const listeners = new Set<() => void>();
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  };
+  return {
+    publish(next: T | null) {
+      current = next;
+      listeners.forEach((listener) => listener());
+    },
+    use: () => useSyncExternalStore(subscribe, () => current, () => null),
+  };
+}
+
 /** The field's latest self-report, shared with the performance monitor. */
-let current: FieldStats | null = null;
-const listeners = new Set<() => void>();
+export const { publish: publishFieldStats, use: useFieldStats } = createStore<FieldStats>();
 
-export function publishFieldStats(stats: FieldStats | null) {
-  current = stats;
-  listeners.forEach((listener) => listener());
-}
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
-};
-
-export function useFieldStats() {
-  return useSyncExternalStore(subscribe, () => current, () => null);
-}
+/** The link's part after the # when the field runs a flow that came with it, and not its own. */
+export const { publish: publishGuestFlow, use: useGuestFlow } = createStore<string>();

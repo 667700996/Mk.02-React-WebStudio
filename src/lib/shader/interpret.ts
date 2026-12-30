@@ -70,7 +70,7 @@ export function cast(value: number, to: Scalar, from: Scalar = 'f32'): number {
   return Math.min(high, Math.max(low, Math.trunc(value))) + 0;
 }
 
-function operate(operator: Operator, a: number, b: number, scalar: Scalar): number {
+export function operate(operator: Operator, a: number, b: number, scalar: Scalar): number {
   switch (operator) {
     case '<': return a < b ? 1 : 0;
     case '>': return a > b ? 1 : 0;
@@ -96,12 +96,15 @@ function operate(operator: Operator, a: number, b: number, scalar: Scalar): numb
   return scalar === 'u32' ? bits >>> 0 : bits | 0;
 }
 
-/** The built-in functions, one component at a time. `dot` and `any` join components and stand apart. */
-const componentwise = {
+/** The built-in functions, one component at a time. `dot`, `length` and `any` join components and stand apart. */
+export const componentwise = {
   floor: (x: number) => Math.floor(x),
   abs: (x: number) => Math.abs(x),
   fract: (x: number) => f32(x - Math.floor(x)),
   exp: (x: number) => f32(Math.exp(x)),
+  sin: (x: number) => f32(Math.sin(x)),
+  cos: (x: number) => f32(Math.cos(x)),
+  sqrt: (x: number) => f32(Math.sqrt(x)),
   min: (a: number, b: number) => Math.min(a, b),
   max: (a: number, b: number) => Math.max(a, b),
   step: (edge: number, x: number) => (x < edge ? 0 : 1),
@@ -230,9 +233,9 @@ export function interpret(shader: Shader, { uniforms, state = [], index = 0, inp
         const args = expr.args.map(evaluate);
         const [a, b, c] = args.map((event) => values[event]);
         if (expr.name === 'any') return record(expr, [a.some(Boolean) ? 1 : 0], args);
-        if (expr.name === 'dot') {
-          return record(expr, [a.slice(1).reduce((sum, v, i) => f32(sum + f32(v * b[i + 1])), f32(a[0] * b[0]))], args);
-        }
+        const dot = (p: Values, q: Values) => p.slice(1).reduce((sum, v, i) => f32(sum + f32(v * q[i + 1])), f32(p[0] * q[0]));
+        if (expr.name === 'dot') return record(expr, [dot(a, b)], args);
+        if (expr.name === 'length') return record(expr, [f32(Math.sqrt(dot(a, a)))], args);
         const apply = componentwise[expr.name] as (...parts: number[]) => number;
         return record(expr, a.map((v, i) => apply(v, b?.[i], c?.[i])), args);
       }

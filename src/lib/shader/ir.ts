@@ -38,7 +38,7 @@ export type Arithmetic = '+' | '-' | '*' | '/' | '&' | '|' | '^' | '<<' | '>>';
 export type Comparison = '<' | '>' | '<=' | '>=' | '==' | '!=';
 export type Operator = Arithmetic | Comparison | '&&' | '||';
 
-export type Builtin = 'floor' | 'abs' | 'fract' | 'exp' | 'min' | 'max' | 'step' | 'mix' | 'smoothstep' | 'dot' | 'any';
+export type Builtin = 'floor' | 'abs' | 'fract' | 'exp' | 'sin' | 'cos' | 'sqrt' | 'min' | 'max' | 'step' | 'mix' | 'smoothstep' | 'dot' | 'length' | 'any';
 
 /** Source offsets, so every value can be shown where it was computed. */
 export type Span = { start: number; end: number };

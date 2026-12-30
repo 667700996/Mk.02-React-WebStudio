@@ -56,6 +56,16 @@
   }
 
   &__stage canvas { font-family: var(--font-mono); } // Read by the marks that are drawn on it.
+  &__stage[data-subject='folds'] .trace__marks { visibility: hidden; } // One orange line at a time.
+  &__stage svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+
+    path { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  }
   &__engine { font-variant-numeric: tabular-nums; white-space: nowrap; }
   // Its room is kept, so that nothing moves when there is something to say.
   &__note {
@@ -107,7 +117,8 @@
     min-height: 28px;
   }
 
-  @include down($bp-md) {
+  // Beside the listing there is not always room for a line with everything on it.
+  @include down(1360px) {
     &__left &__head { flex-wrap: wrap; gap: var(--s-3); }
     &__engine { flex-basis: 100%; }
   }
@@ -159,6 +170,53 @@
 
     button { flex: none; white-space: nowrap; }
   }
+}
+
+// ── One number, everywhere ──────────────────────────────────
+.map {
+  display: grid;
+  gap: var(--s-3);
+
+  &__of {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--s-4);
+    min-height: 4.5em;
+    padding-top: var(--s-3);
+    border-top: 1px solid var(--line);
+
+    code {
+      display: block;
+      margin-top: var(--s-1);
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  // The map's own shades, from low to high.
+  &__scale {
+    position: relative;
+    height: 8px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--fg) 4%, transparent), color-mix(in srgb, var(--fg) 40%, transparent));
+
+    i { position: absolute; inset-block: -4px; width: 2px; margin-left: -1px; background: var(--accent); }
+  }
+
+  &__range {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: var(--col-gap);
+
+    > div:nth-child(2) { text-align: center; }
+    > div:last-child { text-align: right; }
+    dd { margin-top: var(--s-1); font-weight: 600; font-variant-numeric: tabular-nums; }
+    > div:nth-child(2) dd { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
+  }
+
+  &__key { color: var(--fg-2); min-height: 2lh; }
 }
 
 // ── One pixel, explained ────────────────────────────────────
@@ -266,6 +324,7 @@
     &[data-faded] button { color: var(--fg-3); font-weight: 400; }
     &[data-faded] button { border-color: var(--line); }
     &[data-active] { background: var(--accent-soft); }
+    &[data-mapped] { background: var(--accent-soft); box-shadow: inset 2px 0 var(--accent); }
   }
 
   &[data-asked] &__line:not([data-faded]) { box-shadow: inset 2px 0 var(--accent); }
@@ -307,4 +366,42 @@
   [data-kind='keyword'] { color: var(--fg-2); }
   [data-kind='symbol'] { color: var(--fg-3); }
   [data-kind='call'] { font-weight: 600; }
+}
+
+.law {
+  display: grid;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
+  min-height: 21rem; // Its room is kept while the prover loads.
+  align-content: start;
+
+  &__lead { color: var(--fg-2); }
+  &__buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+  @media (pointer: coarse) { &__buttons > :is(button, a) { display: inline-flex; align-items: center; min-height: 2.75rem; } }
+
+  &__text {
+    width: 100%;
+    padding: var(--s-3) var(--s-4);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-m);
+    background: var(--bg-raised);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.7;
+    tab-size: 2;
+    white-space: pre;
+    overflow: auto;
+    resize: vertical;
+
+    @include down($bp-md) { font-size: 1rem; } // Smaller, and a phone zooms in on it.
+    &[aria-invalid='true'] { border-color: var(--accent); }
+  }
+
+  &__verdict {
+    min-height: 3lh;
+    color: var(--fg-2);
+
+    strong { color: var(--fg); }
+    @include up($bp-md) { min-height: 2lh; }
+  }
 }

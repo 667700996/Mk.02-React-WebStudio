@@ -10,7 +10,7 @@ import { reveal } from '@/lib/reveal';
 
 export const metadata: Metadata = {
   title: 'Trace',
-  description: 'A debugger for the shaders behind the home page: follow one particle through the code that moves it, value by value, or ask one pixel how it came by its colour.',
+  description: 'A debugger for the shaders behind the home page: follow one particle through the code that moves it, value by value, ask one pixel how it came by its colour, or see the lines along which the flow tears.',
   alternates: canonical('/trace'),
 };
 
@@ -46,8 +46,26 @@ const parts = [
     link: 'Read the redrawing',
   },
   {
-    title: 'A test you can try to beat',
-    body: 'Two shaders that must agree are tested by random particles. Change one and see: the first that moves differently is found in your browser, then cut down to the simplest that does.',
+    title: 'Any line, as a landscape',
+    body: 'Choose a number and the compiler cuts the shader off right there, writes the rest out as a new one, and lets the GPU run it for every pixel. The first map is of the potential: the particles run along its contours.',
+    href: '/source/shader-probe',
+    link: 'Read the cut',
+  },
+  {
+    title: 'The skeleton of the flow',
+    body: 'The compiler differentiates the simulation by itself. Run for every pixel, eight seconds ahead, the derivative shows the lines along which neighbours are torn apart. Drop a ring on one: how far it will be pulled out is foretold, and then it happens.',
+    href: '/source/trace-folds',
+    link: 'Read the folds',
+  },
+  {
+    title: 'Any flow you can write',
+    body: 'One function makes the whole field, and you may write another. The compiler checks it, writes it in the other language and proves the two alike. The GPU takes it over between two frames, and everything above goes on with it: the trace, the map and the folds. It travels in a link.',
+    href: '/source/trace-law',
+    link: 'Read the law',
+  },
+  {
+    title: 'A proof you can try to break',
+    body: 'Two shaders must agree on every particle there could be, so both are run on names instead of numbers and end in one and the same expression. Change one, and either the proof still holds or your browser finds a particle that moves differently.',
     href: '/source/trace-faults',
     link: 'Break the shader',
   },
@@ -61,7 +79,8 @@ export default function TracePage() {
         <p className="t-body">
           The GPU moves these particles and shows no working. Here is the working: the same shader, run again on the
           CPU, with every number it computes for one of them. The orange line is that particle’s future, worked out
-          in advance: watch it arrive at the ring. Or ask about a pixel, and see whose ink it holds.
+          in advance. Ask about a pixel instead, map a number over the whole canvas, find the folds along which
+          neighbours part, or write a flow of your own.
         </p>
       </header>
       <section className="container" aria-label="Shader debugger">
@@ -74,7 +93,7 @@ export default function TracePage() {
           <h2 id="trace-how" className="visually-hidden">How it works</h2>
           <ol className="grid colophon__principles trace-how">
             {parts.map(({ title, body, href, link }, index) => (
-              <li key={href} {...reveal(index)}>
+              <li key={href} {...reveal(index % 3)}>
                 <span className="t-meta">{String(index + 1).padStart(2, '0')}</span>
                 <h3 className="t-h3">{title}</h3>
                 <p className="t-body">{body}</p>

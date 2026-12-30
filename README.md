@@ -21,9 +21,9 @@
 
 </div>
 
-**Commonline** runs its particle shader twice: on the GPU, to draw up to 65,536 particles, and on the CPU, to explain one of them. A compiler written for this site turns its own GLSL and WGSL into WebAssembly. It foretells where a particle will be in two seconds, tells whose ink a pixel holds, and lets the GPU judge both.
+**Commonline** runs its particle shader twice: on the GPU, to draw up to 65,536 particles, and on the CPU, to explain one of them. A compiler written for this site turns its own GLSL and WGSL into WebAssembly. It foretells where a particle will be in two seconds, tells whose ink a pixel holds, and lets the GPU judge both. It also writes shaders of its own: choose any number in the source, and the GPU draws what that line would give everywhere at once. It proves, instead of testing, that the GLSL and the WGSL move every particle alike. It differentiates the simulation by itself, which uncovers the hidden lines along which the flow tears. And it takes a flow that you write, checks, translates and proves it, puts it in force while the field runs, and packs it into a link.
 
-It is the portfolio of Hwan. It holds three interface concepts, and it typesets 25 of its own source files as pages to read. Its motion is spring physics, solved at build time and shipped as plain CSS. Four commands run it locally, the [Roadmap](#-roadmap) covers deployment, and questions go to the [issues](https://github.com/667700996/Mk.02-React-WebStudio/issues).
+It is the portfolio of Hwan. It holds three interface concepts, and it typesets 35 of its own source files as pages to read. Its motion is spring physics, solved at build time and shipped as plain CSS. Four commands run it locally, the [Roadmap](#-roadmap) covers deployment, and questions go to the [issues](https://github.com/667700996/Mk.02-React-WebStudio/issues).
 
 ```sh
 git clone https://github.com/667700996/Mk.02-React-WebStudio.git
@@ -67,9 +67,9 @@ The frames and the figures in them are as recorded. A young particle well inside
 <p align="center">
 <a href="#four-paths"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/particles-dark.svg"><img src="docs/media/metrics/particles-light.svg" width="134" alt="65,536 particles at the top quality tier, simulated on the GPU each frame"></picture></a>
 <a href="#agreement"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/twin-dark.svg"><img src="docs/media/metrics/twin-light.svg" width="134" alt="0.001 px median distance between the GPU's particles and the CPU's, after 600 frames on an Apple M4"></picture></a>
-<a href="#-quality-and-correctness"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/tests-dark.svg"><img src="docs/media/metrics/tests-light.svg" width="134" alt="104 tests, with 1,000 runs per property in CI"></picture></a>
+<a href="#-quality-and-correctness"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/tests-dark.svg"><img src="docs/media/metrics/tests-light.svg" width="134" alt="139 tests, with 1,000 runs per property in CI"></picture></a>
 <a href="#-accessibility"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/axe-dark.svg"><img src="docs/media/metrics/axe-light.svg" width="134" alt="0 accessibility violations found by an automated axe-core audit of 13 routes in both themes, at a 1440×900 viewport"></picture></a>
-<a href="#bundle"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/js-dark.svg"><img src="docs/media/metrics/js-light.svg" width="134" alt="131.5 kB of gzipped JavaScript that the home page of the production build loads before the field starts; the field loads up to 11.4 kB more after first paint"></picture></a>
+<a href="#bundle"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/js-dark.svg"><img src="docs/media/metrics/js-light.svg" width="134" alt="132.8 kB of gzipped JavaScript that the home page of the production build loads before the field starts; the field loads up to 11.7 kB more after first paint"></picture></a>
 <a href="package.json"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/deps-dark.svg"><img src="docs/media/metrics/deps-light.svg" width="134" alt="8 npm runtime dependencies, dev dependencies aside, with no UI kit and no animation library"></picture></a>
 </p>
 
@@ -80,9 +80,9 @@ The frames and the figures in them are as recorded. A young particle well inside
 
 - **65,536 particles.** The top tier of the [quality governor](#a-quality-governor-not-a-guess), simulated on the GPU each frame ([Four paths](#four-paths)).
 - **0.001&nbsp;px from the GPU.** The median distance between the GPU's particles and the CPU's, after 600 frames from the same start on an Apple M4 ([Agreement](#agreement)).
-- **104 tests.** `npm test` runs them all, and CI sets 1,000 runs per property ([Quality and correctness](#-quality-and-correctness)).
+- **139 tests.** `npm test` runs them all, and CI sets 1,000 runs per property ([Quality and correctness](#-quality-and-correctness)).
 - **0 axe violations.** An automated axe-core audit covered 13 routes in both themes, at a 1440×900 viewport ([procedure](docs/measurements.md#accessibility-audit)).
-- **131.5&nbsp;kB of home page JavaScript.** The gzip size of what the production build loads before the field starts; the field loads up to 11.4&nbsp;kB more after first paint ([Bundle](#bundle)).
+- **132.8&nbsp;kB of home page JavaScript.** The gzip size of what the production build loads before the field starts; the field loads up to 11.7&nbsp;kB more after first paint ([Bundle](#bundle)).
 - **8 dependencies.** The npm runtime dependencies in [`package.json`](package.json), dev dependencies aside, with no UI kit and no animation library.
 
 </details>
@@ -118,10 +118,10 @@ _Six systems written for this site do the work, from the particle field to the d
 | Part | What it does |
 | :-- | :-- |
 | **GPU particle field** | Simulates up to 65,536 curl-noise particles by WebGPU compute or WebGL2 transform feedback, in a worker where the browser allows it.<br><sub>Source: [`src/lib/field`](src/lib/field) · Tests: [`loop.test.ts`](tests/loop.test.ts)</sub> |
-| **Shader debugger** | Compiles the field's own GLSL and WGSL for the CPU, runs them in step with the GPU, foretells one particle's path, explains one pixel's colour and shows what any value was computed from.<br><sub>Source: [`src/lib/shader`](src/lib/shader), [`src/lib/trace`](src/lib/trace) · Tests: [`shader.test.ts`](tests/shader.test.ts), [`trace.test.ts`](tests/trace.test.ts), [`picture.test.ts`](tests/picture.test.ts), [`faults.test.ts`](tests/faults.test.ts)</sub> |
+| **Shader debugger** | Compiles the field's own GLSL and WGSL for the CPU, runs them in step with the GPU, foretells one particle's path, explains one pixel's colour, shows what any value was computed from, maps any value over the whole canvas, proves that both languages compute the same differentiates the flow to show where it tears, and puts a flow of the visitor's own in force.<br><sub>Source: [`src/lib/shader`](src/lib/shader), [`src/lib/trace`](src/lib/trace) · Tests: [`shader.test.ts`](tests/shader.test.ts), [`trace.test.ts`](tests/trace.test.ts), [`picture.test.ts`](tests/picture.test.ts), [`faults.test.ts`](tests/faults.test.ts), [`write.test.ts`](tests/write.test.ts), [`prove.test.ts`](tests/prove.test.ts), [`derive.test.ts`](tests/derive.test.ts), [`folds.test.ts`](tests/folds.test.ts), [`law.test.ts`](tests/law.test.ts)</sub> |
 | **Quality governor** | Chooses the particle count by timing real frames: it learns a frame budget from the fastest recent frames and backs off from a tier that failed.<br><sub>Source: [`governor.ts`](src/lib/field/governor.ts) · Tests: [`governor.test.ts`](tests/governor.test.ts)</sub> |
 | **Springs → CSS** | Solves damped springs in closed form at build time and prints them as CSS `linear()` easings, so no animation JavaScript runs per frame.<br><sub>Source: [`spring.ts`](src/lib/spring.ts) · Tests: [`spring.test.ts`](tests/spring.test.ts)</sub> |
-| **Literate source** | Reads 25 modules from disk at build time and typesets them as prose beside code, so the pages cannot drift from the files.<br><sub>Source: [`literate.ts`](src/lib/literate.ts) · Tests: [`literate.test.ts`](tests/literate.test.ts)</sub> |
+| **Literate source** | Reads 35 modules from disk at build time and typesets them as prose beside code, so the pages cannot drift from the files.<br><sub>Source: [`literate.ts`](src/lib/literate.ts) · Tests: [`literate.test.ts`](tests/literate.test.ts)</sub> |
 | **Instruments** | Shows a HUD with the Web Vitals and a frame histogram of your own visit, a fuzzy command menu and a layout grid.<br><sub>Source: [`vitals.ts`](src/lib/vitals.ts) · Tests: [`vitals.test.ts`](tests/vitals.test.ts), [`fuzzy.test.ts`](tests/fuzzy.test.ts)</sub> |
 
 The site also holds three concept case studies. It can publish posts with an RSS feed too, but it has none, so its Insights page stays out of the menus. Unfamiliar terms are in the [Glossary](#-glossary).
@@ -148,11 +148,11 @@ Each reason names the place to check it, on a local copy ([Quick start](#-quick-
 
 - **It shows its working.** `/trace` follows one particle through the shader, value by value, and draws where it will go. The GPU's memory is read back twice a second, and the page prints by how much the forecast missed on your machine. Ask about a pixel instead, and it lists the particles whose ink is in it ([A shader debugger on the CPU](#a-shader-debugger-on-the-cpu)).
 - **It sizes itself to your machine.** The home page carries from 4,096 to 65,536 particles, and the count follows the frames your machine delivers. Press <kbd>P</kbd> and watch it change ([A quality governor, not a guess](#a-quality-governor-not-a-guess)).
-- **Its source is part of the site.** `/source` typesets 25 modules, shaders included, from the files on disk. A test fails if a single code line is lost ([Literate source](#literate-source)).
+- **Its source is part of the site.** `/source` typesets 35 modules, shaders included, from the files on disk. A test fails if a single code line is lost ([Literate source](#literate-source)).
 - **You can try to break it.** `/source/trace-faults` lets you change the simulation's WGSL and looks for a particle that moves differently than in the GLSL. It then cuts that particle down to the simplest one that still does ([Property tests without a framework](#property-tests-without-a-framework)).
 - **Its motion is solved, not scripted.** Each spring has an exact solution, compiled to a CSS `linear()` easing, and an independent RK4 integrator checks it. The colophon at `/colophon` plots every curve beside its stops ([Springs compiled to CSS](#springs-compiled-to-css)).
 - **Its renderer can be swapped while you watch.** Two complete GPU backends sit behind one interface. Open `/?field=webgl2` or `/?field=main`, then compare the HUD's GPU and frame p95 rows ([Usage](#-usage)).
-- **It stays light, and its claims come with their checks.** The site has 8 runtime dependencies, no UI kit and no animation library ([`package.json`](package.json), [Performance](#-performance)). `npm test` runs 104 tests, and a failing property prints the seed that replays it.
+- **It stays light, and its claims come with their checks.** The site has 8 runtime dependencies, no UI kit and no animation library ([`package.json`](package.json), [Performance](#-performance)). `npm test` runs 139 tests, and a failing property prints the seed that replays it.
 
 <p align="right"><a href="#-contents">↑&nbsp;Contents</a> · <a href="#top">↑&nbsp;Back&nbsp;to&nbsp;top</a></p>
 
@@ -195,7 +195,7 @@ The screenshots are 1440×900 at 2× density, and GitHub shows the set that matc
 
 <table>
   <tr>
-    <td width="50%" valign="top"><a href="docs/media/source-index-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/source-index-dark.webp"><img src="docs/media/source-index-light.webp" alt="Source index listing the 25 modules in reading order with summaries and sizes"></picture></a><br><sub><b>Source index.</b> 25 modules in reading order.</sub></td>
+    <td width="50%" valign="top"><a href="docs/media/source-index-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/source-index-dark.webp"><img src="docs/media/source-index-light.webp" alt="Source index listing the modules in reading order with summaries and sizes"></picture></a><br><sub><b>Source index.</b> 35 modules in reading order.</sub></td>
     <td width="50%" valign="top"><a href="docs/media/home-system-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/home-system-dark.webp"><img src="docs/media/home-system-light.webp" alt="Home page, System section: the headline “Beauty should survive production.” beside a six-row quality model of rendering, interaction, motion, accessibility, content and quality"></picture></a><br><sub><b>System.</b> The quality model the site is built against, as the home page shows it.</sub></td>
   </tr>
   <tr>
@@ -592,22 +592,23 @@ What the simulation shader computes is tested too, on the CPU ([A shader debugge
 
 ### A shader debugger on the CPU
 
-_The site compiles its own shaders a second time, runs them in step with the GPU, foretells where one particle will go, explains the colour of one pixel and shows what any value was computed from._
+_The site compiles its own shaders a second time, runs them in step with the GPU, foretells where one particle will go, explains the colour of one pixel, shows what any value was computed from and maps it over the whole canvas._
 
-**Source.** [`expressions.ts`](src/lib/shader/expressions.ts) · [`statements.ts`](src/lib/shader/statements.ts) · [`interpret.ts`](src/lib/shader/interpret.ts) · [`wasm.ts`](src/lib/shader/wasm.ts) · [`slice.ts`](src/lib/shader/slice.ts) · [`twin.ts`](src/lib/trace/twin.ts) · [`picture.ts`](src/lib/trace/picture.ts) · [`session.ts`](src/lib/trace/session.ts) · [`faults.ts`](src/lib/trace/faults.ts) · [`onPage.ts`](src/lib/trace/onPage.ts) · [`TraceLab.tsx`](src/components/trace/TraceLab.tsx)<br>
-**Tests.** [`shader.test.ts`](tests/shader.test.ts) · [`trace.test.ts`](tests/trace.test.ts) · [`picture.test.ts`](tests/picture.test.ts) · [`faults.test.ts`](tests/faults.test.ts) · [`mutants.ts`](scripts/mutants.ts)
+**Source.** [`expressions.ts`](src/lib/shader/expressions.ts) · [`statements.ts`](src/lib/shader/statements.ts) · [`interpret.ts`](src/lib/shader/interpret.ts) · [`wasm.ts`](src/lib/shader/wasm.ts) · [`slice.ts`](src/lib/shader/slice.ts) · [`write.ts`](src/lib/shader/write.ts) · [`probe.ts`](src/lib/shader/probe.ts) · [`graph.ts`](src/lib/shader/graph.ts) · [`symbolic.ts`](src/lib/shader/symbolic.ts) · [`derive.ts`](src/lib/shader/derive.ts) · [`twin.ts`](src/lib/trace/twin.ts) · [`picture.ts`](src/lib/trace/picture.ts) · [`session.ts`](src/lib/trace/session.ts) · [`map.ts`](src/lib/trace/map.ts) · [`prove.ts`](src/lib/trace/prove.ts) · [`folds.ts`](src/lib/trace/folds.ts) · [`ring.ts`](src/lib/trace/ring.ts) · [`law.ts`](src/lib/trace/law.ts) · [`faults.ts`](src/lib/trace/faults.ts) · [`onPage.ts`](src/lib/trace/onPage.ts) · [`TraceLab.tsx`](src/components/trace/TraceLab.tsx)<br>
+**Tests.** [`shader.test.ts`](tests/shader.test.ts) · [`trace.test.ts`](tests/trace.test.ts) · [`picture.test.ts`](tests/picture.test.ts) · [`faults.test.ts`](tests/faults.test.ts) · [`write.test.ts`](tests/write.test.ts) · [`prove.test.ts`](tests/prove.test.ts) · [`derive.test.ts`](tests/derive.test.ts) · [`folds.test.ts`](tests/folds.test.ts) · [`law.test.ts`](tests/law.test.ts) · [`mutants.ts`](scripts/mutants.ts)
 
-The flowchart follows the two shader strings to the four answers on the page:
+The flowchart follows the two shader strings to the answers that the site gives:
 
 ```mermaid
 %%{init: {'theme':'base','fontFamily':'Helvetica, Arial, sans-serif','look':'classic','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; } .flowchart-link { stroke-width: 2px; } .transition { stroke-width: 2px; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'transparent','clusterBorder':'#8b8b92','titleColor':'#5c5c62','edgeLabelBackground':'#ffffff','textColor':'#111112'}}}%%
 flowchart TB
-  accTitle: From the shader strings to a forecast, a score and two explanations
-  accDescr: The GLSL and the WGSL string each pass a front end into one typed tree. An interpreter runs the tree for one particle and keeps every value, which answers why a value is what it is. A WebAssembly generator runs it for four particles at a time, which gives the twin of the field and the forecast. The twin's last 96 frames are drawn again for a few pixels, which answers whose ink a pixel holds. Particles read back from the GPU twice a second score both.
+  accTitle: From the shader strings to a forecast, a score, a map and two explanations
+  accDescr: The GLSL and the WGSL string each pass a front end into one typed tree. An interpreter runs the tree for one particle and keeps every value, which answers why a value is what it is. Cut at one statement and written out as a new shader, it runs on the GPU for every pixel, which answers what that value is everywhere. A WebAssembly generator runs it for four particles at a time, which gives the twin of the field and the forecast. The twin's last 96 frames are drawn again for a few pixels, which answers whose ink a pixel holds. Particles read back from the GPU twice a second score both.
   src["the GLSL and the<br/>WGSL string the<br/>GPU is given"] --> tree["one typed tree"]
   tree --> int["interpreter:<br/>one particle,<br/>every value kept"]
   tree --> wasm["WebAssembly:<br/>four particles<br/>in lockstep"]:::sig
   int --> why(["why this value?"]):::soft
+  tree -- "cut at one<br/>statement,<br/>written out" --> map(["what is it<br/>everywhere?"]):::soft
   wasm -- "every frame" --> twin["a twin of<br/>the field"]
   wasm -- "600 frames<br/>ahead" --> path["the rest of<br/>one path"]
   twin -- "last 96<br/>frames" --> pix(["whose ink is<br/>this pixel?"]):::soft
@@ -627,13 +628,17 @@ flowchart TB
 
 **Principle.** Both languages are parsed from the very strings the GPU receives, into one typed tree. Two engines run that tree with 32-bit rounding at every step. They must agree to the last bit, so the slow one can explain what the fast one did. The explanation is a dynamic slice: from one value, the recorded run is walked backwards, component by component and through each `if` that let a statement run.
 
-**Structure.** Six parts, about 3,300 lines in all, with no shader tool and no library:
+**Structure.** Ten parts, with no shader tool and no library:
 
 - **Front ends.** They accept the part of each language that the site's own shaders use. Anything else stops with its line and column, because a compiler that is compared bit by bit may refuse but not guess.
 - **Interpreter.** It records about 3,700 values for one particle and one frame, each with the values it came from.
 - **Generator.** It writes the WebAssembly module byte by byte. Each lane of a vector belongs to another particle, and a mask decides whose results count when lanes disagree at an `if`.
 - **Session.** It feeds the GPU and the twin the same input. It scores a forecast only if the pointer kept still, restarts the twin from the GPU's numbers every 600 frames, and follows fewer particles on a slow processor.
 - **Picture.** Each frame dims the last and lays its particles on top, so a pixel is a history. For 11×11 pixels the last 96 frames are drawn again with the site's vertex and fragment shaders. The steps that no shader describes are written out: which pixels a point covers, the blending, and the rounding to a byte.
+- **Writer, probe and map.** The way back out of the tree, described [below](#value-map).
+- **Proof.** Both shaders as one expression graph, described [below](#proof).
+- **Derivative and folds.** A second shader that tells how the first one's result moves, described [below](#folds).
+- **Law.** Any other flow, described [below](#own-flow).
 - **Faults and pages.** One module breaks the WGSL and looks for a particle that shows it. The other runs one particle through the shaders on `/source/field-wgsl` and `/source/field-shaders`, and writes each line's value beside it.
 
 <a id="agreement"></a>**Agreement.** The distance between twin and GPU on a 1440×900 field, for 4,096 particles from the same start at 123&nbsp;s of field time. WebGPU and WebGL2 gave identical buffers:
@@ -664,14 +669,51 @@ On `/trace` itself the twin is never that far from the GPU's numbers. There, 80 
 - **Same bits.** GLSL and WGSL agree on 102,400 random invocations in WebAssembly, and the interpreter agrees with both on a sample. Random programs written in both languages agree too.
 - **Real GPUs.** Particle buffers recorded from an Apple M4 and from SwiftShader are the reference after 1, 60 and 600 frames.
 - **Pictures.** A small canvas recorded from both APIs on both GPUs is the reference for the drawing. At most 3% of its pixels with ink may differ. The history of a pixel must end in its colour, and the shares of its ink must add up to one.
+- **Proofs.** The graph, run on numbers, gives the interpreter's bits for the field and for random programs. The two languages of a random program always meet in the same nodes. No seeded fault that a particle shows is proved harmless.
+- **Derivatives.** The slope of the field, and of random programs, is compared with the difference of two runs in double precision. A step must keep the area of whatever it moves. The folds are compared with those that both GPUs drew, and a ring must grow as foretold, to within 3% after eight seconds.
+- **Flows of one's own.** Each example is written in the other language and back, and both versions move particles to the same bits. Texts that reach past the function, name what they may not know or cost too much must be refused, at the place where they go wrong. A GPU that refuses a flow must leave the old one running.
 - **Slices.** Changing anything outside a slice never changes the value it explains.
+- **Written shaders.** Random programs and the field itself are written in both languages, read again and must compute the same bits. The probe of every statement of the field must give the number that the trace shows, or say that the statement was passed by.
 - **Seeded faults.** [`mutants.ts`](scripts/mutants.ts) changes the WGSL in one place at a time. Comparing it with the GLSL caught 389 of the 395 faults that compiled and changed a number. With up to 20,000 random particles, as on `/source/trace-faults`, the count is 390.
+
+<a id="value-map"></a>**The map of a value.** A trace says what a line gave for one particle. The map says what it would give everywhere, and the GPU draws it while the field runs:
+
+- **Principle.** A statement and the calls that led to it are cut out of the program. Each function on the way gets a copy that ends where the value is known, and hands the value up with a flag that says whether the program came that far. An `if`, an early `return` or an `&&` that led past the statement leaves the flag at zero, and the map shows ruled ground there.
+- **Writing.** The cut is a tree like any other, so it is written out as GLSL and run once for each pixel, as if the followed particle stood there. The writer also gives WGSL. It keeps the grouping of every sum, because in 32 bits another grouping is another number. On the M4, 171,904 values from 2,686 cuts of the field came within 0.007% of the CPU's, and 79% were the same to the last bit. It renames what the other language reserves, and prints each constant as the shortest decimal that reads back to the same bits.
+- **Drawing.** Twelve contours lie between the lowest and highest value, which the CPU finds by running the same cut on a 32×32 grid. One line is in colour: on it a particle would get the followed one's number. A jump that merely passes that number is told from a place that has it: each pixel of the line goes where its slope points and looks again.
+- **What it shows.** The first map is of the potential. The flow is its curl, so the particles run along the contours.
+
+<a id="proof"></a>**The proof.** Random particles can show that two shaders differ, never that they do not. [`/source/trace-faults`](src/components/trace/BreakIt.tsx) settles it for every particle there could be, in about 13&nbsp;ms, and lets its reader try to break it:
+
+- **Principle.** Both shaders are run on names instead of numbers. Every operation becomes a node of one graph, and a node that exists already is used again. If the two runs end at the same four nodes, they compute the same four numbers in the same way, whatever the inputs are. They do: the GLSL goes through 3,806 nodes, inputs and constants included, and the WGSL through the same 3,806.
+- **Rules.** Two spellings of one computation must arrive at one node, so each node is first brought into a chosen form. Only rules that hold to the last bit are allowed. _a_&nbsp;+&nbsp;_b_ is _b_&nbsp;+&nbsp;_a_ in 32&nbsp;bits, but a sum of three is not regrouped, _x_&nbsp;+&nbsp;0 is not _x_ when _x_ is −0, and "not less" is not "greater or equal" when one side is NaN.
+- **Branches.** Where the condition is not known, both ways are run and each variable becomes a choice between its two values. That includes the early `return` of the WGSL, which must equal WebGL never having drawn the particle.
+- **Try it.** The page swaps two sides of a product, and the proof still holds. It moves one bracket or breaks one token, and the graph shows in orange every number that is no longer computed. Random particles then look for a difference: of the 7 ways to move a bracket, 3 were caught within 20,000 particles. The other 4 are neither proved nor refuted, and the page says that too. The struct, the bindings and the head of `main` may not be changed, because the site's code relies on them and the proof does not look at it.
+
+<a id="folds"></a>**The folds.** Two particles a hair apart mostly stay together. Along some lines the flow takes one to the left and the other to the right. These lines are its skeleton, and no single particle shows them:
+
+- **Principle.** The compiler writes the derivative of the simulation, as source. Beside every statement comes one that says how its value moves when the particle does: the product rule for a product, the chain rule for a call, zero for a `floor`. A particle then carries two short ways, one to its right and one up. Each step multiplies them by the derivative of that step, **J**&nbsp;←&nbsp;∂step/∂_p_&nbsp;·&nbsp;**J**.
+- **Drawing.** The GPU does this for up to 260,000 pixels, 160 steps and so eight seconds ahead, in batches of eight steps with a fence after each. The shade is the logarithm of the most that **J** stretches any direction. Fluid dynamics knows it as the finite-time Lyapunov exponent. A 48×48 sample is read back for the figures and the scale. On the M4 the page kept 60&nbsp;fps meanwhile.
+- **The test of it.** A click drops a ring of 512 particles. The derivative foretells how long the ring will be, by adding up what becomes of the way from each particle to the next. The simulation then carries the particles along without any derivative. At 60 places that tear most, rings were foretold to grow 7 to 29 times in eight seconds. Half of them came within 0.02% of the forecast, nine in ten within 1.7%, and all within 2.9%.
+- **Two GPUs, one CPU.** The same picture from the CPU engine differs by 0.00003 in the exponent, in the median, and by 0.0012 at most, on the M4 as on SwiftShader.
+
+<a id="own-flow"></a>**A flow of your own.** The whole field follows from one function, the potential ψ(_p_, _t_). "Edit flow" on `/trace` opens its body, in either language, and what is typed there runs a moment later:
+
+- **Principle.** The flow is the curl of ψ, and where ψ is smooth a curl neither bunches particles nor thins them. So almost any formula gives a field that works. The example "Two gyres" is the double gyre, a common test of folds in fluid dynamics.
+- **On the way in.** The text is put into the site's shader and compiled there. An error is reported at the reader's own line and column. The compiler then writes the body in the other language and compiles that, too. Only if the [proof](#proof) holds for the two do they come into force. That takes 10 to 25&nbsp;ms for the examples.
+- **In force.** The GPU gets the new program between two frames and keeps its particles. The twin changes over at the same frame, so the forecast, the score, the pixels, the map and the folds all speak of the new flow. For the four examples the twin stayed within 0.012&nbsp;px of the M4 for 99% of particles over some 560 frames. A program that the GPU's own compiler refuses changes nothing.
+- **By link.** The flow travels after the `#` of a link, which browsers do not send to the server, and it can also run on the home page. The home page loads the compiler only for such a link, and says there that the flow came with it.
+- **From a stranger.** The language has no loops, and a potential may know its place, the time and nothing else. Brackets may not close the function early. Neither may a line end in a way that one language sees and the other does not, because a comment could then hide code. The operations of one step and its derivative are counted beforehand, and more than eight times the site's own are refused. Without that count, twelve nested calls of `smoothstep` once made a derivative 218&nbsp;MB long.
 
 **Limits.** The figures come from one GPU, one software renderer and Chrome:
 
 - **Not the GPU's own bits.** Both languages let a GPU round the last bit its own way, and only 1.2% of particles stay identical for 600 frames. The error grows with field time: from a start at 10,000&nbsp;s the median is 0.016&nbsp;px, and 51 particles live another life.
 - **One shared tree.** Both languages use it, so a fault in it would not show between them. The comparison with a GPU is what would catch that.
 - **The site's shaders only.** A shader with loops, matrices or filtered textures is refused.
+- **What is proved.** The equality of two computations in the arithmetic of the site's own engines: every operation exactly rounded to 32&nbsp;bits, and each built-in the same function in both languages. Both languages leave a GPU some freedom in the last bit, and the proof says nothing about what it does with it. A failed proof says only that the two are written differently.
+- **What the map leaves out.** The lowest and highest values are the ones found on the grid, so a narrow peak can be higher. The map needs WebGL2 and at most 500,000 pixels, which it stretches over a larger canvas. WGSL refuses a constant expression that overflows, and the writer does not avoid one.
+- **What the folds leave out.** The picture takes steps three times as long as the field's, and no particle in it dies or is born again. It needs WebGL2 with floating-point textures. The pointer has no force while the folds are shown, because nobody can foretell it. At twelve seconds a ring can miss its forecast by 22%, since 512 points no longer describe it.
+- **What a flow of one's own can spoil.** A steady stream across the canvas leaves the side that it comes from emptier, because particles are born evenly. Where ψ has no value, as √_x_ left of the middle, particles are nowhere until they are born again. In a wild enough flow the smallest rounding grows into another path, and the twin and the GPU soon disagree: fourteen layers of noise were 220&nbsp;px apart, in the median, after ten seconds.
 - **Pixels that differ.** Large accent points on WebGL2 with Metal follow a rule for their edges that was not found, which leaves a few pixels different. On a slow processor the ink of particles that the twin no longer follows is missing, and the page says so.
 
 </details>
@@ -899,7 +941,7 @@ At 1,000 property runs this harness found the 17.7&nbsp;s spring listed under [H
 
 ### Literate source
 
-_The site typesets 25 of its own source files as prose beside code, read from disk at build time._
+_The site typesets 35 of its own source files as prose beside code, read from disk at build time._
 
 **Source.** [`literate.ts`](src/lib/literate.ts) · [`sourceIndex.ts`](src/lib/sourceIndex.ts) · [`highlight.ts`](src/lib/highlight.ts) · [`src/app/source`](src/app/source)<br>
 **Tests.** [`literate.test.ts`](tests/literate.test.ts)
@@ -928,13 +970,13 @@ flowchart LR
 
 **Why.** A portfolio that asks to be judged on its code should let you read that code without leaving the site, and the pages must never drift from the repository.
 
-**Principle.** The 25 modules listed, in reading order, in [`sourceIndex.ts`](src/lib/sourceIndex.ts) are read from disk at build time and split into prose and code ([`literate.ts:225-264`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/literate.ts#L225-L264)). A comment that starts in column 0, `//` or `/*`, opens a section and becomes its prose, parsed as a small Markdown subset: headings, lists, preformatted blocks, inline code and emphasis. Indented comments and `//` lint or compiler directives stay with the code, so a function is never split mid-body. The code keeps its original line numbers, and Shiki highlights it with the high-contrast GitHub themes.
+**Principle.** The 35 modules listed, in reading order, in [`sourceIndex.ts`](src/lib/sourceIndex.ts) are read from disk at build time and split into prose and code ([`literate.ts:225-264`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/literate.ts#L225-L264)). A comment that starts in column 0, `//` or `/*`, opens a section and becomes its prose, parsed as a small Markdown subset: headings, lists, preformatted blocks, inline code and emphasis. Indented comments and `//` lint or compiler directives stay with the code, so a function is never split mid-body. The code keeps its original line numbers, and Shiki highlights it with the high-contrast GitHub themes.
 
 **Structure.** The hard part is knowing whether a `//` in column 0 is a comment or a line of an embedded shader. The parser has to know, at the end of every line, whether it is still inside a template literal, and a small lexer tracks exactly that much of JavaScript ([`literate.ts:111-205`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/literate.ts#L111-L205)).
 
 The regex rule is the classic one. A `/` starts a regex when it follows an operator, an opening bracket or parenthesis, either brace, a semicolon or a keyword such as `return`, unless it is plainly a JSX tag (`</tag>` or `/>`). After `)`, `]`, an identifier or a number it is division.
 
-**Cost.** Parsing the 15 modules listed at the measured commit, 2,703&nbsp;lines by `wc -l`, takes a median of 1.76&nbsp;ms ([Hot paths](#hot-paths)). The list has since grown to 25 modules and 5,313&nbsp;lines. The commit that fixed the quadratic look-behind, [`a0ad22f`](https://github.com/667700996/Mk.02-React-WebStudio/commit/a0ad22fe), recorded 42&nbsp;ms → 5&nbsp;ms on that day's modules.
+**Cost.** Parsing the 15 modules listed at the measured commit, 2,703&nbsp;lines by `wc -l`, takes a median of 1.76&nbsp;ms ([Hot paths](#hot-paths)). The list has since grown to 35 modules and 7,535&nbsp;lines. The commit that fixed the quadratic look-behind, [`a0ad22f`](https://github.com/667700996/Mk.02-React-WebStudio/commit/a0ad22fe), recorded 42&nbsp;ms → 5&nbsp;ms on that day's modules.
 
 **Tests.** In [`literate.test.ts`](tests/literate.test.ts):
 
@@ -1022,7 +1064,7 @@ Case studies, posts, source pages and their social cards come from four kinds of
 
 - **Projects.** Three case studies (halo, flux, axiom), defined in [`portfolioProjects.ts`](src/lib/portfolioProjects.ts), keyed by `slug`, with `title`, `type`, `year`, `role`, `tags`, `study` and `principles`. These are 8 of its 15 fields, and most of the rest hold the case-study text. Route: `/work/[slug]`.
 - **Posts.** None at present. A post is an `.md` or `.mdx` file with front matter in `content/posts/`, read by [`posts.ts`](src/lib/posts.ts). It is keyed by `id`, its file name without the extension, and carries its front matter, its `content` and a computed `readingTimeMinutes`; `description` only feeds the excerpt. Routes: `/blog/[slug]` and `/feed.xml`. Without posts the menus and the sitemap leave `/blog` out, and the feed answers 404.
-- **Source modules.** 25 modules, listed in [`sourceIndex.ts`](src/lib/sourceIndex.ts), keyed by `slug`, with `path`, `title`, `summary` and `topics`. Each is parsed into sections, each holding its starting `line`, its `prose` blocks and its `code`. Route: `/source/[slug]`.
+- **Source modules.** 35 modules, listed in [`sourceIndex.ts`](src/lib/sourceIndex.ts), keyed by `slug`, with `path`, `title`, `summary` and `topics`. Each is parsed into sections, each holding its starting `line`, its `prose` blocks and its `code`. Route: `/source/[slug]`.
 - **Social cards.** One per project, post and source module page, drawn by [`og.tsx`](src/lib/og.tsx). Route: `…/opengraph-image`. Pages name their card only when `SITE_URL` is set ([Reference](#-reference)).
 
 <details>
@@ -1253,18 +1295,18 @@ The two APIs time slightly different work. WebGPU's timestamps run from the comp
 
 | Item | Size |
 | :-- | --: |
-| The home route's own JavaScript | 5.9&nbsp;kB |
-| Home page first load, as Next.js reports it | 117&nbsp;kB |
-| First load of `/trace`, 36.5&nbsp;kB of its own included | 143&nbsp;kB |
+| The home route's own JavaScript | 6.31&nbsp;kB |
+| Home page first load, as Next.js reports it | 118&nbsp;kB |
+| First load of `/trace`, 55.7&nbsp;kB of its own included | 162&nbsp;kB |
 | Shared by all routes | 103&nbsp;kB |
-| Home page JavaScript before the field starts, root layout included | 131.5&nbsp;kB |
-| Field worker entry and loop, fetched after first paint | 11.4&nbsp;kB |
+| Home page JavaScript before the field starts, root layout included | 132.8&nbsp;kB |
+| Field worker entry and loop, fetched after first paint | 11.7&nbsp;kB |
 
-Sizes are gzip. The first-load figure from Next.js leaves out the 14.5&nbsp;kB root-layout chunk; counting it gives the 131.5&nbsp;kB row, polyfills for old browsers aside. The HUD's JS row (139 in the HUD screenshot) counts in KiB and includes scripts fetched later; the [HUD's JS breakdown](docs/measurements.md#hud-js) gives the parts.
+Sizes are gzip. The first-load figure from Next.js leaves out the 15.3&nbsp;kB root-layout chunk; counting it gives the 132.8&nbsp;kB row, polyfills for old browsers aside. The HUD's JS row (139 in the HUD screenshot) counts in KiB and includes scripts fetched later; the [HUD's JS breakdown](docs/measurements.md#hud-js) gives the parts.
 
-The two chunks in the last row are 17.8&nbsp;kB and 12.4&nbsp;kB before compression: the worker's entry with the governor, the loop and the shaders, and both backends. The governor also ships in the home page's own chunk, about 0.7&nbsp;kB gzip, because `Field.tsx` imports its starting-tier function from it. On the main-thread path the page fetches the backends' chunk and one of 5.4&nbsp;kB gzip with the loop and the shaders, and uses the home page chunk's copy of the governor.
+The two chunks in the last row are 12.9&nbsp;kB and 17.9&nbsp;kB before compression: the worker's entry with the governor, the loop and the shaders, and both backends. The governor also ships in the home page's own chunk, about 0.7&nbsp;kB gzip, because `Field.tsx` imports its starting-tier function from it. On the main-thread path the page fetches the backends' chunk and one of 5.4&nbsp;kB gzip with the loop and the shaders, and uses the home page chunk's copy of the governor.
 
-The build prerenders 70 routes, as listed in its prerender manifest: 37 pages, 28 social cards, the 404 page, `robots.txt`, the favicon, and the feed and the sitemap, which are 404 answers until they have something to list.
+The build prerenders 90 routes, as listed in its prerender manifest: 47 pages, 38 social cards, the 404 page, `robots.txt`, the favicon, and the feed and the sitemap, which are 404 answers until they have something to list.
 
 Not measured: Lighthouse, other devices, Firefox and Safari. Lighthouse budgets in CI are on the [Roadmap](#-roadmap).
 
@@ -1274,7 +1316,7 @@ Not measured: Lighthouse, other devices, Firefox and Safari. Lighthouse budgets 
 
 _104 tests hold the six systems and the code around them in place, and CI runs them all on every push to `main`._
 
-By suite: `shader` 14, `loop` 13, `trace` 12, `governor` and `literate` 10 each, `spring` 9, `picture` 8, `faults` 6, `fuzzy` 5, `contact` 4, `color`, `format` and `storedFlag` 3 each, `keyboard` and `vitals` 2&nbsp;each. CI runs property tests at 1,000&nbsp;runs ([The check pipeline](#the-check-pipeline)); its triggers are under [Development](#-development).
+By suite: `loop` and `shader` 14 each, `trace` 13, `governor` and `literate` 10 each, `prove` and `spring` 9 each, `law` and `picture` 8 each, `write` 7, `faults` 6, `folds` and `fuzzy` 5 each, `contact` and `derive` 4 each, `color`, `format` and `storedFlag` 3 each, `keyboard` and `vitals` 2 each. CI runs property tests at 1,000&nbsp;runs ([The check pipeline](#the-check-pipeline)); its triggers are under [Development](#-development).
 
 Each of the [Deep dives](#-deep-dives) names what its suite pins, under **Tests**: [A GPU particle field, off the main thread](#a-gpu-particle-field-off-the-main-thread), [A shader debugger on the CPU](#a-shader-debugger-on-the-cpu), [A quality governor, not a guess](#a-quality-governor-not-a-guess), [Springs compiled to CSS](#springs-compiled-to-css), [Literate source](#literate-source) and [Instruments](#instruments). [Not tested](#not-tested) lists behaviours the tests are known to leave uncovered.
 
@@ -1316,7 +1358,7 @@ flowchart TB
 
 ### Not tested
 
-The 104 tests leave described behaviours uncovered in at least twelve areas, from the canvas claim and the shaders to the governor's constants. The index lists them, and it grows as more mutations are run. Each one can be removed or loosened without failing a test, at the default property runs and at CI's 1,000&nbsp;runs.
+The 139 tests leave described behaviours uncovered in at least twelve areas, from the canvas claim and the shaders to the governor's constants. The index lists them, and it grows as more mutations are run. Each one can be removed or loosened without failing a test, at the default property runs and at CI's 1,000&nbsp;runs.
 
 <details>
 <summary><b>The index, by area</b></summary>
@@ -1407,20 +1449,20 @@ _The ideas underneath come from earlier work, credited here as the code's own co
 
 ## ◆ Codebase
 
-_All of it fits in 153 files and 19,175 lines, with the particle field as the most commented area._
+_All of it fits in 181 files and 23,445 lines, with the particle field as the most commented area._
 
-The count covers the source, style, test and config files as they stood on 2026-12-30. Of those lines, 15,739 are code, 1,267 comments and 2,169 blank.
+The count covers the source, style, test and config files as they stood on 2026-12-30. Of those lines, 19,241 are code, 1,687 comments and 2,517 blank.
 
 | Area (files) | Lines |
 | :-- | :-- |
-| [`src/styles`](src/styles) (9) | 3,468&nbsp;code, 96&nbsp;comments, 732&nbsp;blank |
-| [`src/components`](src/components) (36) | 2,945&nbsp;code, 111&nbsp;comments, 346&nbsp;blank |
-| [`src/app`](src/app) (23) | 1,711&nbsp;code, 13&nbsp;comments, 146&nbsp;blank |
-| [`src/lib/field`](src/lib/field) (13) | 1,558&nbsp;code, 300&nbsp;comments, 256&nbsp;blank |
-| [`src/lib/shader`](src/lib/shader) (9) | 1,532&nbsp;code, 233&nbsp;comments, 169&nbsp;blank |
-| [`src/lib/trace`](src/lib/trace) (7) | 984&nbsp;code, 187&nbsp;comments, 119&nbsp;blank |
-| [`src/lib`](src/lib), other (26) | 1,397&nbsp;code, 218&nbsp;comments, 181&nbsp;blank |
-| [`tests`](tests) (19) | 1,827&nbsp;code, 82&nbsp;comments, 184&nbsp;blank |
+| [`src/styles`](src/styles) (9) | 3,559&nbsp;code, 101&nbsp;comments, 750&nbsp;blank |
+| [`src/components`](src/components) (42) | 3,642&nbsp;code, 161&nbsp;comments, 413&nbsp;blank |
+| [`src/app`](src/app) (23) | 1,730&nbsp;code, 13&nbsp;comments, 146&nbsp;blank |
+| [`src/lib/field`](src/lib/field) (13) | 1,595&nbsp;code, 308&nbsp;comments, 261&nbsp;blank |
+| [`src/lib/shader`](src/lib/shader) (16) | 2,416&nbsp;code, 377&nbsp;comments, 268&nbsp;blank |
+| [`src/lib/trace`](src/lib/trace) (15) | 1,993&nbsp;code, 383&nbsp;comments, 226&nbsp;blank |
+| [`src/lib`](src/lib), other (27) | 1,478&nbsp;code, 220&nbsp;comments, 182&nbsp;blank |
+| [`tests`](tests) (25) | 2,511&nbsp;code, 97&nbsp;comments, 235&nbsp;blank |
 | config, hooks, scripts, CI (11) | 317&nbsp;code, 27&nbsp;comments, 36&nbsp;blank |
 
 **Method.** The count runs over `git ls-files` for `.ts .tsx .scss .mdx .md .mjs .yml .json`, excluding `docs/`, READMEs and the lockfile. A line is blank if empty after trimming, and a comment if it starts with `//` or lies inside a block comment. Shader code inside template strings counts as code, and its comment lines as comments. Per-area totals match `wc -l`.
@@ -1681,9 +1723,11 @@ _Each term is defined as this README uses it, in alphabetical order._
 | **Backoff** | The waiting time before a failed tier is retried: 2&nbsp;s after the first failure, doubling on each later one, up to 60&nbsp;s. |
 | **Colophon** | The site's page about how it is built (`/colophon`), which runs its springs live and links each of the field's four paths. |
 | **Compute shader** | A GPU program that is not tied to drawing; here, the WebGPU pass that moves every particle. |
+| **Contour map** | A picture of a number over an area, with lines along which it is the same. |
 | **Curl noise** | A velocity field taken as the curl of a noise potential, and so divergence-free. |
 | **Damping ratio, ζ** | _c_ ÷ (2√(_km_)). Below 1 a spring overshoots; above 1 it creeps. |
 | **Dynamic slice** | The part of one recorded run that a chosen value depends on. |
+| **Fold** | A line along which the flow parts neighbours; in the literature, a ridge of the finite-time Lyapunov exponent. |
 | **Governor** | The code that chooses the field's quality tier from measured frame times ([A quality governor, not a guess](#a-quality-governor-not-a-guess)). |
 | **HUD** | The performance overlay, opened with <kbd>P</kbd>. |
 | **Lane** | One of the four slots of a WebAssembly vector; here each holds a different particle. |

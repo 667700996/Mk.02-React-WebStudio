@@ -6,7 +6,7 @@
  * case fails to type-check rather than failing silently at runtime.
  */
 
-import type { FieldApi } from './backend.ts';
+import type { FieldApi, Simulation } from './backend.ts';
 
 export type RGB = [number, number, number];
 
@@ -22,6 +22,8 @@ export type FieldInit = {
   tier: number;
   /** Force a backend — `?field=webgl2` in the URL — for comparison and debugging. */
   prefer?: FieldApi;
+  /** Another flow than the site's own, from a link. */
+  simulation?: Simulation;
 };
 
 export type ToField =
@@ -55,7 +57,8 @@ export type FieldStats = {
 };
 
 export type FromField =
-  | { type: 'ready'; api: FieldApi; gpuTimer: boolean; capacity: number }
+  /** `guest`: the flow that came with the link is in force. */
+  | { type: 'ready'; api: FieldApi; gpuTimer: boolean; capacity: number; guest?: boolean }
   | { type: 'stats'; stats: FieldStats }
   | { type: 'tier'; tier: number; reason: 'overrun' | 'headroom' }
   | { type: 'unsupported'; reason: string }

@@ -142,6 +142,7 @@ export function createWebGLRenderer(canvas: Canvas, capacity: number): FieldRend
   let notify: (event: FieldRendererEvent) => void = () => {};
   let opacity = 0.1;
   let frameIndex = 0;
+  let simulated = updateVertex;
 
   // ── GPU resources. Built once, and rebuilt after a context loss. ──
   let update: WebGLProgram;
@@ -166,7 +167,7 @@ export function createWebGLRenderer(canvas: Canvas, capacity: number): FieldRend
 
   function build() {
     const g = gl!;
-    update = link(g, updateVertex, updateFragment, ['v_state']);
+    update = link(g, simulated, updateFragment, ['v_state']);
     points = link(g, pointsVertex, pointsFragment);
     fade = link(g, fullscreenVertex, fadeFragment);
     u = locate();
@@ -377,6 +378,17 @@ export function createWebGLRenderer(canvas: Canvas, capacity: number): FieldRend
       timer?.end();
       read = write;
       return timer?.poll() ?? null;
+    },
+
+    async prepare({ glsl }) {
+      const next = link(gl, glsl, updateFragment, ['v_state']);
+      return () => {
+        simulated = glsl;
+        if (lost) return; // The next context is built with it.
+        gl.deleteProgram(update);
+        update = gl.isProgram(next) ? next : link(gl, glsl, updateFragment, ['v_state']); // Restored meanwhile.
+        u = locate();
+      };
     },
 
     contents: () => (lost ? null : { gl, buffer: buffers[read], trail: trails[read].framebuffer, frame: frameIndex }),

@@ -37,7 +37,7 @@ const precedence: Record<string, number> = {
 
 /** Argument counts, and whether the arguments share one shape: scalars broadcast to it. */
 const builtins: Record<Builtin, number> = {
-  floor: 1, abs: 1, fract: 1, exp: 1, min: 2, max: 2, step: 2, mix: 3, smoothstep: 3, dot: 2, any: 1,
+  floor: 1, abs: 1, fract: 1, exp: 1, sin: 1, cos: 1, sqrt: 1, min: 2, max: 2, step: 2, mix: 3, smoothstep: 3, dot: 2, length: 1, any: 1,
 };
 
 /** GLSL compares vectors with functions, because its operators are for scalars. */
@@ -89,7 +89,7 @@ export function createExpressions(cursor: Cursor, scope: Scope) {
       : operator === '/' ? (whole ? Math.trunc(a / b) : a / b) : null;
     if (value === null) return null;
     if (!Number.isFinite(value)) cursor.fail('This constant has no finite value', left.start);
-    return { ...at(left, right), op: 'const', type: type(whole ? 'i32' : 'f32'), value: [value], abstract: true };
+    return { ...at(left, right), op: 'const', type: type(whole ? 'i32' : 'f32'), value: [whole ? value + 0 : value], abstract: true }; // Integers have no −0.
   }
 
   function binary(operator: Operator, leftIn: Expr, rightIn: Expr): Expr {
@@ -133,7 +133,7 @@ export function createExpressions(cursor: Cursor, scope: Scope) {
   function convert(expr: Expr, target: Type['scalar'], span: Span = expr): Expr {
     const settled = settle(expr, target);
     if (settled.type.scalar === target) return settled;
-    if (settled.type.scalar === 'bool' || target === 'bool') cursor.fail('Booleans do not convert', span.start);
+    if (target === 'bool') cursor.fail('Numbers do not convert to bool here; compare them with 0', span.start);
     return { ...at(span), op: 'convert', of: settled, type: type(target, settled.type.size) };
   }
 
@@ -153,6 +153,7 @@ export function createExpressions(cursor: Cursor, scope: Scope) {
       cursor.fail(`${name} of whole numbers only is not supported; write one with a decimal point`, span.start);
     }
     const size = Math.max(...argsIn.map((arg) => arg.type.size));
+    if (name === 'dot' && size === 1 && scope.abstractLiterals) cursor.fail('dot takes vectors', span.start);
     const args = argsIn.map((arg, i) => {
       const settled = settle(arg, scalar);
       // GLSL lets a scalar stand for a whole vector here; WGSL does so only for the last argument of mix.
@@ -162,7 +163,7 @@ export function createExpressions(cursor: Cursor, scope: Scope) {
       }
       return splat(settled, size);
     });
-    return { ...at(span), op: 'builtin', name, args, type: name === 'any' || name === 'dot' ? type(scalar) : type(scalar, size) };
+    return { ...at(span), op: 'builtin', name, args, type: name === 'any' || name === 'dot' || name === 'length' ? type(scalar) : type(scalar, size) };
   }
 
   function call(name: string, args: Expr[], span: Span): Expr {
@@ -277,7 +278,7 @@ export function createExpressions(cursor: Cursor, scope: Scope) {
       const span = { start, end: of.end };
       const { scalar } = of.type;
       if (of.op === 'const' && !(scalar === 'u32' && scope.abstractLiterals)) {
-        return { ...of, ...span, value: of.value.map((v) => (scalar === 'f32' || of.abstract ? -v : scalar === 'u32' ? -v >>> 0 : -v | 0)) };
+        return { ...of, ...span, value: of.value.map((v) => (scalar === 'f32' ? -v : of.abstract ? 0 - v : scalar === 'u32' ? -v >>> 0 : -v | 0)) };
       }
       if (scalar === 'bool' || scalar === 'u32') cursor.fail(`${describeType(of.type)} has no negative`, start);
       return { ...span, op: 'negate', of, type: of.type };

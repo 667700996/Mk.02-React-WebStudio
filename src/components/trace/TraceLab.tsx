@@ -1,27 +1,39 @@
 'use client';
 
-import { Fragment, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Icon from '@/components/Icon';
 import Choices from '@/components/trace/Choices';
+import FoldsPanel from '@/components/trace/FoldsPanel';
+import Listing from '@/components/trace/Listing';
+import MapPanel from '@/components/trace/MapPanel';
 import PixelPanel from '@/components/trace/PixelPanel';
+import { useDerivative, useFolds } from '@/components/trace/useFolds';
+import { useValueMap } from '@/components/trace/useValueMap';
 import { parseColor } from '@/lib/color';
 import type { FieldApi } from '@/lib/field/backend';
+import type { FieldTheme } from '@/lib/field/protocol';
 import { createRenderer } from '@/lib/field/select';
+import { followFlowLinks, hasFlow } from '@/lib/linkedFlow';
 import { motionPaused } from '@/lib/motion';
 import type { Trace } from '@/lib/shader/interpret';
 import { slice } from '@/lib/shader/slice';
-import { annotate, describeEvent, describeInput, formatPixels, inputsOf, inputsReached, lineAt, lineStarts, type Note } from '@/lib/trace/annotate';
+import { annotate, callChain, describeEvent, describeInput, formatPixels, inputsOf, inputsReached, lineAt, lineStarts } from '@/lib/trace/annotate';
+import type { Drafts } from '@/components/trace/LawEditor';
+import type { Law } from '@/lib/trace/law';
 import { typeset, type Piece } from '@/lib/trace/listing';
 import type { PixelEvent } from '@/lib/trace/picture';
 import { createSession, PARTICLES, type Landing, type PixelReport, type PixelStage, type Session, type SessionStatus } from '@/lib/trace/session';
 import type { Agreement, Language } from '@/lib/trace/twin';
 
+const LawEditor = dynamic(() => import('@/components/trace/LawEditor'), { ssr: false, loading: () => <div className="law" /> });
+
 type LabProps = { sources: Record<Language, string> };
 
 const REDUCED = '(prefers-reduced-motion: reduce)';
 const LANGUAGES = [['wgsl', 'WGSL'], ['glsl', 'GLSL']] as const;
-/** What a click on the picture asks about. */
-const SUBJECTS = [['particle', 'Particle'], ['pixel', 'Pixel']] as const;
+/** What is being asked: about one particle, one pixel, one number everywhere, or the flow itself. */
+const SUBJECTS = [['particle', 'Particle'], ['pixel', 'Pixel'], ['map', 'Map'], ['folds', 'Folds']] as const;
 type Subject = (typeof SUBJECTS)[number][0];
 const STAGES = [['update', 'What moved it'], ['vertex', 'What placed it'], ['fragment', 'What coloured it']] as const;
 
@@ -29,44 +41,11 @@ const STAGES = [['update', 'What moved it'], ['vertex', 'What placed it'], ['fra
 type Asking = { report: PixelReport; gpu: Uint8Array | null; event: PixelEvent | null; stage: PixelStage };
 const count = (value: number) => value.toLocaleString('en-US');
 
-type LineProps = { index: number; pieces: Piece[]; notes: Note[] | undefined; faded: boolean; active: boolean; onAsk: (event: number) => void };
-
-const sameNotes = (a: Note[] | undefined, b: Note[] | undefined) =>
-  a === b || (a?.length === b?.length && !!a?.every((note, i) => note.text === b![i].text && note.event === b![i].event));
-
-/** One line of source and the values it last produced. Redrawn only when one of them changes. */
-const Line = memo(function Line({ index, pieces, notes, faded, active, onAsk }: LineProps) {
-  return (
-    <li className="listing__line" data-faded={faded || undefined} data-active={active || undefined}>
-      <code>
-        {pieces.map((piece, i) => (piece.kind === 'space' ? piece.text : <span key={i} data-kind={piece.kind}>{piece.text}</span>))}
-      </code>
-      {notes && (
-        <span className="listing__notes">
-          {notes.map((note) => (
-            // Reachable by keyboard through the step slider and its “Why this value?” button.
-            <button key={note.event} type="button" tabIndex={-1} onClick={() => onAsk(note.event)} aria-label={`Why ${note.text} on line ${index + 1}?`}>
-              {note.text}
-            </button>
-          ))}
-        </span>
-      )}
-    </li>
-  );
-}, (a, b) => a.pieces === b.pieces && a.faded === b.faded && a.active === b.active && a.onAsk === b.onAsk && sameNotes(a.notes, b.notes));
-
 const Names = ({ of }: { of: string[] }) => of.map((name, i) => <Fragment key={name}>{i ? ', ' : ''}<code>{name}</code></Fragment>);
 
-/** The chain of calls a step belongs to: `main › curl › potential 3/4 › snoise 1/2`. */
-function callChain(trace: Trace, event: number) {
-  const chain: string[] = [];
-  for (let call = trace.call[event]; call >= 0; call = trace.calls[call].parent) {
-    const { func, parent } = trace.calls[call];
-    const siblings = trace.calls.flatMap((other, i) => (other.func === func && other.parent === parent ? [i] : []));
-    chain.unshift(siblings.length > 1 ? `${func.name} ${siblings.indexOf(call) + 1}/${siblings.length}` : func.name);
-  }
-  return chain.join(' › ');
-}
+/** The map's first subject is the potential, whose contours the particles follow: the flow is its curl. */
+const firstMapped = (trace: Trace) =>
+  trace.steps.find((step) => trace.nodes[step].op === 'return' && trace.calls[trace.call[step]].func.name === 'potential') ?? trace.steps.at(-1)!;
 
 /** The end of the source's `main`: the part worth seeing first. */
 const mainLine = (lines: Piece[][]) => lines.findIndex((line) => line.some((piece) => piece.kind === 'call' && piece.text === 'main'));
@@ -74,6 +53,9 @@ const mainLine = (lines: Piece[][]) => lines.findIndex((line) => line.some((piec
 export default function TraceLab({ sources }: LabProps) {
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasHostRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<HTMLCanvasElement>(null);
+  const foldsRef = useRef<HTMLCanvasElement>(null);
+  const ringRef = useRef<SVGPathElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const listingRef = useRef<HTMLOListElement>(null);
   const sessionRef = useRef<Session | null>(null);
@@ -90,7 +72,17 @@ export default function TraceLab({ sources }: LabProps) {
   /** Source offset of the statement asked about: it outlives any one trace. */
   const [asked, setAsked] = useState<number | null>(null);
   const [subject, setSubject] = useState<Subject>('particle');
+  /** The flow in force, if it is not the site's own, and whether it is being written. */
+  const [law, setLaw] = useState<Law | null>(null);
+  const [writing, setWriting] = useState(false);
+  const [drafts] = useState<Drafts>({});
   const [pixel, setPixel] = useState<Asking | null>(null);
+  /** Whether the field ran when a pixel stopped it. */
+  const resumeRef = useRef(false);
+  const map = useValueMap(mapRef);
+  const { mapped, aim: aimMap, show: showMap, setTheme: setMapTheme, resize: resizeMap } = map;
+  const folds = useFolds(foldsRef, ringRef);
+  const { show: showFolds, setTheme: setFoldsTheme, resize: resizeFolds, setFlow: setFoldsFlow } = folds;
 
   useEffect(() => {
     const host = canvasHostRef.current!;
@@ -116,6 +108,10 @@ export default function TraceLab({ sources }: LabProps) {
         onTrace: setTrace,
         onAgreement: (score, steps) => setAgreement({ score, steps }),
         onLanding: setLanding,
+        onMoment(moment) {
+          showMap(moment);
+          showFolds(moment);
+        },
       }).catch((error: unknown) => {
         renderer?.dispose();
         throw error;
@@ -124,7 +120,10 @@ export default function TraceLab({ sources }: LabProps) {
       sessionRef.current = session;
 
       const resize = () => {
-        session.resize(host.clientWidth, host.clientHeight, Math.min(2, window.devicePixelRatio || 1));
+        const size = [host.clientWidth, host.clientHeight, Math.min(2, window.devicePixelRatio || 1)] as const;
+        session.resize(...size);
+        resizeMap(...size);
+        resizeFolds(...size);
         setPixel(null); // Its picture was cleared.
       };
       const resizer = new ResizeObserver(resize);
@@ -133,10 +132,13 @@ export default function TraceLab({ sources }: LabProps) {
 
       const paint = () => {
         const style = getComputedStyle(document.documentElement);
-        session.setTheme({
+        const theme: FieldTheme = {
           ink: parseColor(style.getPropertyValue('--fg')) ?? [0.07, 0.07, 0.07],
           accent: parseColor(style.getPropertyValue('--accent')) ?? [1, 0.31, 0],
-        }, {
+        };
+        setMapTheme(theme);
+        setFoldsTheme(theme);
+        session.setTheme(theme, {
           font: `500 12px ${getComputedStyle(overlay).fontFamily}`,
           paper: parseColor(style.getPropertyValue('--bg-raised')) ?? [1, 1, 1],
         });
@@ -151,6 +153,14 @@ export default function TraceLab({ sources }: LabProps) {
       const still = matchMedia(REDUCED).matches || motionPaused.get();
       session.step();
       session.pick();
+      const linked = hasFlow() && (await import('@/lib/trace/law')).fromHash(window.location.hash);
+      if (disposed) return;
+      if (linked) {
+        drafts[linked.language] = linked.body;
+        setLanguage(linked.language);
+        void session.setLanguage(linked.language);
+        setWriting(true);
+      }
       setPlaying(!still);
       teardown.push(motionPaused.subscribe(() => setPlaying(!motionPaused.get())), () => {
         resizer.disconnect();
@@ -167,7 +177,7 @@ export default function TraceLab({ sources }: LabProps) {
       teardown.forEach((run) => run());
       host.replaceChildren();
     };
-  }, []);
+  }, [showMap, setMapTheme, resizeMap, showFolds, setFoldsTheme, resizeFolds, drafts]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -182,11 +192,13 @@ export default function TraceLab({ sources }: LabProps) {
 
   const pixelTrace = useMemo(() => (pixel?.event ? pixel.report.trace(pixel.event, pixel.stage) : null), [pixel?.report, pixel?.event, pixel?.stage]);
   const latest = pixel?.event ? pixelTrace : trace;
-  const source = (latest?.shader.language === language && latest.shader.source) || sources[language];
+  // Under the folds stands what draws them: the derivative that the compiler wrote.
+  const derivative = useDerivative(subject === 'folds', language, law?.shader[language]);
+  const source = derivative ?? ((latest?.shader.language === language && latest.shader.source) || (law?.source ?? sources)[language]);
   const lines = useMemo(() => typeset(source), [source]);
   const starts = useMemo(() => lineStarts(source), [source]);
   // Between a change of language and its first trace, the old trace belongs to other text.
-  const shown = latest?.shader.language === language ? latest : null;
+  const shown = subject !== 'folds' && latest?.shader.language === language ? latest : null;
   const steps = shown?.steps.length ?? 0;
   const position = Math.min(playhead ?? steps, steps);
   const notes = useMemo(() => shown && annotate(shown, starts, position), [shown, starts, position]);
@@ -229,10 +241,11 @@ export default function TraceLab({ sources }: LabProps) {
 
   const ask = useCallback((event: number) => {
     if (!latest) return;
+    if (subject === 'map') return aimMap(latest, event, lineAt(starts, latest.nodes[event].end) + 1);
     setPlaying(false);
     setAsked(latest.nodes[event].start);
     scrollTo(lineAt(starts, latest.nodes[event].end), 0.4, false);
-  }, [latest, starts, scrollTo]);
+  }, [latest, starts, scrollTo, subject, aimMap]);
 
   /** Back to the end of the run, with nothing asked. */
   const rewind = () => {
@@ -262,8 +275,40 @@ export default function TraceLab({ sources }: LabProps) {
   };
 
   const choose = (next: Subject) => {
+    if (next === subject) return;
+    if (next === 'pixel') resumeRef.current = playing;
     setSubject(next);
+    map.close();
+    folds.close();
+    if (next === 'folds') {
+      sessionRef.current?.point(0, 0, false);
+      void folds.open();
+    }
     inspect(next === 'pixel' ? 'followed' : null);
+    if (subject === 'pixel' && resumeRef.current) setPlaying(true);
+  };
+
+  // A map opens at the potential, and again when the language changes under it.
+  useEffect(() => {
+    if (subject !== 'map' || mapped || pixel || !shown) return;
+    const first = firstMapped(shown);
+    const line = lineAt(starts, shown.nodes[first].end);
+    aimMap(shown, first, line + 1);
+    scrollTo(line, 0.4);
+  }, [subject, mapped, pixel, shown, starts, aimMap, scrollTo]);
+
+  useEffect(followFlowLinks, []);
+
+  /** Puts a flow in force everywhere at once: the GPU, its twin, the map and the folds. */
+  const enact = async (next: Law) => {
+    const session = sessionRef.current;
+    if (!session || !(await session.enact(next))) return false;
+    setLaw(next);
+    rewind();
+    map.close(); // It opens again, at the new potential.
+    setFoldsFlow(next.shader.glsl);
+    if (!playing && !pixel) session.step();
+    return true;
   };
 
   const place = (event: React.PointerEvent | React.MouseEvent) => {
@@ -280,25 +325,30 @@ export default function TraceLab({ sources }: LabProps) {
           <span className="trace__engine">
             {engine}
             {status && ` · frame ${count(status.frame)}`}
-            {status && !pixel && ` · particle ${count(status.picked)}`}
+            {status && !pixel && subject !== 'folds' && ` · particle ${count(status.picked)}`}
           </span>
-          <Choices label="A click asks about a" options={SUBJECTS} value={subject} onChoose={choose} />
+          <Choices label="Ask about" options={SUBJECTS} value={subject} onChoose={choose} />
         </div>
         <div
           ref={stageRef}
           className="trace__stage"
           onPointerMove={(event) => {
             const { x, y } = place(event);
-            if (event.pointerType !== 'touch') sessionRef.current?.point(x, y, true);
+            // Under the folds the pointer pulls at nothing: they are a forecast, and it would spoil it.
+            if (event.pointerType !== 'touch' && subject !== 'folds') sessionRef.current?.point(x, y, true);
           }}
           onPointerLeave={(event) => {
             const { x, y } = place(event);
             sessionRef.current?.point(x, y, false);
           }}
-          onClick={(event) => (subject === 'pixel' ? inspect(place(event)) : sessionRef.current?.pick(place(event)))}
+          data-subject={subject}
+          onClick={(event) => (subject === 'pixel' ? inspect(place(event)) : subject === 'folds' ? void folds.drop(place(event)) : sessionRef.current?.pick(place(event)))}
         >
+          <canvas ref={mapRef} aria-hidden="true" />
+          <canvas ref={foldsRef} aria-hidden="true" />
           <div ref={canvasHostRef} className="trace__gpu" aria-hidden="true" />
-          <canvas ref={overlayRef} aria-hidden="true" />
+          <canvas ref={overlayRef} className="trace__marks" aria-hidden="true" />
+          <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><path ref={ringRef} /></svg>
         </div>
 
         <div className="trace__controls">
@@ -309,10 +359,15 @@ export default function TraceLab({ sources }: LabProps) {
           <button type="button" className="button" disabled={!status} onClick={() => { setPlaying(false); sessionRef.current?.setRunning(false); sessionRef.current?.step(); if (subject === 'pixel') inspect(pixel?.report.place ?? 'followed'); }}>
             One frame
           </button>
-          <button type="button" className="button" disabled={!status} onClick={() => (subject === 'pixel' ? inspect('any') : sessionRef.current?.pick())}>
-            {subject === 'pixel' ? 'Another pixel' : 'Another particle'}
+          <button type="button" className="button" disabled={!status} onClick={() => (subject === 'pixel' ? inspect('any') : subject === 'folds' ? void folds.drop() : sessionRef.current?.pick())}>
+            {subject === 'pixel' ? 'Another pixel' : subject === 'folds' ? 'Drop a ring' : 'Another particle'}
+          </button>
+          <button type="button" className="button" disabled={!status} aria-expanded={writing} onClick={() => setWriting(!writing)}>
+            Edit flow
           </button>
         </div>
+
+        {writing && <LawEditor language={language} law={law} drafts={drafts} onLaw={enact} />}
 
         {pixel ? (
           <PixelPanel
@@ -327,6 +382,10 @@ export default function TraceLab({ sources }: LabProps) {
               sessionRef.current?.pick(particle);
             }}
           />
+        ) : subject === 'folds' ? (
+          <FoldsPanel horizon={folds.horizon} reading={folds.reading} ring={folds.ring} onHorizon={folds.setHorizon} />
+        ) : mapped ? (
+          <MapPanel mapped={mapped} reading={map.reading} first={map.first} onComponent={(component) => trace && map.draw(trace, { ...mapped, component })} />
         ) : <dl className="trace__proof">
           <div>
             <dt className="t-meta">Forecast missed by</dt>
@@ -347,13 +406,15 @@ export default function TraceLab({ sources }: LabProps) {
         </dl>}
         <p className="trace__note t-meta">
           {status && !status.api && 'There is no GPU here to compare with; the picture is the CPU’s own.'}
+          {folds.failed && 'This browser cannot draw the folds: they need WebGL2 with floating-point textures.'}
+          {map.failed && (map.failed === 'unsupported' ? 'This browser cannot draw the map: it needs WebGL2.' : 'The graphics driver refused this map; another value may do.')}
           {status?.api && status.particles < PARTICLES && `This processor keeps up with ${count(status.particles)} of the ${count(PARTICLES)} particles.${pixel ? ' Ink of the others is missing from what it draws.' : ''}`}
         </p>
       </div>
 
       <div className="trace__right">
         <div className="trace__head t-meta">
-          <span className="trace__chain">{shown && (current !== null ? callChain(shown, current) : `${shown.shader.entry.name}, at the end of ${pixel ? 'its run' : 'the frame'}`)}</span>
+          <span className="trace__chain">{subject === 'folds' && 'The derivative, written by the compiler'}{shown && (current !== null ? callChain(shown, current) : `${shown.shader.entry.name}, at the end of ${pixel ? 'its run' : 'the frame'}`)}</span>
           <Choices
             label="Shader language"
             options={LANGUAGES}
@@ -361,6 +422,7 @@ export default function TraceLab({ sources }: LabProps) {
             onChoose={(value) => {
               setLanguage(value);
               rewind();
+              map.close();
               const at = pixel?.report.place;
               void sessionRef.current?.setLanguage(value).then(() => at && inspect(at));
             }}
@@ -374,22 +436,20 @@ export default function TraceLab({ sources }: LabProps) {
           </div>
         )}
 
-        <ol ref={listingRef} className="listing" data-asked={!!answer || undefined} tabIndex={0} aria-label="Shader source with the values it computed">
-          {lines.map((pieces, index) => (
-            <Line
-              key={`${language}-${index}`}
-              index={index}
-              pieces={pieces}
-              notes={notes?.get(index)}
-              faded={!!answer && !answer.kept.has(index)}
-              active={current !== null && !!shown && lineAt(starts, shown.nodes[current].end) === index}
-              onAsk={ask}
-            />
-          ))}
-        </ol>
+        <Listing
+          ref={listingRef}
+          name={language}
+          lines={lines}
+          notes={notes}
+          kept={answer?.kept}
+          mapped={mapped ? mapped.line - 1 : undefined}
+          active={shown && current !== null ? lineAt(starts, shown.nodes[current].end) : null}
+          verb={subject === 'map' ? 'Map' : 'Why'}
+          onAsk={ask}
+        />
 
         <div className="trace__foot">
-          <div className="control trace__scrub">
+          {subject !== 'folds' && <div className="control trace__scrub">
             <label htmlFor="trace-step" className="t-meta">Statement</label>
             <input
               id="trace-step"
@@ -406,7 +466,7 @@ export default function TraceLab({ sources }: LabProps) {
               }}
             />
             <output htmlFor="trace-step" className="t-meta">{position} / {steps}</output>
-          </div>
+          </div>}
           <div className="trace__why" role="status">
             {answer ? (
               <p>
@@ -415,12 +475,12 @@ export default function TraceLab({ sources }: LabProps) {
                 {answer.unused.length > 0 && <>, and not <Names of={answer.unused} /></>}.
               </p>
             ) : (
-              <p>{failed ? 'This browser cannot run the shader outside the GPU: it has no WebAssembly SIMD. The source above is still what the field runs.' : 'Select any number to see what it was computed from.'}</p>
+              <p>{failed ? 'This browser cannot run the shader outside the GPU: it has no WebAssembly SIMD. The source above is still what the field runs.' : subject === 'map' ? 'Select any number to see it everywhere at once, as if your particle stood at each place in turn.' : subject === 'folds' ? 'Nobody wrote this shader. For each function it holds a second one, which says how the result moves when the particle does.' : 'Select any number to see what it was computed from.'}</p>
             )}
             {answer ? (
               <button type="button" className="playground__reset t-meta" onClick={() => setAsked(null)}>Show all</button>
-            ) : (
-              <button type="button" className="playground__reset t-meta" disabled={!shown} onClick={() => shown && ask(current ?? shown.steps.findLast((step) => shown.values[step].length)!)}>Why this value?</button>
+            ) : subject !== 'folds' && (
+              <button type="button" className="playground__reset t-meta" disabled={!shown} onClick={() => shown && ask(current ?? shown.steps.findLast((step) => shown.values[step].length)!)}>{subject === 'map' ? 'Map this value' : 'Why this value?'}</button>
             )}
           </div>
         </div>

@@ -47,7 +47,7 @@ export function slice(trace: Trace, target: number, components = all(trace.value
         break;
       }
       case 'builtin':
-        for (const arg of from) needed[arg] |= node.name === 'dot' || node.name === 'any' ? all(values[arg].length) : mask;
+        for (const arg of from) needed[arg] |= node.name === 'dot' || node.name === 'length' || node.name === 'any' ? all(values[arg].length) : mask;
         break;
       case 'set': {
         const { indices } = node;

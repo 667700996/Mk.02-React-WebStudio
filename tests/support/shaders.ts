@@ -75,7 +75,7 @@ export function randomShader(random: Random): { glsl: string; wgsl: string } {
         return join(operands(kind, inner), ([a, b]) => `(${a} ${operator} ${b})`);
       }
       case 3: {
-        const name = pick(['floor', 'abs', 'fract', 'exp']);
+        const name = pick(['floor', 'abs', 'fract', 'exp', 'sin', 'cos', 'sqrt']);
         return join([expr(kind, inner)], ([a]) => `${name}(${a})`);
       }
       case 4: {
@@ -92,6 +92,7 @@ export function randomShader(random: Random): { glsl: string; wgsl: string } {
           const rest = floats[sizes[kind] - 2];
           return join([expr('f1', inner), expr(rest, inner)], ([a, b], l) => `${(l === 'glsl' ? glslType : wgslType)[kind]}(${a}, ${b})`);
         }
+        if (random() < 0.4) return join([expr(pick(['f2', 'f3', 'f4'] as const), inner)], ([a]) => `length(${a})`);
         return join(operands(pick(['f2', 'f3', 'f4'] as const), inner), ([a, b]) => `dot(${a}, ${b})`);
       default:
         if (kind === 'f1' && helper) return join([expr('f2', inner), expr('f1', inner)], ([p, t]) => `helper(${p}, ${t})`);

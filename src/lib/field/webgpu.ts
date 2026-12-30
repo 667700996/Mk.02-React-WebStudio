@@ -15,12 +15,20 @@
  * is requested and every resource rebuilt; the page never notices beyond a blink.
  */
 
-import { fitWithin, look, pointSize, type FieldColors, type FieldRenderer, type FieldRendererEvent, type FrameInput } from './backend.ts';
+import { fitWithin, look, pointSize, type FieldColors, type FieldRenderer, type FieldRendererEvent, type FrameInput, type Simulation } from './backend.ts';
 import { fade, LOOK_UNIFORM_SIZE, points, simulate, SIMULATION_UNIFORM_SIZE } from './wgsl.ts';
 
 type Canvas = HTMLCanvasElement | OffscreenCanvas;
 
 const WORKGROUP = 256;
+
+/** Rejects for a program that the GPU will not have, and keeps the refusal from passing for a fault of the device. */
+function compileSimulation(device: GPUDevice, code: string) {
+  device.pushErrorScope('validation');
+  const program = device.createShaderModule({ code });
+  void device.popErrorScope().catch(() => {});
+  return device.createComputePipelineAsync({ layout: 'auto', compute: { module: program, entryPoint: 'main' } });
+}
 
 type Pipelines = { compute: GPUComputePipeline; draw: GPURenderPipeline; fade: GPURenderPipeline };
 
@@ -30,14 +38,11 @@ type Pipelines = { compute: GPUComputePipeline; draw: GPURenderPipeline; fade: G
  * out of band. Different engines compile WGSL with different compilers (Tint, Naga, WebKit's),
  * so this is the moment to find out, while the canvas can still go to WebGL2 instead.
  */
-async function compilePipelines(device: GPUDevice, format: GPUTextureFormat): Promise<Pipelines> {
+async function compilePipelines(device: GPUDevice, format: GPUTextureFormat, simulation: string): Promise<Pipelines> {
   const pointsModule = device.createShaderModule({ code: points });
   const fadeModule = device.createShaderModule({ code: fade });
   const [compute, draw, fadePipeline] = await Promise.all([
-    device.createComputePipelineAsync({
-      layout: 'auto',
-      compute: { module: device.createShaderModule({ code: simulate }), entryPoint: 'main' },
-    }),
+    compileSimulation(device, simulation),
     device.createRenderPipelineAsync({
       layout: 'auto',
       vertex: { module: pointsModule, entryPoint: 'vertexMain' },
@@ -100,6 +105,7 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
   if (!gpu) return null;
 
   const format = gpu.getPreferredCanvasFormat();
+  let program = simulate;
 
   /** A device with every pipeline compiled, or null. Never touches the canvas. */
   const acquire = async () => {
@@ -108,7 +114,7 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
     const timestamps = adapter.features.has('timestamp-query');
     const device = await adapter.requestDevice({ requiredFeatures: timestamps ? ['timestamp-query'] : [] });
     try {
-      return { device, timestamps, pipelines: await compilePipelines(device, format) };
+      return { device, timestamps, pipelines: await compilePipelines(device, format, program) };
     } catch {
       device.destroy();
       return null;
@@ -168,6 +174,15 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
     );
   }
 
+  const groupFor = (device: GPUDevice, compute: GPUComputePipeline, simulation: GPUBuffer, particles: GPUBuffer) =>
+    device.createBindGroup({
+      layout: compute.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer: simulation } },
+        { binding: 1, resource: { buffer: particles } },
+      ],
+    });
+
   function build(device: GPUDevice, timestamps: boolean, { compute, draw, fade: fadePipeline }: Pipelines): Resources {
     context!.configure({
       device,
@@ -185,13 +200,7 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
     const lookBuffer = uniform(LOOK_UNIFORM_SIZE);
     const decay = uniform(16);
 
-    const computeGroup = device.createBindGroup({
-      layout: compute.getBindGroupLayout(0),
-      entries: [
-        { binding: 0, resource: { buffer: simulation } },
-        { binding: 1, resource: { buffer: particles } },
-      ],
-    });
+    const computeGroup = groupFor(device, compute, simulation, particles);
     const drawGroup = device.createBindGroup({
       layout: draw.getBindGroupLayout(0),
       entries: [
@@ -273,6 +282,18 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
 
   r = build(first.device, first.timestamps, first.pipelines);
   watch(first.device);
+
+  async function prepare({ wgsl, glsl }: Simulation): Promise<() => void> {
+    const { device } = r;
+    const compute = await compileSimulation(device, wgsl);
+    return () => {
+      program = wgsl; // Also for a device that is asked for after a loss.
+      if (disposed || failed || lost) return;
+      if (r.device !== device) return void prepare({ wgsl, glsl }).then((commit) => commit(), () => {}); // Rebuilt meanwhile.
+      r.compute = compute;
+      r.computeGroup = groupFor(device, compute, r.simulation, r.particles);
+    };
+  }
 
   return {
     api: 'webgpu',
@@ -398,6 +419,8 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
 
       return gpuMs;
     },
+
+    prepare,
 
     contents: () => (lost || failed || disposed ? null : { device: r.device, buffer: r.particles, trail: r.trails[read], frame: frameIndex }),
 

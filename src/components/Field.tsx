@@ -2,10 +2,11 @@
 
 import { useEffect, useRef } from 'react';
 import { parseColor } from '@/lib/color';
-import type { FieldApi } from '@/lib/field/backend';
+import type { FieldApi, Simulation } from '@/lib/field/backend';
 import { initialTier } from '@/lib/field/governor';
 import type { FieldInit, FieldSize, FieldTheme, FromField, ToField } from '@/lib/field/protocol';
-import { publishFieldStats } from '@/lib/field/stats';
+import { followFlowLinks, hasFlow } from '@/lib/linkedFlow';
+import { publishFieldStats, publishGuestFlow } from '@/lib/field/stats';
 import { motionPaused } from '@/lib/motion';
 
 const REDUCED = '(prefers-reduced-motion: reduce)';
@@ -32,6 +33,19 @@ function overrides(): { prefer?: FieldApi; mainThread: boolean } {
   const values = (new URLSearchParams(window.location.search).get('field') ?? '').split(',');
   const prefer = values.find((value): value is FieldApi => value === 'webgl2' || value === 'webgpu');
   return { prefer, mainThread: values.includes('main') };
+}
+
+/** The flow in the page's link, checked and compiled, or none. The compiler is only fetched for one. */
+async function linkedFlow(): Promise<{ simulation: Simulation; hash: string } | undefined> {
+  const { hash } = window.location;
+  if (!hasFlow()) return undefined;
+  try {
+    const { enact, fromHash } = await import('@/lib/trace/law');
+    const { body, language } = fromHash(hash)!;
+    return { simulation: enact(body, language).source, hash };
+  } catch {
+    return undefined; // It does not compile. The site's own will do.
+  }
 }
 
 /** Defer work until the browser is idle, so the field never competes with first paint. */
@@ -80,11 +94,14 @@ export default function Field() {
       latest.forEach((message) => next(message));
     };
 
+    /** What came with the link. Whether it is in force the field says, once it runs. */
+    let flow: Awaited<ReturnType<typeof linkedFlow>>;
     const receive = (message: FromField) => {
       if (disposed) return;
       switch (message.type) {
         case 'ready':
           host.dataset.state = 'ready';
+          publishGuestFlow(message.guest && flow ? flow.hash : null);
           break;
         case 'stats':
           publishFieldStats(message.stats);
@@ -176,7 +193,8 @@ export default function Field() {
       });
     };
 
-    const boot = () => {
+    const boot = async () => {
+      flow = await linkedFlow();
       if (disposed) return;
       const coarse = matchMedia('(pointer: coarse)').matches;
       const forced = overrides();
@@ -190,6 +208,7 @@ export default function Field() {
           coarse,
         }),
         prefer: forced.prefer,
+        simulation: flow?.simulation,
       };
 
       const canTransfer = 'transferControlToOffscreen' in HTMLCanvasElement.prototype && typeof Worker !== 'undefined';
@@ -267,7 +286,8 @@ export default function Field() {
       });
     };
 
-    const cancelIdle = whenIdle(boot);
+    teardown.push(followFlowLinks());
+    const cancelIdle = whenIdle(() => void boot());
 
     return () => {
       disposed = true;
@@ -277,6 +297,7 @@ export default function Field() {
       host.replaceChildren();
       delete host.dataset.state;
       publishFieldStats(null);
+      publishGuestFlow(null);
     };
   }, []);
 

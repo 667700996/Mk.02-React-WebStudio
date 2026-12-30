@@ -5,12 +5,13 @@ import type { FieldReading, PixelWindow } from '../src/lib/field/read.ts';
 import { easePointer, movePointer, restingPointer } from '../src/lib/field/pointer.ts';
 import { createWebGPURenderer } from '../src/lib/field/webgpu.ts';
 import { SIMULATION_UNIFORM_SIZE } from '../src/lib/field/wgsl.ts';
-import type { FieldRenderer, FieldRendererEvent } from '../src/lib/field/backend.ts';
+import type { FieldRenderer, FieldRendererEvent, Simulation } from '../src/lib/field/backend.ts';
 import { compileGlsl } from '../src/lib/shader/glsl.ts';
 import { interpret, type Trace } from '../src/lib/shader/interpret.ts';
 import type { Shader } from '../src/lib/shader/ir.ts';
 import { slice } from '../src/lib/shader/slice.ts';
 import { annotate, describeEvent, inputsReached, lineAt, lineStarts } from '../src/lib/trace/annotate.ts';
+import { enact, EXAMPLES, shippedLaw } from '../src/lib/trace/law.ts';
 import { typeset } from '../src/lib/trace/listing.ts';
 import { createSession, PARTICLES, type SessionStatus } from '../src/lib/trace/session.ts';
 import { compareStates, compileField, createTwin, uniformsFor, type Agreement, type StepInput } from '../src/lib/trace/twin.ts';
@@ -212,6 +213,13 @@ test('the score counts pixels, identical particles and other lives', () => {
   assert.deepEqual([exact, strays], [1 / 3, 1]);
 });
 
+test('a particle that both sides have nowhere is not measured, and one that only one side has nowhere is', () => {
+  const nowhere = [NaN, 0.5, 0, 0];
+  assert.equal(compareStates([...nowhere, 0, 0, 0, 0], [...nowhere, 0, 0, 0, 0], 2, 10, 10).max, 0);
+  assert.equal(compareStates([...nowhere, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0], 2, 10, 10).max, Infinity);
+  assert.ok(Number.isNaN(compareStates(nowhere, nowhere, 1, 10, 10).median));
+});
+
 test('the pointer drags a wake that is bounded and dies away', () => {
   const pointer = restingPointer();
   movePointer(pointer, 0.5, 0.5, null, 0, 2);
@@ -295,7 +303,7 @@ const turns = async (count: number) => {
 
 /** A GPU that is really the other language's twin, with a frame count of its own and a way to lose it all. */
 async function fakeGpu(random: Random) {
-  const twin = await createTwin('glsl', PARTICLES);
+  let twin = await createTwin('glsl', PARTICLES);
   const seed = () => twin.state.set(randomStates(random, PARTICLES));
   let frame = 0;
   let lost = false;
@@ -310,6 +318,15 @@ async function fakeGpu(random: Random) {
       frame += 1;
       twin.advance({ ...input, frame }, 0, PARTICLES);
       return null;
+    },
+    async prepare({ glsl }: Simulation) {
+      if (glsl.includes('refuse')) throw new Error('refused');
+      const next = await createTwin('glsl', PARTICLES, compileGlsl(glsl));
+      await turns(3);
+      return () => {
+        next.state.set(twin.state);
+        twin = next;
+      };
     },
     resize: () => {},
     setColors: () => {},
@@ -414,6 +431,29 @@ test('a session keeps score against the GPU, through a lost context and a lost c
   assert.equal(status!.language, 'wgsl');
   await session.setLanguage('glsl');
   assert.equal(status!.language, 'glsl');
+
+  // Another flow, twice at once and while a reading is on its way: the particles stay, and both sides obey the last.
+  scores = [];
+  const stay = session.enact(enact(EXAMPLES[0].body, 'wgsl'));
+  assert.deepEqual((await Promise.all([stay, session.enact(enact(EXAMPLES[1].body, 'wgsl')), play(40)])).slice(0, 2), [false, true], 'the first was overtaken');
+  const before = traces;
+  await assert.rejects(session.enact(enact('let refuse = p.x;\nreturn refuse;', 'wgsl')), /refused/);
+  assert.equal(traces, before, 'and one that the GPU refuses changes nothing');
+  await play(120);
+  assert.ok(scores.length > 3 && scores.every((score) => score.exact === 1), 'the same flow on both sides');
+  await session.setLanguage('wgsl');
+  await play(60);
+  assert.ok(scores.every((score) => score.exact === 1), 'in the other language, too');
+  const told = traces;
+  await session.enact(shippedLaw());
+  assert.equal(traces, told + 1, 'the listing and the map hear of it at once');
+  const old = session.inspect('any')!;
+  const mark = old.events.find(({ particle }) => particle !== null)!;
+  assert.equal(old.trace(mark, 'update'), null, 'what moved it is no longer in force');
+  assert.ok(old.trace(mark, 'vertex'));
+  session.inspect(null);
+  await play(60);
+  assert.ok(scores.every((score) => score.exact === 1));
 
   // A slow processor: fewer particles, and no forecast left standing for one that is no longer followed.
   while (status!.picked < PARTICLES / 2) session.pick();

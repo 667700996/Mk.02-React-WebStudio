@@ -68,7 +68,7 @@ const simd = {
   extractInt: 0x1b, replaceInt: 0x1c, extractFloat: 0x1f, replaceFloat: 0x20,
   not: 0x4d, and: 0x4e, andnot: 0x4f, or: 0x50, xor: 0x51, select: 0x52, anyTrue: 0x53,
   floor: 0x68, negInt: 0xa1, shl: 0xab, shrSigned: 0xac, shrUnsigned: 0xad, addInt: 0xae, subInt: 0xb1, mulInt: 0xb5,
-  abs: 0xe0, neg: 0xe1, add: 0xe4, sub: 0xe5, mul: 0xe6, div: 0xe7, min: 0xe8, max: 0xe9,
+  abs: 0xe0, neg: 0xe1, add: 0xe4, sub: 0xe5, mul: 0xe6, div: 0xe7, min: 0xe8, max: 0xe9, sqrt: 0xe3,
   floatToSigned: 0xf8, floatToUnsigned: 0xf9, signedToFloat: 0xfa, unsignedToFloat: 0xfb,
 } as const;
 
@@ -85,8 +85,8 @@ const intArithmetic: Partial<Record<Operator, number>> = {
 
 const op = { if: 0x04, loop: 0x03, end: 0x0b, branchIf: 0x0d, call: 0x10, get: 0x20, set: 0x21, i32: 0x41, lessThan: 0x48, add: 0x6a, mul: 0x6c } as const;
 const NO_RESULT = 0x40;
-/** The imported `exp`: the one function WebAssembly has no instruction for. */
-const EXP = 0;
+/** The functions WebAssembly has no instruction for are imported, and come first. */
+const IMPORTED = ['exp', 'sin', 'cos'] as const;
 
 const float = (value: number): Operand => ({ bits: floatBits(value) });
 
@@ -222,15 +222,16 @@ function compileFunction(func: Func, entry: Variable[] | null, indexOf: Map<Func
   function builtin(name: string, args: Operand[][]): Operand[] {
     const [first] = args;
     if (name === 'any') return [first.reduce((a, b) => apply(simd.or, a, b))];
-    if (name === 'dot') {
-      return [first.map((a, i) => apply(simd.mul, a, args[1][i])).reduce((sum, term) => apply(simd.add, sum, term))];
-    }
+    const dot = (p: Operand[], q: Operand[]) => p.map((a, i) => apply(simd.mul, a, q[i])).reduce((sum, term) => apply(simd.add, sum, term));
+    if (name === 'dot') return [dot(first, args[1])];
+    if (name === 'length') return [apply(simd.sqrt, dot(first, first))];
     return first.map((x, i) => {
       const y = args[1]?.[i];
       const z = args[2]?.[i];
       switch (name) {
         case 'floor': return apply(simd.floor, x);
         case 'abs': return apply(simd.abs, x);
+        case 'sqrt': return apply(simd.sqrt, x);
         case 'fract': return apply(simd.sub, x, apply(simd.floor, x));
         case 'min': return apply(simd.min, x, y);
         case 'max': return apply(simd.max, x, y);
@@ -244,7 +245,7 @@ function compileFunction(func: Func, entry: Variable[] | null, indexOf: Map<Func
         default: return eachLane(false, (lane) => {
           push(x);
           vector(simd.extractFloat, lane);
-          emit(op.call, EXP);
+          emit(op.call, IMPORTED.indexOf(name as (typeof IMPORTED)[number]));
         });
       }
     });
@@ -266,6 +267,8 @@ function compileFunction(func: Func, entry: Variable[] | null, indexOf: Map<Func
       case 'convert': {
         const from = expr.of.type.scalar;
         const of = evaluate(expr.of);
+        // True is a lane of ones: what it keeps of a 1 is the 1.
+        if (from === 'bool') return of.map((v) => apply(simd.and, v, scalar === 'f32' ? float(1) : { bits: 1 }));
         if (scalar === 'f32') return of.map((v) => apply(from === 'u32' ? simd.unsignedToFloat : simd.signedToFloat, v));
         if (from !== 'f32') return of;
         return scalar === 'u32'
@@ -403,7 +406,7 @@ function compileFunction(func: Func, entry: Variable[] | null, indexOf: Map<Func
 export function generate(shader: Shader, capacity: number): Uint8Array<ArrayBuffer> {
   if (shader.stage !== 'update') throw new RangeError('Only shaders that move particles are compiled; the interpreter runs the others');
   if (shader.uniformSize > STATE_OFFSET) throw new RangeError('The uniform block does not fit below the particles');
-  const indexOf = new Map(shader.functions.map((func, i) => [func, i + 1])); // 0 is the import.
+  const indexOf = new Map(shader.functions.map((func, i) => [func, IMPORTED.length + i]));
   const signatures = shader.functions.map((func) => {
     if (func === shader.entry) return signature([I32, I32], []);
     const width = func.params.reduce((sum, param) => sum + param.type.size, 0);
@@ -414,7 +417,7 @@ export function generate(shader: Shader, capacity: number): Uint8Array<ArrayBuff
   return Uint8Array.from([
     0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, // "\0asm", version 1.
     ...section(1, list([signature([F32], [F32]), ...signatures])),
-    ...section(2, list([[...named('math'), ...named('exp'), 0x00, 0x00]])),
+    ...section(2, list(IMPORTED.map((name) => [...named('math'), ...named(name), 0x00, 0x00]))),
     ...section(3, list(shader.functions.map((_, i) => unsigned(i + 1)))),
     ...section(5, list([[0x00, ...unsigned(pages)]])),
     ...section(7, list([
@@ -435,7 +438,7 @@ export type Program = {
 };
 
 /** What a generated module asks of its host. */
-export const imports = { math: { exp: Math.exp } };
+export const imports = { math: Object.fromEntries(IMPORTED.map((name) => [name, Math[name]])) };
 
 /** Compiles and starts a shader. Several instances of one module can run with separate memories. */
 export async function load(shader: Shader, capacity: number, bytes = generate(shader, capacity)): Promise<Program> {

@@ -67,6 +67,17 @@ export function annotate(trace: Trace, starts: number[], steps = trace.steps.len
   return notes;
 }
 
+/** The chain of calls a step belongs to: `main › curl › potential 3/4 › snoise 1/2`. */
+export function callChain(trace: Trace, event: number) {
+  const chain: string[] = [];
+  for (let call = trace.call[event]; call >= 0; call = trace.calls[call].parent) {
+    const { func, parent } = trace.calls[call];
+    const siblings = trace.calls.flatMap((other, i) => (other.func === func && other.parent === parent ? [i] : []));
+    chain.unshift(siblings.length > 1 ? `${func.name} ${siblings.indexOf(call) + 1}/${siblings.length}` : func.name);
+  }
+  return chain.join(' › ');
+}
+
 /** The shader's inputs that a slice reaches, with a bit per component: what the value is a function of. */
 export function inputsReached(trace: Trace, needed: Uint8Array): Map<string, number> {
   const reached = new Map<string, number>();
@@ -90,4 +101,4 @@ export const inputsOf = (shader: Shader): Array<{ name: string; size: number }> 
 ];
 
 /** A distance on screen, to a ten-thousandth of a pixel. */
-export const formatPixels = (value: number) => (value < 0.0001 && value > 0 ? '< 0.0001 px' : `${value.toFixed(4)} px`);
+export const formatPixels = (value: number) => (Number.isNaN(value) ? '—' : value < 0.0001 && value > 0 ? '< 0.0001 px' : `${value.toFixed(4)} px`);

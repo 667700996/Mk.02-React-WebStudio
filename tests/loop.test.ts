@@ -40,6 +40,7 @@ function fakeRenderer() {
       calls.frames.push(structuredClone(input));
       return null;
     },
+    prepare: async () => () => {},
     contents: () => null,
     dispose: () => {
       calls.disposed++;
@@ -116,6 +117,30 @@ test('messages sent before the backend exists are queued and replayed in order',
 
   clock.run(10);
   assert.equal(calls.frames.length, 10);
+});
+
+test('a flow from a link runs if this GPU will have it, and the site’s own if not', async () => {
+  const simulation = { wgsl: 'a flow', glsl: 'the same' };
+  const willing = fakeRenderer();
+  let given: unknown;
+  let committed = 0;
+  willing.renderer.prepare = async (next) => {
+    given = next;
+    return () => void (committed += 1);
+  };
+  const taken = setup({ init: { simulation }, renderer: willing.renderer });
+  await flush();
+  assert.deepEqual([given, committed], [simulation, 1]);
+  assert.equal(taken.messages[0].type === 'ready' && taken.messages[0].guest, true);
+
+  const unwilling = fakeRenderer();
+  unwilling.renderer.prepare = () => Promise.reject(new Error('no'));
+  const refused = setup({ init: { simulation }, renderer: unwilling.renderer });
+  await flush();
+  assert.deepEqual(refused.messages[0], { type: 'ready', api: 'webgpu', gpuTimer: false, capacity: 65_536 });
+  refused.controller.handle({ type: 'visible', visible: true });
+  refused.clock.run(3);
+  assert.equal(unwilling.calls.frames.length, 3, 'the field goes on');
 });
 
 test('frames run only while visible', async () => {

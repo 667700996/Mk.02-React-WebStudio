@@ -6,12 +6,12 @@ The README's measured figures, those in [Performance](../README.md#-performance)
 
 ## Repository commands
 
-* **104 tests:** `npm test` (and `PROPERTY_RUNS=1000 npm test`, as CI runs it)
+* **139 tests:** `npm test` (and `PROPERTY_RUNS=1000 npm test`, as CI runs it)
 * **Script times (lint 1.6&nbsp;s, typecheck 1.1&nbsp;s, test 0.5&nbsp;s, build 8.9&nbsp;s, check 11.4&nbsp;s):** `time npm run <script>`, idle machine, warm cache, after one discarded run. The four steps sum to 12.0&nbsp;s unrounded; their rounded values add to 12.1. These times are from before the shader tests; with them, `npm test` took 19&nbsp;s on 2026-12-29 while other work was using the machine, and 26&nbsp;s with `PROPERTY_RUNS=1000`
-* **Hot-path medians:** `npm run bench`, three runs on an idle machine. The bench labels the literate run 2,718 lines because splitting each file on newlines also counts the empty string after its final newline; `wc -l` counts 2,703. Both are for the 15 modules listed at the pinned commit; there are 25 now, with 5,313 lines
+* **Hot-path medians:** `npm run bench`, three runs on an idle machine. The bench labels the literate run 2,718 lines because splitting each file on newlines also counts the empty string after its final newline; `wc -l` counts 2,703. Both are for the 15 modules listed at the pinned commit; there are 35 now, with 7,535 lines
 * **Page and bundle sizes:** the route table printed by `npm run build`, and gzip with `-9n` on each file in `.next/` for the last two rows of the README's Bundle table
-* **70 prerendered routes:** the `routes` of `.next/prerender-manifest.json` after `npm run build`
-* **Home page JavaScript, 131.5&nbsp;kB:** the scripts in `.next/server/app/index.html` except the `noModule` polyfills, each compressed by gzip with `-9n`, summed: what the page loads before the field starts. The field's two chunks, below, come on top
+* **90 prerendered routes:** the `routes` of `.next/prerender-manifest.json` after `npm run build`
+* **Home page JavaScript, 132.8&nbsp;kB:** the scripts in `.next/server/app/index.html` except the `noModule` polyfills, each compressed by gzip with `-9n`, summed: what the page loads before the field starts. The field's two chunks, below, come on top
 * **Field chunk sizes:** `gzip -9nc .next/static/chunks/<chunk>.js | wc -c` for the two chunks the worker loads; `-n` leaves the file name out of the header, as a server does
 
 ## Accessibility audit
@@ -65,7 +65,7 @@ console.log(`${routes.length} routes × 2 themes: ${violations} violations`);
 await browser.close();
 ```
 
-The 13 routes cover every page template except the 404 page: home, shader debugger, case study, about, blog index, contact, colophon, source index, source module and the legal pages. The post template is not covered, because the site has no posts. The other 24 `/source/[slug]` pages share the source-module template. Of those, 14 were audited as well on 2026-12-29, among them the three that run code, after that code had run; so was `/trace` while it explained a pixel.
+The 13 routes cover every page template except the 404 page: home, shader debugger, case study, about, blog index, contact, colophon, source index, source module and the legal pages. The post template is not covered, because the site has no posts. The other 34 `/source/[slug]` pages share the source-module template. Of those, 14 were audited as well on 2026-12-29, among them the three that run code, after that code had run; so was `/trace` while it explained a pixel.
 
 ## Field and Web Vitals
 
@@ -92,7 +92,7 @@ In the four-path loads no script was new to the HTTP cache, only each `?field=` 
 
 <a id="hud-js"></a>The HUD's JS row (139 in the README's HUD screenshot, labelled kB) is not the build's figure. It adds up the body size of every script the page fetched, as sent, and divides by 1,024, so its kB are KiB ([`vitals.ts:89-93`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L89-L93), [`vitals.ts:172`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L172)). On 2026-12-30, in a fresh profile, the home page showed 139. The scripts of that load break down as follows:
 
-* the scripts loaded before the field starts, 131.5&nbsp;kB, plus the worker's entry script, in KiB: about 135&nbsp;KiB;
+* the scripts loaded before the field starts, 132.8&nbsp;kB, plus the worker's entry script, in KiB: about 135&nbsp;KiB;
 * the page chunks of `/about`, `/contact` and `/source`, which Next.js prefetches for the links in view: 3.7&nbsp;KiB in that load (another load may prefetch fewer of these chunks);
 * the difference between what the server sent and `gzip -9n`: about 0.7&nbsp;KiB, because the server compresses a little less tightly and sends files under 1&nbsp;KiB uncompressed.
 

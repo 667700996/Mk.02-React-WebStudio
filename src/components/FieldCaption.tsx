@@ -1,6 +1,7 @@
 'use client';
 
-import { useFieldStats } from '@/lib/field/stats';
+import Link from 'next/link';
+import { useFieldStats, useGuestFlow } from '@/lib/field/stats';
 
 /**
  * A quiet, live footnote for the hero field: what is running, where, and at what cost.
@@ -19,5 +20,15 @@ export default function FieldCaption() {
       {field.gpuMs !== null && <span>{field.gpuMs.toFixed(1)} ms GPU</span>}
       <span className="kbd-hint"><kbd>P</kbd></span>
     </p>
+  );
+}
+
+/** The way to the debugger. It says so when the field runs a flow that somebody wrote, and takes it along. */
+export function TraceLink() {
+  const flow = useGuestFlow();
+  return (
+    <Link href={`/trace${flow ?? ''}`} prefetch={false} className="hero__trace">
+      {flow ? 'This flow came with the link. Change it' : 'Trace a particle'}
+    </Link>
   );
 }

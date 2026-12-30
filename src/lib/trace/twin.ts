@@ -59,8 +59,7 @@ export type Twin = {
 /** A particle's way ahead: x and y by step, in unit space, up to the end of its life. */
 export type Path = { index: number; points: Float32Array; length: number };
 
-export async function createTwin(language: Language, capacity: number): Promise<Twin> {
-  const shader = compileField(language);
+export async function createTwin(language: Language, capacity: number, shader = compileField(language)): Promise<Twin> {
   const bytes = generate(shader, capacity);
   // Two memories for one program: looking ahead must not disturb the present.
   const [present, ahead] = await Promise.all([load(shader, capacity, bytes), load(shader, capacity, bytes)]);
@@ -126,16 +125,20 @@ export type Agreement = {
 const SAME_LIFE = 1e-3;
 
 export function compareStates(a: ArrayLike<number>, b: ArrayLike<number>, particles: number, width: number, height: number): Agreement {
-  const distances = new Float64Array(particles);
+  const distances: number[] = [];
+  const somewhere = (state: ArrayLike<number>, at: number) => Number.isFinite(state[at]) && Number.isFinite(state[at + 1]);
   let exact = 0;
   let strays = 0;
   for (let i = 0; i < particles; i++) {
     const at = i * 4;
-    distances[i] = Math.hypot((a[at] - b[at]) * width, (a[at + 1] - b[at + 1]) * height);
+    // A flow without a value at some place sends particles nowhere. If both agree on that, there is nothing to measure.
+    const [here, there] = [somewhere(a, at), somewhere(b, at)];
+    if (!here && !there) continue;
+    distances.push(here && there ? Math.hypot((a[at] - b[at]) * width, (a[at + 1] - b[at + 1]) * height) : Infinity);
     if (a[at] === b[at] && a[at + 1] === b[at + 1] && a[at + 2] === b[at + 2] && a[at + 3] === b[at + 3]) exact += 1;
     if (Math.abs(a[at + 2] - b[at + 2]) > SAME_LIFE) strays += 1;
   }
-  distances.sort();
-  const rank = (p: number) => distances[Math.floor(p * (particles - 1))];
+  distances.sort((x, y) => x - y);
+  const rank = (p: number) => distances[Math.floor(p * (distances.length - 1))] ?? NaN;
   return { particles, median: rank(0.5), p99: rank(0.99), max: rank(1), exact: exact / particles, strays };
 }

@@ -16,6 +16,9 @@ export type FrameInput = {
   pointer: { x: number; y: number; strength: number; vx: number; vy: number };
 };
 
+/** The program that moves the particles, in each API's language. The site ships one; a visitor may write another. */
+export type Simulation = { wgsl: string; glsl: string };
+
 /** What the latest frame left on the GPU, particles and picture, for whoever wants to copy it: see `read.ts`. */
 export type FrameContents = { frame: number } & (
   | { gl: WebGL2RenderingContext; buffer: WebGLBuffer; trail: WebGLFramebuffer }
@@ -47,6 +50,8 @@ export interface FieldRenderer {
   resize(width: number, height: number): void;
   /** Simulates one step and draws it. Returns the latest GPU time in ms, when measurable. */
   frame(input: FrameInput): number | null;
+  /** Compiles another simulation, and resolves to the switch that puts it in force between two frames. */
+  prepare(simulation: Simulation): Promise<() => void>;
   /** The latest frame's particles and picture. Null while the context is lost. */
   contents(): FrameContents | null;
   dispose(): void;

@@ -133,11 +133,11 @@ function firstDifference(good: Shader, bad: Shader, { index, particle, input }: 
   if (at < 0 || a.steps[at] === undefined) return null;
   const line = lineAt(lines[1], b.nodes[b.steps[at]].end);
   if (line !== lineAt(lines[0], a.nodes[a.steps[at]].end)) return null;
-  return {
-    line: line + 1,
-    got: describeEvent(b, b.steps[at]),
-    expected: describeEvent(a, a.steps[at]),
-  };
+  const [got, expected] = [describeEvent(b, b.steps[at]), describeEvent(a, a.steps[at])];
+  if (got !== expected) return { line: line + 1, got, expected };
+  // Only the last bits differ: nine digits always tell two of these numbers apart.
+  const [exact, meant] = [b.values[b.steps[at]], a.values[a.steps[at]]].map((value) => value.map((v) => String(Number(v.toPrecision(9)))).join(', ').replaceAll('-', '−'));
+  return { line: line + 1, got: exact, expected: meant };
 }
 
 /** Compares a WGSL source with the GLSL the site ships. Throws a `ShaderError` if it does not compile. */

@@ -22,6 +22,8 @@ import type { FieldTheme } from '../field/protocol.ts';
 import { readField, type PixelWindow } from '../field/read.ts';
 import { interpret, type Trace } from '../shader/interpret.ts';
 import { formatPixels } from './annotate.ts';
+import type { Law } from './law.ts';
+import type { Moment } from './map.ts';
 import { explain, GRID, MEMORY, replay, type DrawingStage, type DrawnFrame, type PixelEvent, type Replay } from './picture.ts';
 import { compareStates, createTwin, uniformsFor, type Agreement, type Language, type Path, type StepInput, type Twin } from './twin.ts';
 
@@ -43,6 +45,8 @@ const OPACITY = 0.16;
 const ASKED = 11;
 /** The twin may use this much of a 16.7 ms frame before it follows fewer particles. */
 const TWIN_BUDGET = 4;
+/** The same for the paths ahead, ms: beyond it they are followed less far. */
+const LOOK_BUDGET = 6;
 
 export type SessionStatus = {
   api: FieldRenderer['api'] | null;
@@ -77,12 +81,19 @@ export type SessionEvents = {
   onAgreement(agreement: Agreement, steps: number): void;
   /** Where the GPU put the followed particle, against where it was foreseen; null while it cannot be judged. */
   onLanding(landing: Landing | null): void;
+  /** After every step and every change of particle: what the followed one was given. */
+  onMoment?(moment: Moment): void;
 };
 
 export type Session = {
   step(): void;
   setRunning(running: boolean): void;
   setLanguage(language: Language): Promise<void>;
+  /**
+   * Puts another flow in force, on the GPU and here, between two frames. Rejects if this GPU will not
+   * have it. False if yet another was asked for meanwhile, and this one never came into force.
+   */
+  enact(law: Law): Promise<boolean>;
   /** `label`: the font of the marks' text and the colour it stands on. */
   setTheme(theme: FieldTheme, label: { font: string; paper: FieldTheme['ink'] }): void;
   resize(width: number, height: number, dpr: number): void;
@@ -127,6 +138,9 @@ export async function createSession(
   let epoch = 0;
   let active = PARTICLES;
   let twinMs = 0;
+  /** How many frames ahead a path is worked out, and what that costs. */
+  let ahead = AHEAD;
+  let lookMs = 0;
   let picked = 0;
   let paths: Path[] = [];
   let handle = 0;
@@ -139,7 +153,7 @@ export async function createSession(
   /** Goes up when the GPU's particles are replaced: a reading asked for before then means nothing. */
   let generation = 0;
   /** The latest frames, oldest first, and the input that led to each. */
-  let drawn: Array<DrawnFrame & { input: StepInput }> = [];
+  let drawn: Array<DrawnFrame & { input: StepInput; law: Law | null }> = [];
   /** Inputs since the last reading was asked for, to replay on top of it when it arrives late. */
   let journal: StepInput[] = [];
   let foreseen: Foreseen[] = [];
@@ -149,6 +163,9 @@ export async function createSession(
   let label = { font: '12px monospace', paper: [1, 1, 1] as FieldTheme['ink'] };
   /** The language asked for last: compiling takes a moment, and another may be wanted by then. */
   let wanted = language;
+  /** The flow in force, unless it is the site's own, and how many have been asked for. */
+  let law: Law | null = null;
+  let laws = 0;
 
   const status = () => events.onStatus({ api: gpu?.api ?? null, language: twin.language, particles: active, frame, picked });
 
@@ -186,8 +203,11 @@ export async function createSession(
     if (at - started >= EPOCH) adopt(answer.state, at);
   }
 
-  /** A rebuilt GPU starts from new particles, and its frame count stood still while it was gone. */
-  async function resume() {
+  /**
+   * Starts again from what the GPU holds now. A rebuilt one has new particles and a blank canvas, and its
+   * frame count stood still while it was gone.
+   */
+  async function resume(rebuilt: boolean) {
     const asked = ++generation;
     reading = true;
     journal = [];
@@ -199,7 +219,7 @@ export async function createSession(
     const behind = at - answer.frame;
     frame -= behind;
     for (const input of journal) input.frame -= behind;
-    drawn = []; // The canvas is blank again, too.
+    if (rebuilt) drawn = [];
     forget();
     adopt(answer.state, answer.frame);
   }
@@ -210,12 +230,15 @@ export async function createSession(
     if (drawn.length && (drawn[0].width !== w || drawn[0].height !== h)) drawn = []; // Resizing cleared the canvas.
     const state = drawn.length < MEMORY ? new Float32Array(PARTICLES * 4) : drawn.shift()!.state;
     state.set(twin.state);
-    drawn.push({ frame: input.frame, state, dt: input.dt, width: w, height: h, colors: theme, opacity: OPACITY, input });
+    drawn.push({ frame: input.frame, state, dt: input.dt, width: w, height: h, colors: theme, opacity: OPACITY, input, law });
   }
 
   function look() {
     if (!latest) return;
-    paths = twin.foresee(latest, inside, picked, AHEAD);
+    const start = performance.now();
+    paths = twin.foresee(latest, inside, picked, ahead);
+    lookMs += (performance.now() - start - lookMs) * 0.05;
+    if (lookMs > LOOK_BUDGET && ahead > JUDGE_AFTER * 2) [ahead, lookMs] = [Math.max(JUDGE_AFTER * 2, Math.round(ahead / 2)), 0];
     const path = paths[picked % 4];
     const due = frame + JUDGE_AFTER;
     if (gpu && due % READ_EVERY === 0 && path.length > JUDGE_AFTER) {
@@ -230,6 +253,8 @@ export async function createSession(
     if (!latest) return;
     events.onTrace(interpret(twin.shader, { uniforms: uniformsFor(twin.language, latest), state: before, index: picked }).trace);
   }
+
+  const emitMoment = () => latest && events.onMoment?.({ input: latest, particle: before.subarray(picked * 4, picked * 4 + 4), index: picked });
 
   const css = ([r, g, b]: FieldTheme['ink'], alpha: number) => `rgb(${r * 255} ${g * 255} ${b * 255} / ${alpha})`;
 
@@ -336,6 +361,7 @@ export async function createSession(
     if (plain) drawParticles(plain);
     look();
     draw();
+    emitMoment();
     if (!running || frame % TRACE_EVERY === 0) {
       emitTrace();
       status();
@@ -370,7 +396,7 @@ export async function createSession(
       forget();
       plain = plainCanvas().getContext('2d')!;
       sizePlain();
-    } else void resume();
+    } else void resume(true);
     status();
   });
   gpu?.setOpacity(OPACITY);
@@ -392,12 +418,33 @@ export async function createSession(
     async setLanguage(next) {
       wanted = next;
       if (next === twin.language) return;
-      const other = await createTwin(next, PARTICLES);
-      if (disposed || wanted !== next) return;
+      const mine = laws;
+      const other = await createTwin(next, PARTICLES, law?.shader[next]);
+      if (disposed || wanted !== next || mine !== laws) return;
       other.state.set(twin.state);
       twin = other;
       emitTrace();
       status();
+    },
+    async enact(next) {
+      const mine = ++laws;
+      const [commit, twins] = await Promise.all([
+        gpu?.prepare(next.source),
+        Promise.all((['wgsl', 'glsl'] as const).map((spoken) => createTwin(spoken, PARTICLES, next.shader[spoken]))),
+      ]);
+      if (disposed || mine !== laws) return false;
+      commit?.();
+      const other = twins.find((each) => each.language === wanted)!;
+      other.state.set(twin.state);
+      twin = other;
+      law = next;
+      // Another flow, another cost: what the last one could not keep up with is tried again.
+      [active, twinMs, ahead, lookMs] = [PARTICLES, 0, AHEAD, 0];
+      forget();
+      void resume(false); // A reading on its way was of the old flow.
+      emitTrace();
+      status();
+      return true;
     },
     setTheme(next, nextLabel) {
       theme = next;
@@ -423,7 +470,8 @@ export async function createSession(
     },
     point(x, y, within) {
       const now = performance.now();
-      movePointer(pointer, x, y, within ? lastPoint : null, now - (lastPoint?.at ?? now), width / height);
+      // Once it has left, its force fades where it last was.
+      if (within) movePointer(pointer, x, y, lastPoint, now - (lastPoint?.at ?? now), width / height);
       inside = within;
       lastPoint = within ? { x, y, at: now } : null;
       forget();
@@ -452,6 +500,7 @@ export async function createSession(
       forget();
       look();
       draw();
+      emitMoment();
       emitTrace();
       status();
     },
@@ -501,7 +550,7 @@ export async function createSession(
           const at = frames.findIndex((frame) => frame.frame === event.frame);
           if (at < 0) return null;
           if (event.particle === null || stage !== 'update') return explain(event, frames[at], asked, stage === 'update' ? 'fade' : stage, spoken);
-          if (!at) return null;
+          if (!at || frames[at].law !== law) return null; // Moved by a flow that is no longer in force.
           return interpret(shader, { uniforms: uniformsFor(spoken, frames[at].input), state: frames[at - 1].state, index: event.particle }).trace;
         },
       };

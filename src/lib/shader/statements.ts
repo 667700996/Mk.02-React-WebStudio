@@ -19,6 +19,10 @@ type Dialect = {
   typeNamed: Scope['typeNamed'];
   abstractLiterals: boolean;
   overloads: boolean;
+  /** Words the language keeps for itself. */
+  reserved: ReadonlySet<string>;
+  /** Names the language keeps for itself by their form. */
+  kept: RegExp;
   texel: Scope['texel'];
   /** Parses a local declaration into what it does, if anything; null when the next statement is not one. */
   declaration(front: Frontend): Statement[] | null;
@@ -74,6 +78,7 @@ export function createFrontend(source: string, dialect: Dialect) {
   const define = (name: string, entry: Variable | Struct) => {
     const scope = scopes[scopes.length - 1];
     if (scope.has(name)) cursor.fail(`${name} is declared twice`);
+    if (dialect.reserved.has(name) || (scopes.length > 1 && dialect.kept.test(name))) cursor.fail(`${name} is a word the language keeps for itself`);
     scope.set(name, entry);
   };
 
@@ -147,10 +152,10 @@ export function createFrontend(source: string, dialect: Dialect) {
     return dialect.declaration(frontend) ?? [assignment()];
   }
 
-  function block(returns: Type | null): Statement[] {
+  function block(returns: Type | null, scope = new Map<string, Variable | Struct>()): Statement[] {
     const body: Statement[] = [];
     cursor.expect('{');
-    scopes.push(new Map());
+    scopes.push(scope);
     while (!cursor.accept('}')) body.push(...statement(returns));
     scopes.pop();
     return body;
@@ -173,12 +178,10 @@ export function createFrontend(source: string, dialect: Dialect) {
     const overloads = functions.get(name) ?? [];
     const same = (other: Func) => other.params.length === params.length && other.params.every((param, i) => sameType(param.type, params[i].type));
     if (dialect.overloads ? overloads.some(same) : overloads.length) cursor.fail(`${name} is declared twice`, start);
-    scopes.push(new Map(names));
     helper = !entry;
     result = null;
-    const body = block(returns);
+    const body = block(returns, new Map(names)); // One scope for both: a body cannot declare its parameters again.
     helper = false;
-    scopes.pop();
     if (returns && body[body.length - 1]?.op !== 'return') cursor.fail(`${name} must end by returning a value`, start);
     const func: Func = { name, params, returns, body, start, end: cursor.last };
     functions.set(name, [...overloads, func]);

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Field from '@/components/Field';
-import FieldCaption from '@/components/FieldCaption';
+import FieldCaption, { TraceLink } from '@/components/FieldCaption';
 import Icon from '@/components/Icon';
 import LiveVitals from '@/components/LiveVitals';
 import LocalTime from '@/components/LocalTime';
@@ -59,7 +59,7 @@ function Hero() {
 
       <div className="hero__field">
         <FieldCaption />
-        <Link href="/trace" prefetch={false} className="hero__trace">Trace a particle</Link>
+        <TraceLink />
         <MotionToggle />
       </div>
 

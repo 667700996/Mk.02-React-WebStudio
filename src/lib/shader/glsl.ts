@@ -7,6 +7,7 @@
  */
 
 import { sameType, type, type Func, type Shader, type Stage, type Type, type Variable } from './ir.ts';
+import { RESERVED_GLSL } from './reserved.ts';
 import { createFrontend } from './statements.ts';
 
 const types: Record<string, Type> = {
@@ -22,6 +23,8 @@ export function compileGlsl(source: string, stage: Stage = 'update'): Shader {
     typeNamed,
     abstractLiterals: false,
     overloads: true,
+    reserved: RESERVED_GLSL,
+    kept: /^(gl_|_?webgl_)|__/,
     texel: 'texture',
     // `const float e = …;` or `vec2 p = …;`: a type name that is not being called.
     declaration({ cursor, initialise }) {

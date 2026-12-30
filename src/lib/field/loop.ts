@@ -72,16 +72,18 @@ export function runField(
   const create = dependencies.createRenderer ?? createRenderer;
 
   create(canvas, capacity, init.prefer)
-    .then((renderer) => {
+    .then(async (renderer) => {
       if (!renderer) {
         emit({ type: 'unsupported', reason: 'Neither WebGPU nor WebGL2 is available.' });
         return;
       }
+      // A flow that this GPU refuses leaves the site's own in force.
+      const guest = init.simulation && (await renderer.prepare(init.simulation).then((commit) => (commit(), true), () => false));
       if (disposed) {
         renderer.dispose();
         return;
       }
-      controller = drive(renderer, init, emit, thread, scheduler);
+      controller = drive(renderer, init, Boolean(guest), emit, thread, scheduler);
       queue.splice(0).forEach((message) => controller!.handle(message));
     })
     .catch((error: unknown) => emit({ type: 'unsupported', reason: error instanceof Error ? error.message : String(error) }));
@@ -95,7 +97,7 @@ export function runField(
   };
 }
 
-function drive(gl: FieldRenderer, init: FieldInit, emit: (message: FromField) => void, thread: FieldThread, scheduler: Scheduler) {
+function drive(gl: FieldRenderer, init: FieldInit, guest: boolean, emit: (message: FromField) => void, thread: FieldThread, scheduler: Scheduler) {
   const raf = scheduler.request;
   const caf = scheduler.cancel;
   const performance = { now: scheduler.now };
@@ -251,7 +253,7 @@ function drive(gl: FieldRenderer, init: FieldInit, emit: (message: FromField) =>
 
   applyTier();
   gl.setColors(init.theme);
-  emit({ type: 'ready', api: gl.api, gpuTimer: gl.gpuTimer, capacity: gl.capacity });
+  emit({ type: 'ready', api: gl.api, gpuTimer: gl.gpuTimer, capacity: gl.capacity, ...(guest && { guest }) });
   if (reduced) still();
 
   gl.watch((event) => {

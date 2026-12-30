@@ -9,6 +9,7 @@
 
 import type { Struct } from './expressions.ts';
 import { sameType, type, type Shader, type Stage, type Type, type Variable } from './ir.ts';
+import { RESERVED_WGSL } from './reserved.ts';
 import { createFrontend } from './statements.ts';
 
 const types: Record<string, Type> = {
@@ -32,6 +33,8 @@ export function compileWgsl(source: string, entryName?: string): Shader {
     typeNamed,
     abstractLiterals: true,
     overloads: false,
+    reserved: RESERVED_WGSL,
+    kept: /^(__|_$)/,
     texel: 'textureLoad',
     declaration({ cursor, initialise, giveBack }) {
       const { start } = cursor.token;
