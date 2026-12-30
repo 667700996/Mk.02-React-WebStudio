@@ -3,47 +3,33 @@ export type NavLink = {
   href: string;
 };
 
-export type SocialLink = {
-  label: string;
-  href: string;
-};
-
 export type SiteConfig = {
   name: string;
-  shortName: string;
   tagline: string;
   description: string;
-  url: string;
+  author: string;
   email: string;
-  location: { city: string; timeZone: string; latitude: string; longitude: string };
+  repository: string;
   keywords: string[];
   navLinks: NavLink[];
   primaryCta: NavLink;
-  secondaryCta: NavLink;
-  socials: SocialLink[];
+  socials: NavLink[];
 };
 
 export const siteConfig: SiteConfig = {
-  name: 'Commonline Studio',
-  shortName: 'Commonline',
+  name: 'Commonline',
   tagline: 'Make complexity feel inevitable.',
   description:
-    'Commonline is an independent design engineering practice creating digital products, interfaces, and visual systems where clarity and character are inseparable.',
-  url: 'https://commonline.studio',
-  email: 'hello@commonline.studio',
-  location: {
-    city: 'Seoul',
-    timeZone: 'Asia/Seoul',
-    latitude: '37.5665° N',
-    longitude: '126.9780° E',
-  },
+    'Commonline is the portfolio of Hwan: three interface concepts, and a GPU particle field that can be traced line by line.',
+  author: 'Hwan',
+  email: 'hwan@onnuripg.com',
+  repository: 'https://github.com/667700996/Mk.02-React-WebStudio',
   keywords: [
     'design engineering',
     'next.js',
-    'creative technology studio',
     'interactive portfolio',
-    'product interface',
-    'brand systems',
+    'webgpu',
+    'shader debugger',
     'frontend architecture',
     'interaction design',
   ],
@@ -55,12 +41,6 @@ export const siteConfig: SiteConfig = {
     { label: 'Insights', href: '/blog' },
     { label: 'About', href: '/about' },
   ],
-  primaryCta: { label: 'Begin a project', href: '/contact' },
-  secondaryCta: { label: 'Explore selected work', href: '/#work' },
-  socials: [
-    { label: 'GitHub', href: 'https://github.com/667700996' },
-    { label: 'LinkedIn', href: 'https://www.linkedin.com/company/commonline-studio/' },
-    { label: 'X', href: 'https://x.com/commonlinestudio' },
-    { label: 'YouTube', href: 'https://www.youtube.com/@commonlinestudio' },
-  ],
+  primaryCta: { label: 'Get in touch', href: '/contact' },
+  socials: [{ label: 'GitHub', href: 'https://github.com/667700996' }],
 };

@@ -7,7 +7,7 @@
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/media/hero-mobile-dark.svg">
   <source media="(max-width: 600px)" srcset="docs/media/hero-mobile-light.svg">
   <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-dark.svg">
-  <img src="docs/media/hero-light.svg" width="100%" alt="Commonline Studio · Mk.02 React WebStudio. Make complexity feel inevitable.">
+  <img src="docs/media/hero-light.svg" width="100%" alt="Commonline · Mk.02 React WebStudio. Make complexity feel inevitable.">
 </picture>
 </h1>
 
@@ -21,9 +21,9 @@
 
 </div>
 
-**Commonline Studio** runs its particle shader twice: on the GPU, to draw up to 65,536 particles, and on the CPU, to explain one of them. A compiler written for this site turns its own GLSL and WGSL into WebAssembly. It foretells where a particle will be in two seconds, tells whose ink a pixel holds, and lets the GPU judge both.
+**Commonline** runs its particle shader twice: on the GPU, to draw up to 65,536 particles, and on the CPU, to explain one of them. A compiler written for this site turns its own GLSL and WGSL into WebAssembly. It foretells where a particle will be in two seconds, tells whose ink a pixel holds, and lets the GPU judge both.
 
-It is the portfolio of a one-person design-engineering practice in Seoul, and it typesets 25 of its own source files as pages to read. Its motion is spring physics, solved at build time and shipped as plain CSS. Four commands run it locally, the [Roadmap](#-roadmap) covers deployment, and questions go to the [issues](https://github.com/667700996/Mk.02-React-WebStudio/issues).
+It is the portfolio of Hwan. It holds three interface concepts, and it typesets 25 of its own source files as pages to read. Its motion is spring physics, solved at build time and shipped as plain CSS. Four commands run it locally, the [Roadmap](#-roadmap) covers deployment, and questions go to the [issues](https://github.com/667700996/Mk.02-React-WebStudio/issues).
 
 ```sh
 git clone https://github.com/667700996/Mk.02-React-WebStudio.git
@@ -68,8 +68,8 @@ The frames and the figures in them are as recorded. A young particle well inside
 <a href="#four-paths"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/particles-dark.svg"><img src="docs/media/metrics/particles-light.svg" width="134" alt="65,536 particles at the top quality tier, simulated on the GPU each frame"></picture></a>
 <a href="#agreement"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/twin-dark.svg"><img src="docs/media/metrics/twin-light.svg" width="134" alt="0.001 px median distance between the GPU's particles and the CPU's, after 600 frames on an Apple M4"></picture></a>
 <a href="#-quality-and-correctness"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/tests-dark.svg"><img src="docs/media/metrics/tests-light.svg" width="134" alt="104 tests, with 1,000 runs per property in CI"></picture></a>
-<a href="#-accessibility"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/axe-dark.svg"><img src="docs/media/metrics/axe-light.svg" width="134" alt="0 accessibility violations found by an automated axe-core audit of 16 routes in both themes, at a 1440×900 viewport"></picture></a>
-<a href="#bundle"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/js-dark.svg"><img src="docs/media/metrics/js-light.svg" width="134" alt="132.4 kB of gzipped JavaScript that the home page of the production build loads before the field starts; the field loads up to 11.4 kB more after first paint"></picture></a>
+<a href="#-accessibility"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/axe-dark.svg"><img src="docs/media/metrics/axe-light.svg" width="134" alt="0 accessibility violations found by an automated axe-core audit of 13 routes in both themes, at a 1440×900 viewport"></picture></a>
+<a href="#bundle"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/js-dark.svg"><img src="docs/media/metrics/js-light.svg" width="134" alt="131.5 kB of gzipped JavaScript that the home page of the production build loads before the field starts; the field loads up to 11.4 kB more after first paint"></picture></a>
 <a href="package.json"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/deps-dark.svg"><img src="docs/media/metrics/deps-light.svg" width="134" alt="8 npm runtime dependencies, dev dependencies aside, with no UI kit and no animation library"></picture></a>
 </p>
 
@@ -81,8 +81,8 @@ The frames and the figures in them are as recorded. A young particle well inside
 - **65,536 particles.** The top tier of the [quality governor](#a-quality-governor-not-a-guess), simulated on the GPU each frame ([Four paths](#four-paths)).
 - **0.001&nbsp;px from the GPU.** The median distance between the GPU's particles and the CPU's, after 600 frames from the same start on an Apple M4 ([Agreement](#agreement)).
 - **104 tests.** `npm test` runs them all, and CI sets 1,000 runs per property ([Quality and correctness](#-quality-and-correctness)).
-- **0 axe violations.** An automated axe-core audit covered 16 routes in both themes, at a 1440×900 viewport ([procedure](docs/measurements.md#accessibility-audit)).
-- **132.4&nbsp;kB of home page JavaScript.** The gzip size of what the production build loads before the field starts; the field loads up to 11.4&nbsp;kB more after first paint ([Bundle](#bundle)).
+- **0 axe violations.** An automated axe-core audit covered 13 routes in both themes, at a 1440×900 viewport ([procedure](docs/measurements.md#accessibility-audit)).
+- **131.5&nbsp;kB of home page JavaScript.** The gzip size of what the production build loads before the field starts; the field loads up to 11.4&nbsp;kB more after first paint ([Bundle](#bundle)).
 - **8 dependencies.** The npm runtime dependencies in [`package.json`](package.json), dev dependencies aside, with no UI kit and no animation library.
 
 </details>
@@ -124,7 +124,7 @@ _Six systems written for this site do the work, from the particle field to the d
 | **Literate source** | Reads 25 modules from disk at build time and typesets them as prose beside code, so the pages cannot drift from the files.<br><sub>Source: [`literate.ts`](src/lib/literate.ts) · Tests: [`literate.test.ts`](tests/literate.test.ts)</sub> |
 | **Instruments** | Shows a HUD with the Web Vitals and a frame histogram of your own visit, a fuzzy command menu and a layout grid.<br><sub>Source: [`vitals.ts`](src/lib/vitals.ts) · Tests: [`vitals.test.ts`](tests/vitals.test.ts), [`fuzzy.test.ts`](tests/fuzzy.test.ts)</sub> |
 
-The site also holds three concept case studies and three posts with an RSS feed. Unfamiliar terms are in the [Glossary](#-glossary).
+The site also holds three concept case studies. It can publish posts with an RSS feed too, but it has none, so its Insights page stays out of the menus. Unfamiliar terms are in the [Glossary](#-glossary).
 
 ### Hard problems, and what solved them
 
@@ -172,7 +172,7 @@ The screenshots are 1440×900 at 2× density, and GitHub shows the set that matc
   </tr>
   <tr>
     <td width="50%" valign="top"><a href="docs/media/home-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/home-dark.webp"><img src="docs/media/home-light.webp" alt="Home page: the headline “Make complexity feel inevitable.” over a faint particle field, a status row, and the field caption (65,536 particles, WebGPU compute, off main thread, GPU time) beside a Pause motion button"></picture></a><br><sub><b>Home.</b> The particle field runs behind the headline, and its caption reports the backend, the thread and the GPU time. The button beside it pauses all motion.</sub></td>
-    <td width="50%" valign="top"><a href="docs/media/hud-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/hud-dark.webp"><img src="docs/media/hud-light.webp" alt="Home page with the performance HUD open: frame interval p50 16.7 ms and p99 16.8 ms, LCP about 200 ms, CLS 0.000, JS 136 kB; field: WebGPU in the worker, 65,536 particles, a 2880×1718 buffer, GPU about 2 ms, p95 16.8 ms"></picture></a><br><sub><b>HUD (<kbd>P</kbd>).</b> Frame histogram, Web Vitals for this visit, and field telemetry.</sub></td>
+    <td width="50%" valign="top"><a href="docs/media/hud-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/hud-dark.webp"><img src="docs/media/hud-light.webp" alt="Home page with the performance HUD open: frame interval p50 16.7 ms and p99 16.8 ms, LCP about 100 ms, CLS 0.000, JS 139 kB; field: WebGPU in the worker, 65,536 particles, a 2880×1654 buffer, GPU about 3 ms, p95 16.8 ms"></picture></a><br><sub><b>HUD (<kbd>P</kbd>).</b> Frame histogram, Web Vitals for this visit, and field telemetry.</sub></td>
   </tr>
   <tr>
     <td valign="top"><a href="docs/media/command-menu-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/command-menu-dark.webp"><img src="docs/media/command-menu-light.webp" alt="Command menu open with the query “gov”, showing the source module “Quality governor”, the action “Toggle layout grid” and the page “Colophon”, grouped by Source, Actions and Navigate"></picture></a><br><sub><b>Command menu (<kbd>⌘</kbd>+<kbd>K</kbd>).</b> Fuzzy ranking across source modules, actions and pages.</sub></td>
@@ -189,7 +189,7 @@ The screenshots are 1440×900 at 2× density, and GitHub shows the set that matc
 </table>
 
 <details>
-<summary><b>Five more: the source index, the System section, About, a post and the contact page</b></summary>
+<summary><b>Four more: the source index, the System section, About and the contact page</b></summary>
 
 <br>
 
@@ -199,11 +199,8 @@ The screenshots are 1440×900 at 2× density, and GitHub shows the set that matc
     <td width="50%" valign="top"><a href="docs/media/home-system-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/home-system-dark.webp"><img src="docs/media/home-system-light.webp" alt="Home page, System section: the headline “Beauty should survive production.” beside a six-row quality model of rendering, interaction, motion, accessibility, content and quality"></picture></a><br><sub><b>System.</b> The quality model the site is built against, as the home page shows it.</sub></td>
   </tr>
   <tr>
-    <td valign="top"><a href="docs/media/about-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/about-dark.webp"><img src="docs/media/about-light.webp" alt="About page headline “I design systems you can feel.” with three principles below"></picture></a><br><sub><b>About.</b> The practice and the three principles it works by.</sub></td>
-    <td valign="top"><a href="docs/media/blog-post-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/blog-post-dark.webp"><img src="docs/media/blog-post-light.webp" alt="The post “Commonline Launch Blueprint”, with its category, date, reading time, tags and the start of its body text"></picture></a><br><sub><b>Insights.</b> Markdown and MDX posts with build-time highlighting, also published as RSS.</sub></td>
-  </tr>
-  <tr>
-    <td colspan="2" valign="top"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/contact-dark.webp"><img src="docs/media/contact-light.webp" width="100%" alt="Contact page with a form for name, email, company, reason and message"></picture><br><sub><b>Contact.</b> The form drafts the message in the visitor's email app; it does not use the API route, which answers 501 (<a href="#contact-api">Contact API</a>).</sub></td>
+    <td valign="top"><a href="docs/media/about-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/about-dark.webp"><img src="docs/media/about-light.webp" alt="About page headline “I design systems you can feel.” with three principles below"></picture></a><br><sub><b>About.</b> Who made the site, and the three principles behind it.</sub></td>
+    <td valign="top"><a href="docs/media/contact-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/contact-dark.webp"><img src="docs/media/contact-light.webp" alt="Contact page: “Tell me what you’re building.” beside a form for name, email, company, reason and message, with an Open in email button"></picture></a><br><sub><b>Contact.</b> The form drafts the message in the visitor's email app; it does not use the API route, which answers 501 (<a href="#contact-api">Contact API</a>).</sub></td>
   </tr>
 </table>
 
@@ -1023,10 +1020,10 @@ _The pages around those systems come from plain files and TypeScript modules, wi
 
 Case studies, posts, source pages and their social cards come from four kinds of record:
 
-- **Projects.** Three case studies (halo, flux, axiom), defined in [`portfolioProjects.ts`](src/lib/portfolioProjects.ts), keyed by `slug`, with `title`, `type`, `year`, `role`, `tags`, `metrics` and `principles`. These are 8 of its 17 fields, and most of the rest hold the case-study text. Route: `/work/[slug]`.
-- **Posts.** Three posts, `.md` or `.mdx` files with front matter in [`content/posts/`](content/posts), read by [`posts.ts`](src/lib/posts.ts). Each is keyed by `id`, its file name without the extension, and carries its front matter, its `content` and a computed `readingTimeMinutes`; `description` only feeds the excerpt. Routes: `/blog/[slug]` and `/feed.xml`.
+- **Projects.** Three case studies (halo, flux, axiom), defined in [`portfolioProjects.ts`](src/lib/portfolioProjects.ts), keyed by `slug`, with `title`, `type`, `year`, `role`, `tags`, `study` and `principles`. These are 8 of its 15 fields, and most of the rest hold the case-study text. Route: `/work/[slug]`.
+- **Posts.** None at present. A post is an `.md` or `.mdx` file with front matter in `content/posts/`, read by [`posts.ts`](src/lib/posts.ts). It is keyed by `id`, its file name without the extension, and carries its front matter, its `content` and a computed `readingTimeMinutes`; `description` only feeds the excerpt. Routes: `/blog/[slug]` and `/feed.xml`. Without posts the menus and the sitemap leave `/blog` out, and the feed answers 404.
 - **Source modules.** 25 modules, listed in [`sourceIndex.ts`](src/lib/sourceIndex.ts), keyed by `slug`, with `path`, `title`, `summary` and `topics`. Each is parsed into sections, each holding its starting `line`, its `prose` blocks and its `code`. Route: `/source/[slug]`.
-- **Social cards.** One per project, post and source module page, drawn by [`og.tsx`](src/lib/og.tsx). Route: `…/opengraph-image`.
+- **Social cards.** One per project, post and source module page, drawn by [`og.tsx`](src/lib/og.tsx). Route: `…/opengraph-image`. Pages name their card only when `SITE_URL` is set ([Reference](#-reference)).
 
 <details>
 <summary><b>Selected fields of each collection</b></summary>
@@ -1060,7 +1057,7 @@ erDiagram
     string year
     string role
     string[] tags
-    object[] metrics
+    string study "what exists"
     object[] principles
   }
   POST {
@@ -1096,9 +1093,9 @@ The excerpt rule: `excerpt` if set, else `description`, else the body cut to 157
 
 ## ◆ Reference
 
-_Every script, test variable, site setting and endpoint is listed here._
+_Every script, variable, site setting and endpoint is listed here._
 
-There is no `.env`, and the app reads no environment variables of its own.
+There is no `.env` file, and the site builds without one.
 
 <details open>
 <summary><b>npm scripts</b></summary>
@@ -1125,12 +1122,16 @@ The flag, `--disable-warning`, silences Node's `MODULE_TYPELESS_PACKAGE_JSON` wa
 </details>
 
 <details>
-<summary><b>Environment variables (tests only)</b></summary>
+<summary><b>Environment variables</b></summary>
 
 <br>
 
+The build reads the first two, and the tests the others:
+
 | Name | Default | What it does |
 | :-- | :-- | :-- |
+| `SITE_URL` | Empty | Gives the full address of the deployment ([`deployment.ts`](src/lib/deployment.ts)). Without it the build leaves out canonical links, social cards and the feed link, and `/sitemap.xml` and `/feed.xml` answer 404 |
+| `CONTACT_WEBHOOK_URL` | Empty | Gives the address that takes the contact form's messages ([Contact API](#contact-api)) |
 | `PROPERTY_RUNS` | Each property's own count: 200 in the harness, 40 to 400 where a test sets one | Sets the number of runs for every property; CI sets `1000` |
 | `PROPERTY_SEED` | `24301` (`0x5eed`) | Sets the base seed of each property's generator; a failure prints the seed with the run number and the input |
 
@@ -1152,7 +1153,7 @@ A replay runs the whole suite; see [Property tests without a framework](#propert
 
 <br>
 
-[`siteConfig.ts`](src/lib/siteConfig.ts) holds the name, tagline, location, canonical URL (`https://commonline.studio`), navigation and social links. The canonical URL feeds the sitemap, the RSS feed and the social cards; no deployment is linked from this README. The social links are configuration and the README does not repeat them; the GitHub one is the author's account, and the other three have not been checked.
+[`siteConfig.ts`](src/lib/siteConfig.ts) holds the name, tagline, description, author, email address, repository, navigation and social links. The only social link is the author's GitHub account. The address of the deployment is not in it: that is `SITE_URL`, above.
 
 Three choices are kept in `localStorage`; removing a key restores the default:
 
@@ -1193,7 +1194,7 @@ The status codes:
 | `501` | Answers a valid message when **no webhook is configured** |
 | `502` | Answers a valid message that the webhook refused, or did not take within 8 seconds |
 
-The webhook gets the five fields above as JSON and nothing else the caller sent; it can be a form service, a chat hook or a script of your own. The route stores nothing and never logs personal data. The privacy page is written for a site with delivery: it says the site collects form submissions and basic analytics, but without a webhook nothing is collected, and the analytics component only dispatches a DOM event ([`privacy/page.tsx:20`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/app/privacy/page.tsx#L20)).
+The webhook gets the five fields above as JSON and nothing else the caller sent; it can be a form service, a chat hook or a script of your own. The route stores nothing and never logs personal data. The [privacy page](src/app/privacy/page.tsx) says which of the two ways the build uses. The site collects no analytics: the analytics component only dispatches a DOM event.
 
 </details>
 
@@ -1252,18 +1253,18 @@ The two APIs time slightly different work. WebGPU's timestamps run from the comp
 
 | Item | Size |
 | :-- | --: |
-| The home route's own JavaScript | 6.46&nbsp;kB |
-| Home page first load, as Next.js reports it | 118&nbsp;kB |
+| The home route's own JavaScript | 5.9&nbsp;kB |
+| Home page first load, as Next.js reports it | 117&nbsp;kB |
 | First load of `/trace`, 36.5&nbsp;kB of its own included | 143&nbsp;kB |
 | Shared by all routes | 103&nbsp;kB |
-| Home page JavaScript before the field starts, root layout included | 132.4&nbsp;kB |
+| Home page JavaScript before the field starts, root layout included | 131.5&nbsp;kB |
 | Field worker entry and loop, fetched after first paint | 11.4&nbsp;kB |
 
-Sizes are gzip. The first-load figure from Next.js leaves out the 14.9&nbsp;kB root-layout chunk; counting it gives the 132.4&nbsp;kB row, polyfills for old browsers aside. The HUD's JS row (136 in the HUD screenshot) counts in KiB and includes scripts fetched later; the [HUD's JS breakdown](docs/measurements.md#hud-js) gives the parts.
+Sizes are gzip. The first-load figure from Next.js leaves out the 14.5&nbsp;kB root-layout chunk; counting it gives the 131.5&nbsp;kB row, polyfills for old browsers aside. The HUD's JS row (139 in the HUD screenshot) counts in KiB and includes scripts fetched later; the [HUD's JS breakdown](docs/measurements.md#hud-js) gives the parts.
 
 The two chunks in the last row are 17.8&nbsp;kB and 12.4&nbsp;kB before compression: the worker's entry with the governor, the loop and the shaders, and both backends. The governor also ships in the home page's own chunk, about 0.7&nbsp;kB gzip, because `Field.tsx` imports its starting-tier function from it. On the main-thread path the page fetches the backends' chunk and one of 5.4&nbsp;kB gzip with the loop and the shaders, and uses the home page chunk's copy of the governor.
 
-The build prerenders 76 routes, as listed in its prerender manifest: 40 pages, 31 social cards, the 404 page, the feed, the sitemap, `robots.txt` and the favicon.
+The build prerenders 70 routes, as listed in its prerender manifest: 37 pages, 28 social cards, the 404 page, `robots.txt`, the favicon, and the feed and the sitemap, which are 404 answers until they have something to list.
 
 Not measured: Lighthouse, other devices, Firefox and Safari. Lighthouse budgets in CI are on the [Roadmap](#-roadmap).
 
@@ -1281,7 +1282,7 @@ Four behaviours outside the deep dives that could regress silently are each held
 
 - **Dates never shift with the build machine's time zone.** [`format` · formats date-only strings without shifting the day](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/format.test.ts#L8)
 - **Shortcuts work on non-Latin layouts.** [`keyboard` · falls back to the physical key on non-Latin layouts](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/keyboard.test.ts#L12)
-- **Malformed requests never throw.** [`contact` · treats malformed request bodies as missing fields instead of throwing](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/contact.test.ts#L11)
+- **Malformed requests never throw.** [`contact` · treats malformed request bodies as missing fields instead of throwing](tests/contact.test.ts)
 - **Colour tokens parse in every notation they use, and hex and `rgb()` agree.** [`color` · parses every notation the tokens use](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/color.test.ts#L11) · [hex and rgb() agree on every colour](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/color.test.ts#L26)
 
 ### The check pipeline
@@ -1343,13 +1344,13 @@ At least four changes pass at the default property runs and fail only at CI's 1,
 
 ## ◆ Accessibility
 
-_All motion stops under reduced motion, a button pauses the loops for everyone else, and an axe-core audit of 16 routes in both themes found 0 violations._
+_All motion stops under reduced motion, a button pauses the loops for everyone else, and an axe-core audit of 13 routes in both themes found 0 violations._
 
 It covers at least one route of every page template except the 404 page ([procedure](docs/measurements.md#accessibility-audit)). It is automated, so it finds only what a rule can detect.
 
-- **Result.** 0 violations from axe-core 4.11.0, injected into the production build, on 2026-12-29.
-- **Routes.** 16: `/`, `/trace`, `/work/halo`, `/work/flux`, `/work/axiom`, `/about`, `/blog`, three posts, `/contact`, `/colophon`, `/source`, `/source/spring`, `/privacy`, `/terms`.
-- **Conditions.** Light and dark, 32 runs in total, at 1440×900; `/trace` and the other pages were also run at 390&nbsp;px, without the open phone navigation.
+- **Result.** 0 violations from axe-core 4.11.0, injected into the production build, on 2026-12-30.
+- **Routes.** 13: `/`, `/trace`, `/work/halo`, `/work/flux`, `/work/axiom`, `/about`, `/blog`, `/contact`, `/colophon`, `/source`, `/source/spring`, `/privacy`, `/terms`.
+- **Conditions.** Light and dark, 26 runs in total, at 1440×900; the same 26 were also run at 390&nbsp;px, without the open phone navigation.
 
 Beyond the audit, what the code does and does not do:
 
@@ -1357,7 +1358,7 @@ Beyond the audit, what the code does and does not do:
 - **Checked in Chrome.** On 11 pages, with reduced motion on, no element had a running animation or a transition with a duration, the command menu included. The colophon's play buttons, whose only job is to start a movement, are hidden.
 - **Pause control.** **Pause motion** stops the field, the pulsing status dot and the artworks, which WCAG&nbsp;2.2.2 asks for. The button is under the hero and in every footer, and the command menu has the same action. The choice is stored and applied before first paint ([`MotionToggle.tsx`](src/components/MotionToggle.tsx)). Hover effects and page transitions still run.
 - **Where the motion stops.** The field, the status dot and the artworks all stop under the system's reduced-motion setting and the pause control. The field and the HALO and FLUX artworks also stop out of view or in a hidden tab. The AXIOM artwork stops out of view or under the pointer, but keeps cycling in a hidden tab ([`AxiomArtwork.tsx:65-71`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/components/artwork/AxiomArtwork.tsx#L65-L71)).
-- **Pause on the case-study pages.** There the playground can stop its artwork: AXIOM's Auto-trace checkbox, and HALO's Time scale and FLUX's Tempo sliders at 0 ([`ArtworkPlayground.tsx`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/components/work/ArtworkPlayground.tsx)).
+- **Pause on the case-study pages.** There the playground can stop its artwork: AXIOM's Auto-trace checkbox, and HALO's Time scale and FLUX's Tempo sliders at 0 ([`ArtworkPlayground.tsx`](src/components/work/ArtworkPlayground.tsx)).
 - **Keyboard.** The command menu, case-study stepping, the HUD and the grid all have shortcuts and visible focus ([`_base.scss`](src/styles/_base.scss)). The shortcuts <kbd>/</kbd>, <kbd>P</kbd> and <kbd>G</kbd> are single keys that work on any page outside text fields. The command menu turns them off, which is one of the ways to meet WCAG&nbsp;2.1.4 ([`shortcuts.ts`](src/lib/shortcuts.ts)). The theme switch is a radio group with arrow keys ([`ThemeSwitch.tsx`](src/components/ThemeSwitch.tsx)).
 - **Semantics.** The command menu is a native `<dialog>` with an ARIA combobox and `aria-activedescendant` ([`CommandMenu.tsx`](src/components/CommandMenu.tsx)).
 - **Contrast.** Code uses Shiki's high-contrast GitHub themes; the dark one replaced `github-dark` after the axe-core audit flagged its contrast (commit [`394eae0`](https://github.com/667700996/Mk.02-React-WebStudio/commit/394eae0f)).
@@ -1406,21 +1407,21 @@ _The ideas underneath come from earlier work, credited here as the code's own co
 
 ## ◆ Codebase
 
-_All of it fits in 155 files and 19,301 lines, with the particle field as the most commented area._
+_All of it fits in 153 files and 19,175 lines, with the particle field as the most commented area._
 
-The count covers the source, style, test, content and config files as they stood on 2026-12-29. Of those lines, 15,858 are code, 1,259 comments and 2,184 blank.
+The count covers the source, style, test and config files as they stood on 2026-12-30. Of those lines, 15,739 are code, 1,267 comments and 2,169 blank.
 
 | Area (files) | Lines |
 | :-- | :-- |
-| [`src/styles`](src/styles) (9) | 3,504&nbsp;code, 97&nbsp;comments, 739&nbsp;blank |
+| [`src/styles`](src/styles) (9) | 3,468&nbsp;code, 96&nbsp;comments, 732&nbsp;blank |
 | [`src/components`](src/components) (36) | 2,945&nbsp;code, 111&nbsp;comments, 346&nbsp;blank |
-| [`src/app`](src/app) (23) | 1,706&nbsp;code, 11&nbsp;comments, 144&nbsp;blank |
+| [`src/app`](src/app) (23) | 1,711&nbsp;code, 13&nbsp;comments, 146&nbsp;blank |
 | [`src/lib/field`](src/lib/field) (13) | 1,558&nbsp;code, 300&nbsp;comments, 256&nbsp;blank |
 | [`src/lib/shader`](src/lib/shader) (9) | 1,532&nbsp;code, 233&nbsp;comments, 169&nbsp;blank |
 | [`src/lib/trace`](src/lib/trace) (7) | 984&nbsp;code, 187&nbsp;comments, 119&nbsp;blank |
-| [`src/lib`](src/lib), other (25) | 1,432&nbsp;code, 211&nbsp;comments, 178&nbsp;blank |
+| [`src/lib`](src/lib), other (26) | 1,397&nbsp;code, 218&nbsp;comments, 181&nbsp;blank |
 | [`tests`](tests) (19) | 1,827&nbsp;code, 82&nbsp;comments, 184&nbsp;blank |
-| config, content, hooks, scripts, CI (14) | 370&nbsp;code, 27&nbsp;comments, 49&nbsp;blank |
+| config, hooks, scripts, CI (11) | 317&nbsp;code, 27&nbsp;comments, 36&nbsp;blank |
 
 **Method.** The count runs over `git ls-files` for `.ts .tsx .scss .mdx .md .mjs .yml .json`, excluding `docs/`, READMEs and the lockfile. A line is blank if empty after trimming, and a comment if it starts with `//` or lies inside a block comment. Shader code inside template strings counts as code, and its comment lines as comments. Per-area totals match `wc -l`.
 
@@ -1475,7 +1476,6 @@ treemap-beta
 ```text
 .
 ├── .github/workflows/ci.yml  CI: lint, typecheck, tests (1,000 runs) and build
-├── content/posts/            three posts (.md / .mdx)
 ├── docs/                     this README's assets, references and next steps
 ├── public/                   static files, including the default social-card image
 ├── scripts/                  micro-benchmarks, and seeded shader faults
@@ -1495,7 +1495,7 @@ treemap-beta
 └── tests/                    node:test suites, and recordings from two GPUs
 ```
 
-Open [`ci.yml`](.github/workflows/ci.yml), [`content/posts/`](content/posts), [`docs/`](docs), [`public/`](public), [`scripts/`](scripts), [`src/`](src), [`src/hooks/`](src/hooks) or [`tests/`](tests).
+Open [`ci.yml`](.github/workflows/ci.yml), [`docs/`](docs), [`public/`](public), [`scripts/`](scripts), [`src/`](src), [`src/hooks/`](src/hooks) or [`tests/`](tests).
 
 </details>
 
@@ -1566,11 +1566,11 @@ The other 172 commits have only `-` as their message: 129 from November and Dece
 
 ## ◆ Roadmap
 
-_What the site does not do yet is written down, beside the four areas the next work falls into._
+_What the site does not do yet is written down, beside the three areas the next work falls into._
 
 ### Known limits
 
-- **Deployment.** The site is not deployed yet, so it runs only on a local copy ([Quick start](#-quick-start)).
+- **Deployment.** The site is not deployed yet, so it runs only on a local copy ([Quick start](#-quick-start)). `SITE_URL` is therefore empty, and canonical links, the sitemap and social cards are left out ([Reference](#-reference)).
 - **Contact delivery.** No webhook is configured, so the form opens a draft in the visitor's email app and the route answers 501 ([Contact API](#contact-api)).
 - **GPU failures.** A failed WebGPU field restarts once, on WebGL2; if that fails too, the page goes on without it ([Failure handling](#failure-handling)).
 - **Isolated stalls.** A tier that keeps stalling past 250&nbsp;ms, but never three frames in a row, is not stepped down ([A quality governor, not a guess](#a-quality-governor-not-a-guess)).
@@ -1591,11 +1591,8 @@ These things do not exist yet, by area:
   - observability and error reporting
 - **Content engine.**
   - a CMS or authoring workflow
-  - author profiles and a series taxonomy
+  - a series taxonomy
   - MDX components for callouts, charts and media
-- **Services.**
-  - a client portal
-  - a testimonial section, with media
 
 <details>
 <summary><b>The same list as a board</b></summary>
@@ -1616,11 +1613,8 @@ kanban
     d3[Observability<br/>and error reporting]
   content[Content engine]
     c1[CMS or authoring workflow]
-    c2[Author profiles<br/>and series taxonomy]
+    c2[Series taxonomy]
     c3[MDX components for<br/>callouts, charts and media]
-  services[Services]
-    s1[Client portal]
-    s2[Testimonial section,<br/>with media]
 ```
 
 <details>
@@ -1628,7 +1622,7 @@ kanban
 
 <br>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/roadmap-dark.svg"><img src="docs/media/diagrams/roadmap-light.svg" alt="Static image of the roadmap board: four columns of cards, Quality gates, Delivery, Content engine and Services. The list before the board holds every card with its note on today's state"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/diagrams/roadmap-dark.svg"><img src="docs/media/diagrams/roadmap-light.svg" alt="Static image of the roadmap board: three columns of cards, Quality gates, Delivery and Content engine. The list before the board holds every card with its note on today's state"></picture>
 
 </details>
 
@@ -1705,7 +1699,7 @@ _Each term is defined as this README uses it, in alphabetical order._
 | **RDP** | Ramer–Douglas–Peucker, which keeps adding the point farthest from a simplified curve until every point is within a tolerance of it. |
 | **RK4** | The classical fourth-order Runge–Kutta method of numerical integration. |
 | **Settling time** | The moment after which a spring's displacement and velocity both stay inside a small band around rest. |
-| **Social card** (also called an OG image) | The image a link preview shows. Next.js generates one for each project, post and source module from `opengraph-image` routes; the other pages share one static image ([Data model and formats](#-data-model-and-formats)). |
+| **Social card** (also called an OG image) | The image a link preview shows. Next.js generates one for each project, post and source module from `opengraph-image` routes; the other pages share one static image, and all of them need `SITE_URL` ([Data model and formats](#-data-model-and-formats)). |
 | **Stop** | One point of a CSS `linear()` easing: an output value at a time percentage. |
 | **Texel** | One pixel of a texture; here, of the 8-bit trail texture the particles are drawn into. |
 | **Tier** | One of five quality levels, each a particle count and a resolution scale, that the governor moves between. |
@@ -1740,6 +1734,7 @@ Released under the [MIT License](LICENSE), © 2025 [Hwan](https://github.com/667
 
 - **Built with.** [Next.js](https://nextjs.org), [React](https://react.dev), [Sass](https://sass-lang.com), [Shiki](https://shiki.style), [gray-matter](https://www.jsdelivr.com/package/npm/gray-matter), [next-mdx-remote](https://www.jsdelivr.com/package/npm/next-mdx-remote) and [rehype-pretty-code](https://rehype-pretty.pages.dev). The accessibility audit used [axe-core](https://www.deque.com/axe/).
 - **Fonts.** [Geist and Geist Mono](https://vercel.com/font), under the SIL Open Font License 1.1 ([`OFL.txt`](src/assets/fonts/OFL.txt)).
+- **Contact.** [hwan@onnuripg.com](mailto:hwan@onnuripg.com)
 - **README art.** The banner is a drawing made for this README after the particle field on the site's home page.
 
 <p align="right"><a href="#-contents">↑&nbsp;Contents</a> · <a href="#top">↑&nbsp;Back&nbsp;to&nbsp;top</a></p>
@@ -1748,7 +1743,7 @@ Released under the [MIT License](LICENSE), © 2025 [Hwan](https://github.com/667
 
 <div align="center">
 
-<sub><b>Commonline Studio</b> · Mk.02&nbsp;React&nbsp;WebStudio<br>Mk&nbsp;series&nbsp;№&nbsp;2&nbsp;of&nbsp;3 · MIT</sub><br>
+<sub><b>Commonline</b> · Mk.02&nbsp;React&nbsp;WebStudio<br>Mk&nbsp;series&nbsp;№&nbsp;2&nbsp;of&nbsp;3 · MIT</sub><br>
 <sub><a href="#-contents">↑&nbsp;Contents</a> · <a href="#top">↑&nbsp;Back&nbsp;to&nbsp;top</a></sub>
 
 </div>
@@ -1758,6 +1753,6 @@ Released under the [MIT License](LICENSE), © 2025 [Hwan](https://github.com/667
 [^rdp]: Ramer–Douglas–Peucker simplification with vertical error, [`spring.ts:140`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/spring.ts#L140).
 [^vieta]: Vieta's formula (the product of the two roots equals the natural frequency squared) for the slow overdamped root, [`spring.ts:86-89`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/spring.ts#L86-L89).
 [^rk4]: Classical fourth-order Runge–Kutta as an independent oracle, [`spring.test.ts:14`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/spring.test.ts#L14).
-[^mulberry]: mulberry32, "a tiny, fast, well-distributed 32-bit PRNG", [`property.ts:9-10`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/tests/support/property.ts#L9-L10).
+[^mulberry]: mulberry32, "a tiny, fast, well-distributed 32-bit PRNG", [`property.ts`](src/lib/property.ts).
 [^tcp]: "The same idea as TCP congestion control", [`governor.ts`](src/lib/field/governor.ts).
 [^cls]: "Largest session window (gaps < 1s, window < 5s), per the metric definition", [`vitals.ts:103`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L103).

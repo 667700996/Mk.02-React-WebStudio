@@ -6,6 +6,7 @@ import TokenSwatches from '@/components/colophon/TokenSwatches';
 import TypeSpecimen from '@/components/colophon/TypeSpecimen';
 import LiveVitals from '@/components/LiveVitals';
 import SectionHead from '@/components/SectionHead';
+import { canonical } from '@/lib/deployment';
 import pkg from '../../../package.json';
 import { describeSprings } from '@/lib/motionTokens';
 import { reveal } from '@/lib/reveal';
@@ -44,7 +45,7 @@ const fieldPaths = [
 export const metadata: Metadata = {
   title: 'Colophon',
   description: 'How this site is built: tokens, type, motion, grid, and the performance budget it is held to.',
-  alternates: { canonical: '/colophon' },
+  alternates: canonical('/colophon'),
 };
 
 const principles = [
@@ -75,8 +76,8 @@ export default function ColophonPage() {
         </h1>
         <div className="grid page-hero__body">
           <p className="t-lead page-hero__lead">
-            A small system held to a strict standard. Everything below is live—read from the running page, not
-            copied into it.
+            A small system held to a strict standard. The colours, type sizes, and vitals below are read from the
+            running page, not copied into it.
           </p>
           <p className="t-meta page-hero__aside kbd-hint">
             Press <kbd>G</kbd> grid · <kbd>P</kbd> performance

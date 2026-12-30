@@ -1,16 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { siteConfig } from '@/lib/siteConfig';
 
 const formatter = new Intl.DateTimeFormat('en-GB', {
-  timeZone: siteConfig.location.timeZone,
+  timeZone: 'Asia/Seoul',
   hour: '2-digit',
   minute: '2-digit',
   hour12: false,
 });
 
-/** Studio clock, aligned to the minute boundary rather than drifting on a fixed interval. */
+/** The time in Korea, aligned to the minute boundary rather than drifting on a fixed interval. */
 export default function LocalTime() {
   const [time, setTime] = useState<string | null>(null);
 
@@ -25,7 +24,7 @@ export default function LocalTime() {
   }, []);
 
   return (
-    <time suppressHydrationWarning aria-label={time ? `${time} in ${siteConfig.location.city}` : undefined}>
+    <time suppressHydrationWarning aria-label={time ? `${time} in Korea` : undefined}>
       {time ?? '--:--'}
     </time>
   );

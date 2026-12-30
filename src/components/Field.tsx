@@ -117,7 +117,7 @@ export default function Field() {
 
     const createCanvas = () => {
       const canvas = document.createElement('canvas');
-      canvas.className = 'field__canvas';
+      canvas.className = 'backdrop__canvas';
       host.replaceChildren(canvas);
       return canvas;
     };
@@ -280,5 +280,5 @@ export default function Field() {
     };
   }, []);
 
-  return <div ref={hostRef} className="field" aria-hidden="true" />;
+  return <div ref={hostRef} className="backdrop" aria-hidden="true" />;
 }

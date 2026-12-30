@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
+import { siteUrl } from '@/lib/deployment';
 import { siteConfig } from '@/lib/siteConfig';
 
 export const ogSize = { width: 1200, height: 630 };
@@ -56,7 +57,7 @@ export async function renderOgCard({ kicker, title, subtitle, footnote }: OgCard
               <div style={{ width: 22, height: 22, borderRadius: 11, border: '2.5px solid #111112', display: 'flex' }} />
               <div style={{ position: 'absolute', left: -3, top: 10, width: 28, height: 2.5, background: '#ff4f00' }} />
             </div>
-            {siteConfig.shortName}
+            {siteConfig.name}
           </div>
           <div>{kicker}</div>
         </div>
@@ -82,7 +83,7 @@ export async function renderOgCard({ kicker, title, subtitle, footnote }: OgCard
           }}
         >
           <div>{footnote}</div>
-          <div>{siteConfig.url.replace('https://', '')}</div>
+          <div>{(siteUrl || siteConfig.socials[0].href).replace(/^https?:\/\//, '')}</div>
         </div>
       </div>
     ),

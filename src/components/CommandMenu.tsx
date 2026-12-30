@@ -68,7 +68,7 @@ export default function CommandMenu({ posts }: CommandMenuProps) {
       { id: 'practice', group: 'Navigate', label: 'Practice', icon: 'arrow-right', run: go('/#practice') },
       { id: 'system', group: 'Navigate', label: 'Engineering standard', icon: 'arrow-right', run: go('/#system') },
       { id: 'about', group: 'Navigate', label: 'About', icon: 'arrow-right', hint: '/about', run: go('/about') },
-      { id: 'blog', group: 'Navigate', label: 'Insights', icon: 'arrow-right', hint: '/blog', run: go('/blog') },
+      ...(posts.length ? [{ id: 'blog', group: 'Navigate', label: 'Insights', icon: 'arrow-right', hint: '/blog', run: go('/blog') } satisfies Command] : []),
       { id: 'contact', group: 'Navigate', label: 'Contact', icon: 'arrow-right', hint: '/contact', run: go('/contact') },
       { id: 'trace', group: 'Navigate', label: 'Trace — debug the shader', icon: 'arrow-right', hint: '/trace', keywords: 'gpu webgpu webgl wgsl glsl debugger particle field wasm', run: go('/trace') },
       { id: 'colophon', group: 'Navigate', label: 'Colophon — how this site is built', icon: 'arrow-right', hint: '/colophon', keywords: 'design system tokens stack', run: go('/colophon') },
@@ -256,7 +256,7 @@ export default function CommandMenu({ posts }: CommandMenuProps) {
           aria-autocomplete="list"
           autoComplete="off"
           spellCheck={false}
-          placeholder="Search work, insights, or actions…"
+          placeholder={posts.length ? 'Search work, insights, or actions…' : 'Search work, source, or actions…'}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={onKeyDown}

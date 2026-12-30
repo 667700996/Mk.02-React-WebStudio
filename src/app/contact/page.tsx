@@ -8,7 +8,7 @@ export default function ContactPage() {
     <>
       <header className="container page-hero">
         <p className="t-meta page-hero__kicker">
-          <span className="status-dot" /> Available for select opportunities
+          <span className="status-dot" /> Contact
         </p>
         <h1 className="t-display page-hero__title">
           Let’s make the next
@@ -20,7 +20,7 @@ export default function ContactPage() {
 
       <section className="section container" aria-labelledby="form-title">
         <div className="grid">
-          <SectionHead index="01" label="Message" aside="Reply within 1–2 days" />
+          <SectionHead index="01" label="Message" aside={`To ${siteConfig.author}, by email`} />
           <div className="contact-intro">
             <h2 id="form-title" className="t-h2">
               Tell me what
@@ -28,7 +28,7 @@ export default function ContactPage() {
               <span className="t-mute">you’re building.</span>
             </h2>
             <p className="t-body">
-              Roles, ambitious products, creative collaborations, or the problem nobody has quite solved yet.
+              An idea, a question about the code, or the problem nobody has quite solved yet.
             </p>
           </div>
           <ContactForm delivers={Boolean(process.env.CONTACT_WEBHOOK_URL)} />

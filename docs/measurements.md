@@ -2,16 +2,16 @@
 
 [← Back to the README](../README.md#-performance)
 
-The README's measured figures, those in [Performance](../README.md#-performance), the check-pipeline timings and the accessibility audit, came from the procedures below, run on 2026-12-21 on an Apple M4 (Mac16,12) with Node 22.18.0 and Google Chrome 159; the demo was recorded on 2026-12-29, and most mutation checks were run on 2026-12-23. The bundle sizes, the accessibility audit, everything about the [shader debugger](#shader-debugger) and the checks marked so below were measured on 2026-12-29, on the code as it is now. Counted figures, such as tests, lines and files, are recomputed from the repository. Re-run a procedure to check a number, or to measure your own machine.
+The README's measured figures, those in [Performance](../README.md#-performance), the check-pipeline timings and the accessibility audit, came from the procedures below, run on 2026-12-21 on an Apple M4 (Mac16,12) with Node 22.18.0 and Google Chrome 159; the demo was recorded on 2026-12-29, and most mutation checks were run on 2026-12-23. The bundle sizes and the accessibility audit were measured on 2026-12-30; everything about the [shader debugger](#shader-debugger) and the checks marked so below on 2026-12-29. Counted figures, such as tests, lines and files, are recomputed from the repository. Re-run a procedure to check a number, or to measure your own machine.
 
 ## Repository commands
 
 * **104 tests:** `npm test` (and `PROPERTY_RUNS=1000 npm test`, as CI runs it)
 * **Script times (lint 1.6&nbsp;s, typecheck 1.1&nbsp;s, test 0.5&nbsp;s, build 8.9&nbsp;s, check 11.4&nbsp;s):** `time npm run <script>`, idle machine, warm cache, after one discarded run. The four steps sum to 12.0&nbsp;s unrounded; their rounded values add to 12.1. These times are from before the shader tests; with them, `npm test` took 19&nbsp;s on 2026-12-29 while other work was using the machine, and 26&nbsp;s with `PROPERTY_RUNS=1000`
-* **Hot-path medians:** `npm run bench`, three runs on an idle machine. The bench labels the literate run 2,718 lines because splitting each file on newlines also counts the empty string after its final newline; `wc -l` counts 2,703. Both are for the 15 modules listed at the pinned commit; there are 23 now, with 4,676 lines
+* **Hot-path medians:** `npm run bench`, three runs on an idle machine. The bench labels the literate run 2,718 lines because splitting each file on newlines also counts the empty string after its final newline; `wc -l` counts 2,703. Both are for the 15 modules listed at the pinned commit; there are 25 now, with 5,313 lines
 * **Page and bundle sizes:** the route table printed by `npm run build`, and gzip with `-9n` on each file in `.next/` for the last two rows of the README's Bundle table
-* **72 prerendered routes:** the `routes` of `.next/prerender-manifest.json` after `npm run build`
-* **Home page JavaScript, 132.4&nbsp;kB:** the scripts in `.next/server/app/index.html` except the `noModule` polyfills, each compressed by gzip with `-9n`, summed: what the page loads before the field starts. The field's two chunks, below, come on top
+* **70 prerendered routes:** the `routes` of `.next/prerender-manifest.json` after `npm run build`
+* **Home page JavaScript, 131.5&nbsp;kB:** the scripts in `.next/server/app/index.html` except the `noModule` polyfills, each compressed by gzip with `-9n`, summed: what the page loads before the field starts. The field's two chunks, below, come on top
 * **Field chunk sizes:** `gzip -9nc .next/static/chunks/<chunk>.js | wc -c` for the two chunks the worker loads; `-n` leaves the file name out of the header, as a server does
 
 ## Accessibility audit
@@ -41,8 +41,7 @@ import { readFileSync } from 'node:fs';
 const AXE = readFileSync('node_modules/axe-core/axe.min.js', 'utf8');
 const BASE = 'http://localhost:3124';
 const routes = ['/', '/trace', '/work/halo', '/work/flux', '/work/axiom', '/about', '/blog',
-  '/blog/first-post', '/blog/second-post', '/blog/third-post', '/contact', '/colophon',
-  '/source', '/source/spring', '/privacy', '/terms'];
+  '/contact', '/colophon', '/source', '/source/spring', '/privacy', '/terms'];
 
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME, headless: 'new' });
 let violations = 0;
@@ -66,7 +65,7 @@ console.log(`${routes.length} routes × 2 themes: ${violations} violations`);
 await browser.close();
 ```
 
-The 16 routes cover every page template except the 404 page: home, shader debugger, case study, about, blog index, post, contact, colophon, source index, source module and the legal pages. The other 24 `/source/[slug]` pages share the source-module template. Of those, 14 were audited as well on 2026-12-29, among them the three that run code, after that code had run; so was `/trace` while it explained a pixel.
+The 13 routes cover every page template except the 404 page: home, shader debugger, case study, about, blog index, contact, colophon, source index, source module and the legal pages. The post template is not covered, because the site has no posts. The other 24 `/source/[slug]` pages share the source-module template. Of those, 14 were audited as well on 2026-12-29, among them the three that run code, after that code had run; so was `/trace` while it explained a pixel.
 
 ## Field and Web Vitals
 
@@ -91,10 +90,10 @@ The HUD, four-path, audit and demo runs used `next start -p 3124`, which serves 
 
 In the four-path loads no script was new to the HTTP cache, only each `?field=` document and, in the last load, four small route-prefetch responses (not scripts); only the first WebGL2 load compiled its shaders; and every one of them inherited the dark theme the profile already held.
 
-<a id="hud-js"></a>The HUD's JS row (136 in the README's HUD screenshot, labelled kB) is not the build's figure. It adds up the body size of every script the page fetched, as sent, and divides by 1,024, so its kB are KiB ([`vitals.ts:89-93`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L89-L93), [`vitals.ts:172`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L172)). On 2026-12-29, in a fresh profile, the home page showed 134 before the shader debugger was added, and 136 after it. The scripts of the load that showed 134 break down as follows:
+<a id="hud-js"></a>The HUD's JS row (139 in the README's HUD screenshot, labelled kB) is not the build's figure. It adds up the body size of every script the page fetched, as sent, and divides by 1,024, so its kB are KiB ([`vitals.ts:89-93`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L89-L93), [`vitals.ts:172`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L172)). On 2026-12-30, in a fresh profile, the home page showed 139. The scripts of that load break down as follows:
 
-* the scripts loaded before the field starts, 131.3&nbsp;kB then, plus the worker's entry script, in KiB: about 130&nbsp;KiB;
-* the page chunks of `/about`, `/blog`, `/contact` and `/source`, which Next.js prefetches for the links in view: 3.8&nbsp;KiB in that load (another load may prefetch fewer of these chunks);
+* the scripts loaded before the field starts, 131.5&nbsp;kB, plus the worker's entry script, in KiB: about 135&nbsp;KiB;
+* the page chunks of `/about`, `/contact` and `/source`, which Next.js prefetches for the links in view: 3.7&nbsp;KiB in that load (another load may prefetch fewer of these chunks);
 * the difference between what the server sent and `gzip -9n`: about 0.7&nbsp;KiB, because the server compresses a little less tightly and sends files under 1&nbsp;KiB uncompressed.
 
 GPU time needs timer queries: `timestamp-query` in WebGPU, `EXT_disjoint_timer_query_webgl2` in WebGL2. Without them the HUD shows `n/a`.

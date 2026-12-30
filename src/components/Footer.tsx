@@ -17,7 +17,7 @@ const sitemap = [
   { label: 'Trace', href: '/trace' },
 ];
 
-export default function Footer() {
+export default function Footer({ hasPosts }: { hasPosts: boolean }) {
   return (
     <footer className="footer">
       <div className="container">
@@ -25,15 +25,15 @@ export default function Footer() {
           <div className="footer__intro">
             <Link href="/" className="brand" aria-label={`${siteConfig.name} — home`}>
               <BrandMark />
-              <span>{siteConfig.shortName}</span>
+              <span>{siteConfig.name}</span>
             </Link>
-            <p>Independent design engineering practice. {siteConfig.location.city} · Working worldwide.</p>
+            <p>Designed and built by {siteConfig.author}.</p>
           </div>
 
           <nav className="footer__col" aria-labelledby="footer-sitemap">
             <h2 id="footer-sitemap" className="t-meta">Sitemap</h2>
             <ul>
-              {sitemap.map((item) => (
+              {sitemap.filter((item) => hasPosts || item.href !== '/blog').map((item) => (
                 <li key={item.href}>
                   {/* The debugger is the heaviest page here; it is fetched when asked for, not in case. */}
                   <Link href={item.href} prefetch={item.href === '/trace' ? false : undefined}>{item.label}</Link>
@@ -58,18 +58,18 @@ export default function Footer() {
           </nav>
 
           <div className="footer__col">
-            <h2 className="t-meta">Studio</h2>
+            <h2 className="t-meta">Contact</h2>
             <ul>
               <li><a href={`mailto:${siteConfig.email}`}>{siteConfig.email}</a></li>
               <li className="t-meta">
-                {siteConfig.location.city} <LocalTime /> KST
+                <LocalTime /> KST
               </li>
             </ul>
           </div>
         </div>
 
         <div className="grid footer__bottom t-meta">
-          <small>© {new Date().getFullYear()} {siteConfig.name}</small>
+          <small>© {new Date().getFullYear()} {siteConfig.author}</small>
           <span>
             <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
           </span>

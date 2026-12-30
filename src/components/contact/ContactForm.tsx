@@ -69,7 +69,7 @@ export default function ContactForm({ delivers }: { delivers: boolean }) {
     }
 
     const subject = `${fields.reason} — ${fields.name.trim()}${fields.company.trim() ? ` / ${fields.company.trim()}` : ''}`;
-    const body = `Hi Commonline,\n\n${fields.message.trim()}\n\n—\n${fields.name.trim()}\n${fields.email.trim()}${
+    const body = `Hi ${siteConfig.author},\n\n${fields.message.trim()}\n\n—\n${fields.name.trim()}\n${fields.email.trim()}${
       fields.company.trim() ? `\n${fields.company.trim()}` : ''
     }`;
     window.location.href = `mailto:${siteConfig.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
@@ -94,10 +94,10 @@ export default function ContactForm({ delivers }: { delivers: boolean }) {
 
   const remaining = MESSAGE_MAX - fields.message.length;
   const status = {
-    idle: delivers ? 'Goes straight to the studio, with nothing else attached.' : 'Drafts the message in your email app — nothing is stored.',
+    idle: delivers ? `Goes straight to ${siteConfig.author}, with nothing else attached.` : 'Drafts the message in your email app — nothing is stored.',
     drafted: `Your email app should open with the message drafted. Nothing happened? Write to ${siteConfig.email}.`,
     sending: 'Sending…',
-    sent: 'Sent. Thank you — a reply follows within one or two days.',
+    sent: 'Sent. Thank you.',
     failed: `That did not go through, and your message is still here. You can also write to ${siteConfig.email}.`,
   }[outcome ?? 'idle'];
 

@@ -1,35 +1,37 @@
 import type { Metadata } from 'next';
 import LegalPage from '@/components/LegalPage';
+import { canonical } from '@/lib/deployment';
 import { siteConfig } from '@/lib/siteConfig';
 
 export const metadata: Metadata = {
   title: 'Terms',
-  description: `Terms of service for ${siteConfig.name}.`,
-  alternates: { canonical: '/terms' },
+  description: `The licence of ${siteConfig.name} and its code.`,
+  alternates: canonical('/terms'),
 };
 
 export default function TermsPage() {
   return (
     <LegalPage
       kicker="Terms"
-      title="Terms of service"
-      lead={`These terms define how you may use ${siteConfig.name} and how we deliver services.`}
+      title="Terms"
+      lead="The site is a personal portfolio, and its code is open source."
       sections={[
         {
-          heading: 'Use of site',
-          body: 'You may use this site for informational purposes only. Do not attempt to interfere with its operation or security.',
+          heading: 'Licence',
+          body: (
+            <>
+              The code is published <a href={siteConfig.repository}>on GitHub</a> under the MIT licence, © 2025{' '}
+              {siteConfig.author}. The Geist typefaces are under the SIL Open Font License 1.1.
+            </>
+          ),
         },
         {
-          heading: 'Services',
-          body: 'Project scope, timelines, and fees are defined in a separate statement of work. This site does not constitute a binding offer.',
+          heading: 'No warranty',
+          body: 'The site and its code are provided as they are, without warranty of any kind.',
         },
         {
-          heading: 'Intellectual property',
-          body: `All content and design elements are owned by ${siteConfig.name} unless stated otherwise. Unauthorized reuse is prohibited.`,
-        },
-        {
-          heading: 'Limitation of liability',
-          body: 'We provide the site as-is and make no warranties. We are not liable for any damages arising from its use.',
+          heading: 'Concepts',
+          body: 'HALO, FLUX, and AXIOM are concepts. They are not products.',
         },
       ]}
     />

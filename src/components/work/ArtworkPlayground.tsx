@@ -149,7 +149,7 @@ export default function ArtworkPlayground({ slug }: { slug: string }) {
     <figure className="playground">
       <Playground />
       <figcaption className="t-meta playground__caption">
-        Live prototype — drag across it, or adjust the parameters. Runs only while visible; pauses for reduced
+        Interactive study — drag across it, or adjust the parameters. Runs only while visible; pauses for reduced
         motion.
       </figcaption>
     </figure>

@@ -21,7 +21,7 @@
       gap: var(--s-2);
     }
 
-    // On narrow screens the coordinates are ornamental; status leads on its own line.
+    // On narrow screens the licence is ornamental; the author leads on its own line.
     @include down($bp-sm) {
       > div:first-child { grid-column: 1 / -1; }
       > div:nth-child(3) { display: none; }
@@ -128,9 +128,6 @@
       animation: fade-in var(--dur-4) var(--ease-out) both;
     }
 
-    // The pause control is not shown there, so nothing stands to its right.
-    @media (prefers-reduced-motion: reduce) { right: 0; }
-
     @include down($bp-md) { display: none; }
   }
 
@@ -171,7 +168,7 @@
 // ── Field ───────────────────────────────────────────────────
 // Full-bleed behind the hero. The canvas is created on idle and fades in once the first
 // frame is on screen; before that — and without WebGL2 — the hero is simply the hero.
-.field {
+.backdrop {
   position: absolute;
   z-index: -1;
   top: calc(var(--nav-h) * -1);
@@ -346,27 +343,8 @@
     }
 
     dt { padding-top: 2px; }
-  }
 
-  &__metrics {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--col-gap);
-    margin-block: var(--s-6) var(--s-6);
-
-    > div {
-      padding-top: var(--s-3);
-      border-top: 1px solid var(--line-strong);
-    }
-
-    dd {
-      margin-top: var(--s-2);
-      font-size: 2.25rem;
-      font-weight: 600;
-      letter-spacing: -0.045em;
-      line-height: 1;
-      font-variant-numeric: tabular-nums;
-    }
+    + .text-link { margin-top: var(--s-6); }
   }
 
   @include up($bp-md) {

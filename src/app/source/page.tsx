@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
 import SectionHead from '@/components/SectionHead';
+import { canonical } from '@/lib/deployment';
 import { describeSource } from '@/lib/literate';
 import { reveal } from '@/lib/reveal';
 import { codebaseStats, readSource } from '@/lib/sourceFiles';
@@ -10,7 +11,7 @@ import { sourceModules } from '@/lib/sourceIndex';
 export const metadata: Metadata = {
   title: 'Source',
   description: 'The code behind this site, typeset from its own comments: physics, GPU simulation, scheduling, parsing.',
-  alternates: { canonical: '/source' },
+  alternates: canonical('/source'),
 };
 
 export default function SourceIndex() {

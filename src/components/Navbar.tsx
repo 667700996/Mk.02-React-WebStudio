@@ -44,7 +44,8 @@ function useActiveSection(enabled: boolean) {
   return active;
 }
 
-export default function Navbar() {
+export default function Navbar({ hasPosts }: { hasPosts: boolean }) {
+  const navLinks = siteConfig.navLinks.filter((link) => hasPosts || link.href !== '/blog');
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -91,11 +92,11 @@ export default function Navbar() {
         <div className="container grid nav__inner">
           <Link href="/" className="brand nav__brand" aria-label={`${siteConfig.name} — home`}>
             <BrandMark />
-            <span>{siteConfig.shortName}</span>
+            <span>{siteConfig.name}</span>
           </Link>
 
           <nav className="nav__links" aria-label="Primary">
-            {siteConfig.navLinks.map((link) => (
+            {navLinks.map((link) => (
               <Link key={link.href} href={link.href} className="nav-link" aria-current={currentFor(link.href)}>
                 {link.label}
               </Link>
@@ -135,7 +136,7 @@ export default function Navbar() {
       <div id="mobile-menu" className="mobile-menu" data-open={open} inert={!open}>
         <nav aria-label="Mobile">
           <ul className="mobile-menu__links">
-            {[{ label: 'Index', href: '/' }, ...siteConfig.navLinks, { label: 'Contact', href: '/contact' }].map(
+            {[{ label: 'Index', href: '/' }, ...navLinks, { label: 'Contact', href: '/contact' }].map(
               (link, index) => (
                 <li key={link.href} style={{ '--i': index } as React.CSSProperties}>
                   <Link href={link.href} onClick={() => setOpen(false)} aria-current={currentFor(link.href)}>
@@ -150,7 +151,7 @@ export default function Navbar() {
         <p className="t-meta">
           {siteConfig.email}
           <br />
-          {siteConfig.location.city} · Working worldwide
+          Designed and built by {siteConfig.author}
         </p>
       </div>
     </>

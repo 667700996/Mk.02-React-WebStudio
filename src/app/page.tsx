@@ -19,20 +19,20 @@ function Hero() {
       <Field />
       <dl className="grid hero__spec t-meta">
         <div>
-          <dt className="visually-hidden">Status</dt>
-          <dd><span className="status-dot" /> Available for select collaborations</dd>
+          <dt className="visually-hidden">Author</dt>
+          <dd><span className="status-dot" /> Designed and built by {siteConfig.author}</dd>
         </div>
         <div>
-          <dt className="visually-hidden">Location</dt>
-          <dd>{siteConfig.location.city} · Worldwide</dd>
+          <dt className="visually-hidden">Code</dt>
+          <dd><a href={siteConfig.repository}>Code on GitHub</a></dd>
         </div>
         <div>
-          <dt className="visually-hidden">Coordinates</dt>
-          <dd>{siteConfig.location.latitude}, {siteConfig.location.longitude}</dd>
+          <dt className="visually-hidden">Licence</dt>
+          <dd>MIT licence</dd>
         </div>
         <div>
-          <dt className="visually-hidden">Local time</dt>
-          <dd>Local <LocalTime /></dd>
+          <dt className="visually-hidden">Time in Korea</dt>
+          <dd><LocalTime /> KST</dd>
         </div>
       </dl>
 
@@ -43,8 +43,7 @@ function Hero() {
 
       <div className="grid hero__body">
         <p className="hero__intro t-lead">
-          Commonline is an independent design engineering practice creating digital products, interfaces, and
-          visual systems where clarity and character are inseparable.
+          {siteConfig.description}
         </p>
         <div className="hero__actions">
           <Link href="#work" className="button button--solid">
@@ -52,7 +51,7 @@ function Hero() {
             <Icon name="arrow-down" />
           </Link>
           <Link href="/about" className="button">
-            Inside the practice
+            About this site
             <Icon name="arrow-up-right" />
           </Link>
         </div>
@@ -114,18 +113,9 @@ function ProjectRow({ project }: { project: PortfolioProject }) {
             <dd>{project.role}</dd>
           </div>
           <div>
-            <dt className="t-meta">System proof</dt>
+            <dt className="t-meta">Proposed system</dt>
             <dd>{project.system.slice(0, 2).join(' · ')}</dd>
           </div>
-        </dl>
-
-        <dl className="project__metrics">
-          {project.metrics.slice(0, 2).map((metric) => (
-            <div key={metric.label}>
-              <dt className="t-meta">{metric.label}</dt>
-              <dd>{metric.value}</dd>
-            </div>
-          ))}
         </dl>
 
         <TransitionLink href={href} className="text-link">
@@ -148,23 +138,23 @@ export default function Home() {
             The best interface doesn’t ask for attention. <span className="t-mute">It turns intention into momentum.</span>
           </h2>
           <p className="statement__aside t-lead" {...reveal(1)}>
-            I work across product thinking, interaction design, and frontend architecture—keeping the idea intact
-            from first principle to final frame.
+            One person made this site, design and code alike—which keeps the idea intact from first principle to
+            final frame.
           </p>
         </div>
       </section>
 
       <section id="work" className="section container" aria-labelledby="work-title">
         <div className="grid">
-          <SectionHead index="02" label="Selected work" aside="Independent R&D · 2026" />
+          <SectionHead index="02" label="Selected work" aside="Independent concepts · 2026" />
           <h2 id="work-title" className="work__title t-h2" {...reveal()}>
             Three systems.
             <br />
             Three kinds of complexity.
           </h2>
           <p className="work__intro t-body" {...reveal(1)}>
-            Concept work used as a proving ground for spatial UI, generative identity, explainable intelligence, and
-            the engineering beneath each.
+            Concepts for spatial UI, generative identity, and explainable intelligence, each with an interactive
+            study to try.
           </p>
         </div>
 
@@ -214,18 +204,18 @@ export default function Home() {
                 survive production.
               </h2>
               <p className="t-body">
-                Every experience is designed against a delivery contract: resilient rendering, inclusive inputs,
-                intentional motion, and a system another team can understand.
+                This site is held to a delivery contract: resilient rendering, inclusive inputs, intentional motion,
+                and a system someone else can read.
               </p>
             </div>
 
             <div className="contract" {...reveal(1)}>
               <div className="contract__head t-meta" aria-hidden="true">
-                <span>{siteConfig.shortName} / Quality model</span>
+                <span>{siteConfig.name} / Quality model</span>
                 <span><span className="status-dot" /> Active</span>
               </div>
               <table>
-                <caption className="visually-hidden">{siteConfig.shortName} quality model — active</caption>
+                <caption className="visually-hidden">{siteConfig.name} quality model — active</caption>
                 <colgroup>
                   <col className="contract__col-index" />
                   <col className="contract__col-label" />
@@ -290,7 +280,7 @@ export default function Home() {
 
       <section className="section container" aria-labelledby="contact-title">
         <div className="grid">
-          <SectionHead index="05" label="Start a conversation" aside="New collaborations · Q4 2026" />
+          <SectionHead index="05" label="Start a conversation" aside="By email" />
           <div className="cta" {...reveal()}>
             <p className="t-lead">Have a difficult idea worth making real?</p>
             <h2 id="contact-title" className="t-display">
@@ -300,7 +290,7 @@ export default function Home() {
             </h2>
             <div className="cta__actions">
               <Link href="/contact" className="button button--solid">
-                Begin a project <Icon name="arrow-up-right" />
+                {siteConfig.primaryCta.label} <Icon name="arrow-up-right" />
               </Link>
               <a href={`mailto:${siteConfig.email}`} className="text-link">
                 {siteConfig.email}

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import Icon from '@/components/Icon';
 import SectionHead from '@/components/SectionHead';
 import TraceLab from '@/components/trace/TraceLab';
+import { canonical } from '@/lib/deployment';
 import { updateVertex } from '@/lib/field/shaders';
 import { simulate } from '@/lib/field/wgsl';
 import { reveal } from '@/lib/reveal';
@@ -10,7 +11,7 @@ import { reveal } from '@/lib/reveal';
 export const metadata: Metadata = {
   title: 'Trace',
   description: 'A debugger for the shaders behind the home page: follow one particle through the code that moves it, value by value, or ask one pixel how it came by its colour.',
-  alternates: { canonical: '/trace' },
+  alternates: canonical('/trace'),
 };
 
 const parts = [

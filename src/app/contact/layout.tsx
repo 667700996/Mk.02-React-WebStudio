@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
+import { canonical } from '@/lib/deployment';
+import { siteConfig } from '@/lib/siteConfig';
 
 export const metadata: Metadata = {
   title: 'Contact',
-  description: 'Start a project and get a tailored plan for a premium, performance-led web system.',
-  alternates: { canonical: '/contact' },
+  description: `Write to ${siteConfig.author} by email.`,
+  alternates: canonical('/contact'),
 };
 
 export default function ContactLayout({ children }: { children: React.ReactNode }) {

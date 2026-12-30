@@ -297,26 +297,6 @@
     }
   }
 
-  &__metrics {
-    margin-top: var(--section);
-    row-gap: var(--s-6);
-
-    > div {
-      grid-column: span 2;
-      padding-top: var(--s-3);
-      border-top: 1px solid var(--line-strong);
-    }
-
-    dd {
-      margin-top: var(--s-5);
-      font-size: clamp(2.5rem, 1.8rem + 3vw, 4.5rem);
-      font-weight: 600;
-      line-height: 0.9;
-      letter-spacing: -0.055em;
-      font-variant-numeric: tabular-nums;
-    }
-  }
-
   &__principles {
     display: grid;
     gap: var(--s-6) var(--col-gap);
@@ -401,8 +381,6 @@
 
     &__chapter-label { grid-column: 1 / span 3; }
     &__chapter-body { grid-column: 4 / span 8; }
-
-    &__metrics > div { grid-column: span 3; }
 
     &__principles {
       grid-template-columns: repeat(3, minmax(0, 1fr));

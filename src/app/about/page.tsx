@@ -2,20 +2,21 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
 import SectionHead from '@/components/SectionHead';
+import { canonical } from '@/lib/deployment';
 import { reveal } from '@/lib/reveal';
 import { siteConfig } from '@/lib/siteConfig';
 
 export const metadata: Metadata = {
   title: 'About',
-  description: `Inside ${siteConfig.name}: a multidisciplinary creative technology practice spanning product, motion, and frontend architecture.`,
-  alternates: { canonical: '/about' },
+  description: `${siteConfig.name} is the work of one person, ${siteConfig.author}: interface design, motion, and frontend architecture.`,
+  alternates: canonical('/about'),
 };
 
 const capabilities = [
   ['01', 'Product thinking', 'Framing ambiguous problems, modeling systems, prototyping the decisive interaction.'],
-  ['02', 'Visual direction', 'Building distinctive brand worlds with disciplined type, color, composition, and art direction.'],
+  ['02', 'Visual direction', 'Holding one identity together with disciplined type, color, composition, and art direction.'],
   ['03', 'Motion systems', 'Turning timing, physics, and spatial behavior into a coherent interaction language.'],
-  ['04', 'Creative engineering', 'Shipping resilient React and WebGL experiences with performance built into the concept.'],
+  ['04', 'Creative engineering', 'Resilient React, WebGL, and WebGPU, with performance built into the concept.'],
 ] as const;
 
 const values = [
@@ -31,7 +32,7 @@ export default function AboutPage() {
   return (
     <>
       <header className="container page-hero">
-        <p className="t-meta page-hero__kicker">About the practice</p>
+        <p className="t-meta page-hero__kicker">About</p>
         <h1 className="t-display page-hero__title">
           I design systems
           <br />
@@ -39,13 +40,11 @@ export default function AboutPage() {
         </h1>
         <div className="grid page-hero__body">
           <p className="t-lead page-hero__lead">
-            Commonline is the independent practice of a multidisciplinary creative technologist based in Seoul,
-            working where product design, motion, and frontend architecture become one craft.
+            {siteConfig.name} is the work of one person, {siteConfig.author}, made where interface design, motion, and
+            frontend architecture become one craft.
           </p>
           <p className="t-meta page-hero__aside">
-            {siteConfig.location.latitude}
-            <br />
-            {siteConfig.location.longitude}
+            <a href={siteConfig.socials[0].href}>{siteConfig.socials[0].href.replace('https://', '')}</a>
           </p>
         </div>
         <ul className="grid creed">
@@ -112,22 +111,21 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className="section container" aria-labelledby="now-title">
+      <section className="section container" aria-labelledby="contact-title">
         <div className="grid">
-          <SectionHead index="04" label="Now" aside="Open to new work" />
+          <SectionHead index="04" label="Contact" aside="By email" />
           <div className="cta" {...reveal()}>
-            <h2 id="now-title" className="t-h1">
-              Open to the right
+            <h2 id="contact-title" className="t-h1">
+              Questions, corrections,
               <br />
-              <span className="t-mute">impossible problem.</span>
+              <span className="t-mute">better ideas.</span>
             </h2>
             <p className="t-lead about__now-copy">
-              Interested in product design, creative technology, and interface roles where craft and technical
-              ambition are treated as the same responsibility.
+              The code of this site is public, and a message about it goes straight to the person who wrote it.
             </p>
             <div className="cta__actions">
               <Link href="/contact" className="button button--solid">
-                Start a conversation <Icon name="arrow-up-right" />
+                {siteConfig.primaryCta.label} <Icon name="arrow-up-right" />
               </Link>
             </div>
           </div>

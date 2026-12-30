@@ -1,14 +1,16 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
+import { canonical } from '@/lib/deployment';
 import { formatDate } from '@/lib/format';
 import { getSortedPostsData } from '@/lib/posts';
 import { reveal } from '@/lib/reveal';
 
 export const metadata: Metadata = {
   title: 'Insights',
-  description: 'Thought leadership on design engineering, performance systems, and launch operations.',
-  alternates: { canonical: '/blog' },
+  description: 'Notes on the code and the design of this site.',
+  alternates: canonical('/blog'),
+  ...(getSortedPostsData().length === 0 && { robots: { index: false } }),
 };
 
 export default function BlogPage() {
@@ -23,8 +25,7 @@ export default function BlogPage() {
         </h1>
         <div className="grid page-hero__body">
           <p className="t-lead page-hero__lead">
-            Notes on enterprise web systems: performance architecture, motion policy, content operations, and
-            launch governance.
+            Notes on the code and the design of this site.
           </p>
           <p className="t-meta page-hero__aside">{posts.length} entries</p>
         </div>
@@ -32,7 +33,9 @@ export default function BlogPage() {
 
       <section className="section container" aria-label="All insights">
         {posts.length === 0 ? (
-          <p className="t-body">No posts published yet. Add MDX files in content/posts to start publishing.</p>
+          <p className="t-body">
+            Nothing is published yet. Until then, <Link className="text-link" href="/source">read the code</Link>
+          </p>
         ) : (
           <ol className="post-list">
             {posts.map((post, index) => (

@@ -5,8 +5,10 @@ import { Fragment } from 'react';
 import Icon from '@/components/Icon';
 import BreakIt from '@/components/trace/BreakIt';
 import LiveValues from '@/components/trace/LiveValues';
+import { canonical, openGraph } from '@/lib/deployment';
 import { highlight } from '@/lib/highlight';
 import { describeSource, parseLiterate, type Block, type Inline } from '@/lib/literate';
+import { siteConfig } from '@/lib/siteConfig';
 import { readSource } from '@/lib/sourceFiles';
 import { findSourceModule, sourceModules } from '@/lib/sourceIndex';
 import { simulation } from '@/lib/trace/faults';
@@ -26,7 +28,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return {
     title: `${entry.title} — Source`,
     description: entry.summary,
-    alternates: { canonical: `/source/${entry.slug}` },
+    alternates: canonical(`/source/${entry.slug}`),
+    openGraph: openGraph({ type: 'website', locale: 'en_US', siteName: siteConfig.name, title: `${entry.title} — Source`, description: entry.summary, url: `/source/${entry.slug}` }),
   };
 }
 

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { MDXRemote, type MDXRemoteProps } from 'next-mdx-remote/rsc';
 import rehypePrettyCode, { type Options as PrettyCodeOptions } from 'rehype-pretty-code';
 import Icon from '@/components/Icon';
+import { canonical, openGraph } from '@/lib/deployment';
 import { formatDate } from '@/lib/format';
 import { findPost, getSortedPostsData } from '@/lib/posts';
 import { siteConfig } from '@/lib/siteConfig';
@@ -24,8 +25,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return {
     title: post.title,
     description: post.excerpt,
-    alternates: { canonical: `/blog/${post.id}` },
-    openGraph: {
+    alternates: canonical(`/blog/${post.id}`),
+    openGraph: openGraph({
       siteName: siteConfig.name,
       title: post.title,
       description: post.excerpt,
@@ -33,7 +34,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
       type: 'article',
       publishedTime: post.date,
       tags: post.tags,
-    },
+    }),
   };
 }
 

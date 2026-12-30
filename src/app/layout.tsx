@@ -11,6 +11,7 @@ import RevealObserver from '@/components/RevealObserver';
 import ScrollProgressBar from '@/components/ScrollProgressBar';
 import Toaster from '@/components/Toaster';
 import { ViewTransitionBoundary } from '@/components/ViewTransitions';
+import { canonical, openGraph, siteUrl } from '@/lib/deployment';
 import { motionTokenCss } from '@/lib/motionTokens';
 import { getSortedPostsData } from '@/lib/posts';
 import { siteConfig } from '@/lib/siteConfig';
@@ -31,6 +32,9 @@ const mono = localFont({
   display: 'swap',
 });
 
+/** Insights stay out of the menus and the metadata until there is a post to read. */
+const hasPosts = getSortedPostsData().length > 0;
+
 const ogImage = {
   url: '/og-commonline-2026.jpg',
   width: 1731,
@@ -39,28 +43,28 @@ const ogImage = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteConfig.url),
+  metadataBase: siteUrl ? new URL(siteUrl) : undefined,
   title: {
-    default: 'Commonline — Design Engineering Practice',
-    template: `%s — ${siteConfig.shortName}`,
+    default: `${siteConfig.name} — Portfolio of ${siteConfig.author}`,
+    template: `%s — ${siteConfig.name}`,
   },
   description: siteConfig.description,
   keywords: siteConfig.keywords,
   // Title and description are omitted on purpose: Next fills them from each page's own metadata,
   // and the Twitter card in turn falls back to Open Graph (including per-route generated images).
-  openGraph: {
+  openGraph: openGraph({
     url: './',
     siteName: siteConfig.name,
     type: 'website',
     locale: 'en_US',
     images: [ogImage],
-  },
+  }),
   twitter: {
     card: 'summary_large_image',
   },
   alternates: {
-    canonical: '/',
-    types: { 'application/rss+xml': [{ url: '/feed.xml', title: `${siteConfig.name} — Insights` }] },
+    ...canonical('/'),
+    ...(siteUrl && hasPosts && { types: { 'application/rss+xml': [{ url: '/feed.xml', title: `${siteConfig.name} — Insights` }] } }),
   },
 };
 
@@ -74,13 +78,10 @@ export const viewport: Viewport = {
 
 const structuredData = {
   '@context': 'https://schema.org',
-  '@type': 'ProfessionalService',
-  name: siteConfig.name,
-  url: siteConfig.url,
+  '@type': 'Person',
+  name: siteConfig.author,
   email: siteConfig.email,
-  description: siteConfig.description,
-  areaServed: 'Worldwide',
-  address: { '@type': 'PostalAddress', addressLocality: siteConfig.location.city, addressCountry: 'KR' },
+  ...(siteUrl && { url: siteUrl }),
   sameAs: siteConfig.socials.map((social) => social.href),
 };
 
@@ -101,11 +102,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <a className="skip-link" href="#main">Skip to content</a>
         <ScrollProgressBar />
-        <Navbar />
+        <Navbar hasPosts={hasPosts} />
         <main id="main" className="site-main" tabIndex={-1}>
           {children}
         </main>
-        <Footer />
+        <Footer hasPosts={hasPosts} />
         <CommandMenu posts={posts} />
         <Toaster />
         <DevOverlays />

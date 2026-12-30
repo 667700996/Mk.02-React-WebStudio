@@ -1,3 +1,5 @@
+import { notFound } from 'next/navigation';
+import { siteUrl } from '@/lib/deployment';
 import { getSortedPostsData } from '@/lib/posts';
 import { siteConfig } from '@/lib/siteConfig';
 
@@ -6,12 +8,14 @@ export const dynamic = 'force-static';
 const escape = (value: string) =>
   value.replace(/[<>&'"]/g, (char) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' })[char]!);
 
-/** RSS 2.0 for Insights, generated at build time. */
+/** RSS 2.0 for Insights, generated at build time, once there is an address and something to read. */
 export function GET() {
   const posts = getSortedPostsData();
+  if (!siteUrl || !posts.length) notFound();
+
   const items = posts
     .map((post) => {
-      const url = `${siteConfig.url}/blog/${post.id}`;
+      const url = `${siteUrl}/blog/${post.id}`;
       return [
         '<item>',
         `<title>${escape(post.title)}</title>`,
@@ -29,11 +33,11 @@ export function GET() {
     '<?xml version="1.0" encoding="UTF-8"?>' +
     '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>' +
     `<title>${escape(`${siteConfig.name} — Insights`)}</title>` +
-    `<link>${siteConfig.url}/blog</link>` +
+    `<link>${siteUrl}/blog</link>` +
     `<description>${escape(siteConfig.description)}</description>` +
     '<language>en</language>' +
-    `<atom:link href="${siteConfig.url}/feed.xml" rel="self" type="application/rss+xml"/>` +
-    (posts[0] ? `<lastBuildDate>${new Date(`${posts[0].date}T00:00:00Z`).toUTCString()}</lastBuildDate>` : '') +
+    `<atom:link href="${siteUrl}/feed.xml" rel="self" type="application/rss+xml"/>` +
+    `<lastBuildDate>${new Date(`${posts[0].date}T00:00:00Z`).toUTCString()}</lastBuildDate>` +
     items +
     '</channel></rss>';
 

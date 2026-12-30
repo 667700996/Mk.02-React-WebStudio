@@ -5,6 +5,7 @@ import Icon from '@/components/Icon';
 import { TransitionLink } from '@/components/ViewTransitions';
 import ArtworkPlayground from '@/components/work/ArtworkPlayground';
 import CaseKeyboard from '@/components/work/CaseKeyboard';
+import { canonical, openGraph } from '@/lib/deployment';
 import { getPortfolioProject, portfolioProjects } from '@/lib/portfolioProjects';
 import { reveal } from '@/lib/reveal';
 import { siteConfig } from '@/lib/siteConfig';
@@ -26,8 +27,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   return {
     title,
     description: project.description,
-    alternates: { canonical: `/work/${project.slug}` },
-    openGraph: { siteName: siteConfig.name, title, description: project.description, url: `/work/${project.slug}` },
+    alternates: canonical(`/work/${project.slug}`),
+    openGraph: openGraph({ siteName: siteConfig.name, title, description: project.description, url: `/work/${project.slug}` }),
   };
 }
 
@@ -87,9 +88,9 @@ export default async function WorkPage({ params }: Params) {
       <div className="container">
         <dl className="grid case__brief">
           <div><dt className="t-meta">Role</dt><dd>{project.role}</dd></div>
-          <div><dt className="t-meta">Timeline</dt><dd>{project.duration}</dd></div>
+          <div><dt className="t-meta">Year</dt><dd>{project.year}</dd></div>
           <div><dt className="t-meta">Discipline</dt><dd>{project.tags.join(' · ')}</dd></div>
-          <div><dt className="t-meta">Status</dt><dd>Interactive prototype</dd></div>
+          <div><dt className="t-meta">Status</dt><dd>Concept, with an interactive study</dd></div>
         </dl>
       </div>
 
@@ -99,17 +100,6 @@ export default async function WorkPage({ params }: Params) {
         </h2>
         <p className="t-lead" {...reveal(1)}>{project.challenge}</p>
       </Chapter>
-
-      <div className="container">
-        <dl className="grid case__metrics" aria-label="Prototype metrics">
-          {project.metrics.map((metric, index) => (
-            <div key={metric.label} {...reveal(index)}>
-              <dt className="t-meta">{metric.label}</dt>
-              <dd>{metric.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
 
       <Chapter index="02" label="The idea">
         <h2 className="t-h2" {...reveal()}>
@@ -133,11 +123,11 @@ export default async function WorkPage({ params }: Params) {
         </ol>
       </Chapter>
 
-      <Chapter index="04" label="System architecture">
+      <Chapter index="04" label="Proposed system">
         <h2 className="t-h2" {...reveal()}>
           Designed as a <span className="t-mute">living system.</span>
         </h2>
-        <p className="t-lead" {...reveal(1)}>{project.outcome}</p>
+        <p className="t-lead" {...reveal(1)}>{project.study}</p>
         <ol className="case__system">
           {project.system.map((item, index) => (
             <li key={item} {...reveal(index)}>

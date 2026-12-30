@@ -8,7 +8,7 @@ export const practice = [
   {
     number: '02',
     title: 'Prototype the behavior',
-    body: 'Motion, hierarchy, and edge cases become executable early—where a team can feel them, test them, and improve them.',
+    body: 'Motion, hierarchy, and edge cases become executable early—where they can be felt, tested, and improved.',
     detail: 'Interaction · Motion · Prototyping',
   },
   {
