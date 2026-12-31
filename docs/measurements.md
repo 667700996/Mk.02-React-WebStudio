@@ -2,16 +2,16 @@
 
 [← Back to the README](../README.md#-performance)
 
-The README's measured figures, those in [Performance](../README.md#-performance), the check-pipeline timings and the accessibility audit, came from the procedures below, run on 2026-12-21 on an Apple M4 (Mac16,12) with Node 22.18.0 and Google Chrome 159; the demo was recorded on 2026-12-29, and most mutation checks were run on 2026-12-23. The bundle sizes and the accessibility audit were measured on 2026-12-30; everything about the [shader debugger](#shader-debugger) and the checks marked so below on 2026-12-29. Counted figures, such as tests, lines and files, are recomputed from the repository. Re-run a procedure to check a number, or to measure your own machine.
+The README's measured figures, those in [Performance](../README.md#-performance), the check-pipeline timings and the accessibility audit, came from the procedures below, run on 2026-12-21 on an Apple M4 (Mac16,12) with Node 22.18.0 and Google Chrome 159; the demo was recorded on 2026-12-31, and most mutation checks were run on 2026-12-23. The bundle sizes were measured on 2026-12-31 and the accessibility audit on 2026-12-30; the [shader debugger](#shader-debugger) from 2026-12-29 to 2026-12-31, and the checks marked so below on 2026-12-29. Counted figures, such as tests, lines and files, are recomputed from the repository. Re-run a procedure to check a number, or to measure your own machine.
 
 ## Repository commands
 
-* **139 tests:** `npm test` (and `PROPERTY_RUNS=1000 npm test`, as CI runs it)
+* **261 tests:** `npm test` (and `PROPERTY_RUNS=1000 npm test`, as CI runs it)
 * **Script times (lint 1.6&nbsp;s, typecheck 1.1&nbsp;s, test 0.5&nbsp;s, build 8.9&nbsp;s, check 11.4&nbsp;s):** `time npm run <script>`, idle machine, warm cache, after one discarded run. The four steps sum to 12.0&nbsp;s unrounded; their rounded values add to 12.1. These times are from before the shader tests; with them, `npm test` took 19&nbsp;s on 2026-12-29 while other work was using the machine, and 26&nbsp;s with `PROPERTY_RUNS=1000`
-* **Hot-path medians:** `npm run bench`, three runs on an idle machine. The bench labels the literate run 2,718 lines because splitting each file on newlines also counts the empty string after its final newline; `wc -l` counts 2,703. Both are for the 15 modules listed at the pinned commit; there are 35 now, with 7,535 lines
+* **Hot-path medians:** `npm run bench`, three runs on an idle machine. The bench labels the literate run 2,718 lines because splitting each file on newlines also counts the empty string after its final newline; `wc -l` counts 2,703. Both are for the 15 modules listed at the pinned commit; there are 55 now, with 13,284 lines
 * **Page and bundle sizes:** the route table printed by `npm run build`, and gzip with `-9n` on each file in `.next/` for the last two rows of the README's Bundle table
-* **90 prerendered routes:** the `routes` of `.next/prerender-manifest.json` after `npm run build`
-* **Home page JavaScript, 132.8&nbsp;kB:** the scripts in `.next/server/app/index.html` except the `noModule` polyfills, each compressed by gzip with `-9n`, summed: what the page loads before the field starts. The field's two chunks, below, come on top
+* **131 prerendered routes:** the `routes` of `.next/prerender-manifest.json` after `npm run build`
+* **Home page JavaScript, 124.7&nbsp;kB:** the scripts in `.next/server/app/index.html` except the `noModule` polyfills, each compressed by gzip with `-9n`, summed: what the page loads before the field starts. The field's two chunks, below, come on top
 * **Field chunk sizes:** `gzip -9nc .next/static/chunks/<chunk>.js | wc -c` for the two chunks the worker loads; `-n` leaves the file name out of the header, as a server does
 
 ## Accessibility audit
@@ -40,7 +40,7 @@ import { readFileSync } from 'node:fs';
 
 const AXE = readFileSync('node_modules/axe-core/axe.min.js', 'utf8');
 const BASE = 'http://localhost:3124';
-const routes = ['/', '/trace', '/work/halo', '/work/flux', '/work/axiom', '/about', '/blog',
+const routes = ['/', '/trace', '/shader', '/work/halo', '/work/flux', '/work/axiom', '/about', '/blog',
   '/contact', '/colophon', '/source', '/source/spring', '/privacy', '/terms'];
 
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME, headless: 'new' });
@@ -65,7 +65,7 @@ console.log(`${routes.length} routes × 2 themes: ${violations} violations`);
 await browser.close();
 ```
 
-The 13 routes cover every page template except the 404 page: home, shader debugger, case study, about, blog index, contact, colophon, source index, source module and the legal pages. The post template is not covered, because the site has no posts. The other 34 `/source/[slug]` pages share the source-module template. Of those, 14 were audited as well on 2026-12-29, among them the three that run code, after that code had run; so was `/trace` while it explained a pixel.
+The 14 routes cover every page template except the 404 page: home, the two shader debuggers, case study, about, blog index, contact, colophon, source index, source module and the legal pages. The post template is not covered, because the site has no posts. The other 54 `/source/[slug]` pages share the source-module template. Of those, 14 were audited as well on 2026-12-29, among them the three that run code, after that code had run; so was `/trace` while it explained a pixel.
 
 ## Field and Web Vitals
 
@@ -84,15 +84,22 @@ For the HUD loads, the four-path loads, the recorded accessibility audit and the
 1. Start the production build: `npm start`. Open `/` in that Chrome at 1440×900 and 2× density (the 1440×859 field gives a 2880×1718 drawing buffer), in the dark theme.
 2. Wait 12&nbsp;s for the governor to settle, click the page at (1200, 640) so it has focus, press <kbd>P</kbd> and wait 4&nbsp;s more: the HUD's frame rows count only the intervals since it opened.
 3. Read the frame rate, the p50 and p99, GPU time, LCP, CLS and long animation frames, the rows of the README's table. Do this for three separate loads.
-4. For the four paths, open `/?field=webgpu` (the default path, asked for explicitly; [`Field.tsx`](../src/components/Field.tsx)), `/?field=webgl2`, `/?field=main` and `/?field=webgl2,main` once each, in loads separate from step 3 and with the same waits, and read the particles, GPU and frame p95 rows of the HUD's Field section.
+4. For the four paths on a GPU, open `/?field=webgpu` (the default path, asked for explicitly; [`Field.tsx`](../src/components/Field.tsx)), `/?field=webgl2`, `/?field=main` and `/?field=webgl2,main` once each, in loads separate from step 3 and with the same waits, and read the particles, GPU and frame p95 rows of the HUD's Field section.
 
 The HUD, four-path, audit and demo runs used `next start -p 3124`, which serves the same build as `npm start`; the later breakdown loads below used rebuilds of the same commit, with byte-identical chunk files, on other ports. The HUD loads, the four-path loads and the audit used one persistent Chrome profile that earlier runs had already used; the HUD loads ran in the audit's browser straight after its 30 loads, and the four-path loads in a later launch. So the HTTP and shader caches were warm for every HUD load, the first included.
 
 In the four-path loads no script was new to the HTTP cache, only each `?field=` document and, in the last load, four small route-prefetch responses (not scripts); only the first WebGL2 load compiled its shaders; and every one of them inherited the dark theme the profile already held.
 
-<a id="hud-js"></a>The HUD's JS row (139 in the README's HUD screenshot, labelled kB) is not the build's figure. It adds up the body size of every script the page fetched, as sent, and divides by 1,024, so its kB are KiB ([`vitals.ts:89-93`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L89-L93), [`vitals.ts:172`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L172)). On 2026-12-30, in a fresh profile, the home page showed 139. The scripts of that load break down as follows:
+<a id="without-a-gpu"></a>**Without a GPU.** Measured on 2026-12-30 with the working tree of that day, in Chrome 159 on the same M4, started with `--disable-gpu --disable-3d-apis --disable-features=WebGPU,WebGPUService`, so that no page can get either API. Each load used a fresh profile and the dark theme at 1440×900:
 
-* the scripts loaded before the field starts, 132.8&nbsp;kB, plus the worker's entry script, in KiB: about 135&nbsp;KiB;
+1. Open `/`, wait 12&nbsp;s, click an empty part of the page, press <kbd>P</kbd>, wait 4&nbsp;s and read the HUD's Field section: three loads at 2× density and one at 1×.
+2. Open `/` with reduced motion, and note `performance.now()` in the first frame in which the field's host element is marked `ready`, which happens once the still is drawn: 1.91, 1.51 and 1.55&nbsp;s at 2×, 1.19&nbsp;s at 1×.
+
+Other programs were running all the while, with a load average of 12 to 17, and the governor reacts to that: the same page settled at 4,096 particles in two loads (5.0 and 4.8&nbsp;ms, p95 33.2 and 16.7&nbsp;ms) and at 8,192 in the others (5.2 and 7.1&nbsp;ms, p95 16.7 and 33.4&nbsp;ms). The CPU time is that of the latest frame.
+
+<a id="hud-js"></a>The HUD's JS row (136 in the README's HUD screenshot, labelled kB) is not the build's figure. It adds up the body size of every script the page fetched, as sent, and divides by 1,024, so its kB are KiB ([`vitals.ts:89-93`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L89-L93), [`vitals.ts:172`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L172)). On 2026-12-31, in a fresh profile, the home page showed 136. The scripts of that load break down as follows:
+
+* the scripts loaded before the field starts, 124.7&nbsp;kB, plus the worker's entry script, in KiB: about 135&nbsp;KiB;
 * the page chunks of `/about`, `/contact` and `/source`, which Next.js prefetches for the links in view: 3.7&nbsp;KiB in that load (another load may prefetch fewer of these chunks);
 * the difference between what the server sent and `gzip -9n`: about 0.7&nbsp;KiB, because the server compresses a little less tightly and sends files under 1&nbsp;KiB uncompressed.
 
@@ -136,7 +143,7 @@ The code added on 2026-12-29 was checked the same day, by the same procedure on 
 
 ## Shader debugger
 
-The figures under [A shader debugger on the CPU](../README.md#a-shader-debugger-on-the-cpu) come from five kinds of run, all on 2026-12-29.
+The figures under [A shader debugger on the CPU](../README.md#a-shader-debugger-on-the-cpu) come from the runs below, up to and including the seeded faults on 2026-12-29, the others on 2026-12-30.
 
 **Against a GPU.** A page in Chrome 159 is given the site's own shader strings and runs them on WebGL2 (transform feedback) and WebGPU (compute), outside the site's renderers. The same 4,096 particles, drawn from `mulberry32(2026)`, and the same inputs go to the twin: 1/60&nbsp;s a frame, a 1440×900 field, from 123.4&nbsp;s of field time. The pointer rests for 300 frames, then circles. After 1, 60, 300 and 600 frames the GPU's buffer is read back and compared in pixels. Metal is the Apple M4; SwiftShader is Chrome's software renderer. The first 256 particles of these runs are the test fixture `tests/fixtures/gpu.json`.
 
@@ -164,15 +171,72 @@ The figures under [A shader debugger on the CPU](../README.md#a-shader-debugger-
 
 **Seeded faults.** `node scripts/mutants.ts` changes one number, operator, swizzle or built-in of the WGSL at a time and compares 1,024 particles on 12 dispatches with the untouched GLSL. Of 427 faults the type checker refused 28 and 4 left the same 32-bit number. The comparison caught 389 of the other 395. It lists the six it missed: some may change nothing at all, the others need a rarer input. The search behind `/source/trace-faults` draws its inputs differently, on purpose near the edges, and tries up to 20,000. It caught 390 of the 395, half of them with the first particle and the slowest after 2,893, and took 9&nbsp;ms in the median, shrinking included. The untouched shader passed 100,000 particles.
 
+**The map.** Each statement of the field was cut out at random moments and run on both sides: 171,904 values from 2,686 cuts, on the M4 through WebGL2 and in the interpreter. 79% were the same to the last bit and the rest within 0.007%. The written programs also went through Chrome's own compilers: of 302 random GLSL programs all passed, of 302 in WGSL all but two, which held a constant that overflows.
+
+**The proof.** The GLSL and the WGSL end in the same 3,806 nodes. That takes 12.5&nbsp;ms once warm and 38&nbsp;ms the first time. All 57 ways to swap two sides of a sum or product are proved harmless. Of 7 ways to move a bracket 3 are caught by a particle, and 4 stay open. None of the 395 seeded faults above is proved harmless.
+
+**The folds.** Rings of 512 particles were dropped at 60 places that tear most, and their growth was compared with the forecast. After eight seconds the miss was 0.02% in the median, 1.7% at the 90th percentile and 2.9% at worst. The forecasts for eight seconds were between 7 and 29 times. Four seconds ahead no ring missed by as much as 0.005%; twelve seconds ahead the worst miss was 22%. While the folds were drawn, `/trace` at 1440×900 on the M4 kept a frame p95 of 16.8&nbsp;ms. The forecast of a ring was there 0.47 to 0.6&nbsp;s after it was dropped, in six drops, and on a page 390 pixels wide with the processor slowed four times after 3.2 to 3.9&nbsp;s, in five.
+
+The exponent of the picture's 48×48 sample differs between the GPU and the CPU engine by 0.00003 on the M4 and 0.00002 on SwiftShader in the median, and by 0.0012 and 0.0011 at most. Both samples are the fixture `tests/fixtures/folds.json`. A picture with steps of 0.05&nbsp;s, as shown, and one with the field's own 1/60&nbsp;s have a correlation of 0.973.
+
+**Flows of one's own.** On `/trace` with WebGPU on the M4, each example was put in force and read about ten seconds later. 99% of particles were within 0.0012&nbsp;px of the twin for "Two gyres", 0.0031 for "A jet", 0.0064 for "Rings" and 0.0116 for "Marble", 557 to 564 frames after the last start from the GPU's numbers. To compile an example, write it in the other language and prove the two alike took 10 to 25&nbsp;ms. Fourteen layers of noise in one potential left the twin and the GPU 220&nbsp;px apart, in the median, after ten seconds.
+
+**Whole numbers.** The section "To the last bit" on `/trace` was run in Chrome 159 on the M4 (`--use-angle=metal`) and with SwiftShader (`--use-angle=swiftshader --enable-unsafe-swiftshader`), on a production build. It starts 4,096 particles from `firstState()` and gives every engine the same 600 inputs (`visitor`, both in `src/lib/trace/accord.ts`).
+
+* **The whole panel:** 2.6&nbsp;s on the M4 (5.0&nbsp;s the first time), with no frame of the page longer than 49&nbsp;ms. On SwiftShader it took 54&nbsp;s, almost all of it the run as written, and one frame took 1.7&nbsp;s.
+* **A step of 4,096 particles** on the M4: 0.07 to 0.12&nbsp;ms as written, 1.4 to 3.5&nbsp;ms in whole numbers. The first draw includes the driver's compiler: 1.6 to 2.9&nbsp;s on WebGL2, 1.1 to 1.3&nbsp;s on WebGPU.
+* **Operation by operation:** 100,000 random inputs each, special values included, on the M4 and on SwiftShader. In whole numbers no bit differed from the processor on either. As written they differ, up to 88% of the results of `sin` on SwiftShader.
+* **Operations:** 343,091 a particle and step, counted in the tree with every call written out.
+* **Reported numbers:** the checksum multiplies and folds in the bits of every particle, one 32-bit word after another (`checksum` in the same file), and distances are for a field of 1200×800&nbsp;px.
+
+**A stop that is foretold.** On `/trace`, in Chrome 159 on the M4 with a production build, the condition `length(p) < 0.003` was typed under "Stop when", and Play pressed after every stop. No pointer moved over the field.
+
+| Run | Stops | Foretold | True on the GPU's numbers | p95 frame |
+| :-- | --: | --: | --: | --: |
+| WebGPU, 1440×900, light | 30 | 30 | 30 | 17.9&nbsp;ms |
+| WebGPU, 1440×900, dark | 30 | 30 | 29 | 17.8&nbsp;ms |
+| WebGPU, 390×844 | 30 | 29 | 30 | 17.8&nbsp;ms |
+| WebGL2, 1440×900 | 30 | 30 | 30 | 18.2&nbsp;ms |
+| WebGL2, SwiftShader | 5 | 5 | 5 | 210&nbsp;ms |
+
+* **Foretold:** known at least one frame before. The one that was not came true in the frame right after another stop.
+* **One frame of the lookout:** 0.57 to 0.59&nbsp;ms for 4,096 particles, in Node on the same machine.
+* **A costly condition:** eighteen calls of `curl`, one inside the other, were asked of 512 or 1,024 particles in the end, and the page ran at 48 to 52&nbsp;fps in the first seconds.
+
+**A visitor's shader.** The figures under [A debugger for your own shader](../README.md#a-debugger-for-your-own-shader) were taken on 2026-12-31 in Chrome 159 on the M4 (`--use-angle=metal`) and with SwiftShader. The shader that uses everything is `EVERYTHING` in `tests/support/visitors.ts`, the examples are in `src/lib/trace/samples.ts`.
+
+* **Colours:** 300 random pixels of a canvas of 272×170 or 351×219, rounded to bytes. "The mark", "Clouds", "Three roots" and the shader that uses everything gave 300 of 300 on both renderers. "Tiles" gave 294 on the M4 and 192 on SwiftShader, because of its random numbers.
+* **Lines:** each line that can be drawn, at 25 pixels, in the first and the third round and at the end: 159 lines and 11,925 values. Two values agree if they are within 0.1%, or 0.00001 near 0. On the M4 the 24 others all come from "Tiles", and every count of rounds was the same. On SwiftShader 425 others: 316 from "Tiles", 105 from the turns in "The mark" and 4 from "Three roots", and 42 counts in "Tiles" differ.
+* **Speed:** in Node on the M4, medians: compiling took 0.4 to 0.8&nbsp;ms an example, one pixel with its trace 0.03 to 0.46&nbsp;ms. On the page at 1440×900 and 2× density the frame p95 was 16.8&nbsp;ms over 600 frames, for the colour of "The mark" and for its line `float gap`.
+* **Edges:** `findPairs` on pictures of 180×138 from the interpreter, a grid of 10×8 fields, at 2.5, 5, 8, 11, 17 and 23&nbsp;s, for the five examples: 116, 260, 141, 474 and 82 places, of which 113, 0, 90, 0 and 0 were edges. None was left unexplained. One decision was enough for all 113 in "The mark" and for 35 of the 90 in "Three roots". On the page, at 1440×900, the 24 edges of "The mark" were done after 0.52&nbsp;s. A shader with 6,000 calls of `sin` for each pixel took 33&nbsp;s for 72, and a `PerformanceObserver` saw no long task in 6&nbsp;s of it.
+* **Pulls, on the page:** "The mark" at 1440×1000, with other programs running: the handles were there after 210, 230 and 564&nbsp;ms in three runs. During a pull of 48 pixels in 60 steps, 198 frames had a median of 16.7 and a p95 of 18.3&nbsp;ms, the longest took 19.1&nbsp;ms, and the ring stood at 61 places.
+* **Pulls, in Node:** 40 random places of 200×150 pixels at four random moments, the first three handles of each, up to 20 pulls of 1.5 pixels, to within a quarter of a pixel. "The mark": 1,788 of 1,845 arrived, a median of 0.07 pixels from the hand. "Clouds": 476 of 574, "Tiles": 541 of 603, "Three roots": 80 of 91, with nothing to hold at 28 of its 40 places. On both sides of every edge that arrived the colour was read again by the interpreter, and it differed.
+* **The outline of "The mark":** pixels in which the shader comes to `vec3 place`, at 270×207 and 2.5&nbsp;s, with 80 and with 600 rounds. At 5 and 8&nbsp;s the two counts are the same.
+* **Zoom:** 80 random pixels of 200×150 in each of the six examples and the shader that uses everything, at 1, 2¹⁰, 2²⁰ and 2³⁰ times the size, on the M4 through WebGL2 and Metal, against the interpreter in 64 bits: all 2,240 pixels in 48 bits within 6·10⁻⁸. A difference is measured against the size of the number plus 0.01, and a pixel counts as right up to 2·10⁻⁶. With the guard against the compiler taken out, 56, 2, 12 and 0 of 80 pixels of "The coast" were right in 48 bits, and 33, 0, 0 and 0 of "Tiles". Compiling the rewritten shaders took 0.07 to 5.7&nbsp;s, the shorter times from the driver's cache.
+* **Zoom, on the page:** 1440×900 at 2× density, 120 frames of each example, 2.5&nbsp;s after Play in "Zoom", with a load average of 59: page frames with a median of 16.7 and a p95 of 16.7 to 16.8&nbsp;ms. The picture was then between 180×138 pixels ("The field") and 1078×828 ("Tiles").
+
+**The limits.** The figures under [What can never happen](../README.md#limits) were taken on 2026-12-31 in Chrome 159 on the M4 (`--use-angle=metal`), with other programs running on the machine:
+
+* **How long:** "As long as it holds" at 1440×940, WGSL, twice: 4.2&nbsp;years, after eleven proofs. A single proof took 1.1 to 1.6&nbsp;s on the page.
+* **Held against:** 12.5&nbsp;million numbers in the first ten seconds or so after that, none past a limit, and none of the 4,096 particles lost on the GPU. In Node, 480 particles with inputs drawn at random gave 5.25&nbsp;million numbers, none past a limit, in GLSL and in WGSL.
+* **A flow that breaks:** `return sqrt(p.x);`, after 14&nbsp;s: 2,079 and 2,092 of 4,096 particles without a place on the GPU, in two runs. Eleven seconds after the site's own flow was put back there were none.
+* **Programs at the edge:** about 24,000 random programs in GLSL, each with 60 random inputs, half of them with the hostile rounding of `tests/support/hostile.ts`: no value past its limits. An earlier version of the prover failed 3 of 1,478 such programs.
+
 ## Demo recording
 
-The demo is a screencast of `/trace` from the production build, made on 2026-12-29 with Puppeteer and Chrome 159, with the same flags as [Field and Web Vitals](#field-and-web-vitals), on the same Apple M4. The scripts are in the README work folder, which is not part of the repository; the steps are:
+Both clips are screencasts of the production build, made on 2026-12-31 with Puppeteer and Chrome 159, with the same flags as [Field and Web Vitals](#field-and-web-vitals), on the same Apple M4. The scripts are in the README work folder, which is not part of the repository. Each clip lasts 4.8&nbsp;s, under the 5&nbsp;s that WCAG 2.2.2 allows without a pause control, and plays once. The stills, which the README shows under reduced motion and in the text, are the last frames.
 
-1. Open `/trace` at 1200×940 and 1× density, in the light or the dark theme; for the phone version, at 390×844 and 2×.
-2. Press **Another particle** until the particle is young, moves well and is far from the edges, so that it lives through the two seconds of a forecast.
-3. Wait until a new forecast is pinned, then record PNG frames. Shortly before the particle arrives, move the pointer to the value of the line that adds the pointer's push to `velocity`.
-4. After the forecast is scored, click that value. The page pauses, dims what the value does not depend on and says what it uses. The phone version ends with the score.
-5. Draw a 26&nbsp;px ring in the theme's accent at the pointer, because a screencast shows no cursor. Nothing else is added or changed.
-6. Crop to the debugger and encode at 12&nbsp;fps as animated WebP at quality 50 with sharp RGB-to-YUV conversion, set to play once. Every version is under the 5&nbsp;s that WCAG 2.2.2 allows without a pause control.
+**The demo**, of `/shader`:
 
-The still shown under reduced motion is the last frame of the same clip.
+1. Open `/shader` at 1200×900, in the light or the dark theme; for the phone version, at 390×1000 with a finger instead of a mouse. Wait 2.2&nbsp;s, choose **Drag**, and wait 0.9&nbsp;s.
+2. Record PNG frames. Take hold of the ring's upper edge, 49% from the left and 16.5% from the top. Pull it down by 10% of the picture's height and up by 13%, each in 0.65&nbsp;s.
+3. Take hold of the end of the line, 15% from the left and 32% from the top. Pull it down by 10% in 0.5&nbsp;s and up by 16% in 0.7&nbsp;s.
+4. Start over if one of the two pulls does not arrive, because the ring has turned a little further by then, or if the take is longer than 5&nbsp;s. Of the six takes for the present clips two were dropped, both for their length.
+5. Crop to the debugger, take ten frames a second, and encode them as animated WebP. The quality setting is 40, and 60 for phones.
+
+**The ring on a fold**, of `/trace`:
+
+1. Open `/trace` at 1200×1000; for the phone version, at 390×900. Choose **Folds** and wait five seconds.
+2. Record PNG frames and press **Drop a ring**. Start over if the ring is foretold to grow less than 11 or more than 24 times, or if any of it leaves the picture, because a ring that leaves it cannot be seen to the end.
+3. Stop 9.4 seconds after the ring was dropped. By then it has been carried for the eight seconds that were foretold.
+4. Crop and encode as above, five frames for every second recorded, played at twice the speed.

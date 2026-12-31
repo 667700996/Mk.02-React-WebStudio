@@ -167,7 +167,7 @@
 
 // ── Field ───────────────────────────────────────────────────
 // Full-bleed behind the hero. The canvas is created on idle and fades in once the first
-// frame is on screen; before that — and without WebGL2 — the hero is simply the hero.
+// frame is on screen; before that, and where no way of drawing works, the hero is simply the hero.
 .backdrop {
   position: absolute;
   z-index: -1;
@@ -559,8 +559,11 @@
   margin-top: clamp(var(--s-8), 8vw, var(--s-10));
 
   @include up($bp-md) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: var(--s-8);
   }
+
+  @include up($bp-lg) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 .proof {

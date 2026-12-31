@@ -28,10 +28,10 @@ export type Law = { written: Language; body: Record<Language, string>; source: R
 /** What one may write at most, in characters. */
 export const LONGEST = 3000;
 /** How much more work than the site's own flow one may be. */
-export const HEAVIEST = 8;
+const HEAVIEST = 8;
 
 const HEADS: Record<Language, string> = { wgsl: 'fn potential(p: vec2f, t: f32) -> f32 {', glsl: 'float potential(vec2 p, float t) {' };
-const SHIPPED: Record<Language, string> = { wgsl: simulate, glsl: updateVertex };
+export const SHIPPED: Record<Language, string> = { wgsl: simulate, glsl: updateVertex };
 const COMPILERS = { wgsl: compileWgsl, glsl: compileGlsl };
 /** What a potential may call, besides the built-in functions. */
 const LENT = 'snoise';

@@ -29,11 +29,12 @@ export class ShaderError extends Error {
 // Sticky alternatives, tried in order. Symbols are longest first, so `>>=` is never `>` `>=`.
 const rules: ReadonlyArray<readonly [TokenKind | 'space', RegExp]> = [
   ['space', /\s+/y],
-  ['comment', /\/\/[^\n]*|\/\*[^]*?\*\//y],
-  ['directive', /#[^\n]*/y],
-  ['number', /(?:0[xX][0-9a-fA-F]+|(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?)[iuf]?/y],
+  // A backslash at the end of a line joins the next one to it.
+  ['comment', /\/\/(?:\\\r?\n|[^\n])*|\/\*[^]*?\*\//y],
+  ['directive', /#(?:\\\r?\n|[^\n])*/y],
+  ['number', /(?:0[xX][0-9a-fA-F]+|(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?)[iufUF]?/y],
   ['name', /[A-Za-z_]\w*/y],
-  ['symbol', /\+\+|--|<<=|>>=|->|&&|\|\||[=!<>+\-*/&|^]=|<<|>>|[-+*/%&|^~!<>=(){}[\].,;:?@]/y],
+  ['symbol', /\+\+|--|<<=|>>=|->|&&|\|\||[=!<>+\-*/%&|^]=|<<|>>|[-+*/%&|^~!<>=(){}[\].,;:?@]/y],
 ];
 
 export function tokenize(source: string): Token[] {
@@ -61,12 +62,12 @@ function checkSkipped({ kind, text, start }: Token, source: string) {
   if (kind === 'directive' && !/^#version 300 es\s*$/.test(text)) throw new ShaderError('#version is the only directive supported', source, start);
   if (kind !== 'comment') return;
   if (text.includes('/*', 2)) throw new ShaderError('WGSL and GLSL end a nested comment in different places', source, start);
-  if (text.startsWith('//') && text.endsWith('\\')) throw new ShaderError('A backslash would continue this comment in GLSL', source, start);
+  if (text.startsWith('//') && /\\(?:\r?\n|$)/.test(text)) throw new ShaderError('A backslash would continue this comment in GLSL', source, start);
 }
 
-/** A reading position in a token stream. Comments are typeset, never parsed. */
-export function createCursor(source: string) {
-  const tokens = tokenize(source).filter((token) => {
+/** A reading position in a token stream. Comments are typeset, never parsed. `read`: the tokens, if something has been done with them already. `speak`: puts a complaint into the visitor’s language. */
+export function createCursor(source: string, read?: Token[], speak = (words: string) => words) {
+  const tokens = read ?? tokenize(source).filter((token) => {
     checkSkipped(token, source);
     return token.kind !== 'comment' && token.kind !== 'directive';
   });
@@ -75,6 +76,10 @@ export function createCursor(source: string) {
   const cursor = {
     get token() {
       return tokens[index];
+    },
+    /** The one after it. */
+    get after() {
+      return tokens[Math.min(index + 1, tokens.length - 1)];
     },
     /** End offset of the token before this one: where a finished construct stops. */
     get last() {
@@ -100,7 +105,7 @@ export function createCursor(source: string) {
       return tokens[index++].text;
     },
     fail(message: string, offset = tokens[index].start): never {
-      throw new ShaderError(message, source, offset);
+      throw new ShaderError(speak(message), source, offset);
     },
   };
   return cursor;

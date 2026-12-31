@@ -11,7 +11,7 @@
  * and held to the pictures that real GPUs drew.
  */
 
-import { look, pointSize, type FieldApi, type FieldColors } from '../field/backend.ts';
+import { byte, look, pointSize, type FieldApi, type FieldColors } from '../field/backend.ts';
 import { fadeFragment, pointsFragment, pointsVertex } from '../field/shaders.ts';
 import { fade, points } from '../field/wgsl.ts';
 import type { PixelWindow } from '../field/read.ts';
@@ -27,6 +27,8 @@ type Rgba = readonly [number, number, number, number];
 export type DrawnFrame = {
   frame: number;
   state: Float32Array;
+  /** How many of the particles were drawn, if not all of them. */
+  count?: number;
   dt: number;
   width: number;
   height: number;
@@ -96,9 +98,6 @@ export function drawingUniforms(language: Language, { dt, width, height, colors:
         'look.accentRatio': [look.accentRatio],
       };
 }
-
-/** A fraction as the byte that stands for it. */
-const byte = (value: number) => Math.floor(Math.min(1, Math.max(0, value)) * 255 + 0.5);
 
 /** Premultiplied "over", as both renderers set it: the new colour, and what it lets through of the old. */
 const over = (ink: readonly number[], under: Rgba): Rgba => {
@@ -196,7 +195,7 @@ export function replay(frames: DrawnFrame[], window: PixelWindow, asked: { x: nu
   const target = (asked.y - window.y) * window.width + asked.x - window.x;
 
   for (const frame of frames) {
-    const { state, width, height } = frame;
+    const { state, width, height, count = state.length / 4 } = frame;
     const uniforms = drawingUniforms(language, frame);
     const fades = dim(language, frame);
     pixels.forEach((before, i) => {
@@ -212,7 +211,7 @@ export function replay(frames: DrawnFrame[], window: PixelWindow, asked: { x: nu
 
     // The vertex shader decides where a point lies; this only skips the ones that cannot come near.
     const reach = pointSize(height) + 0.5;
-    for (let index = 0; index * 4 < state.length; index++) {
+    for (let index = 0; index < count; index++) {
       const x = state[index * 4] * width;
       const y = (1 - state[index * 4 + 1]) * height;
       if (x < window.x - reach || x > window.x + window.width + reach || y < window.y - reach || y > window.y + window.height + reach) continue;

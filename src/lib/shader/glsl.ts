@@ -6,13 +6,14 @@
  * here is about declarations; the rest of the language is shared with WGSL.
  */
 
-import { sameType, type, type Func, type Shader, type Stage, type Type, type Variable } from './ir.ts';
+import { type, type Func, type Shader, type Stage, type Type, type Variable } from './ir.ts';
 import { RESERVED_GLSL } from './reserved.ts';
 import { createFrontend } from './statements.ts';
 
 const types: Record<string, Type> = {
   float: type('f32'), int: type('i32'), uint: type('u32'), bool: type('bool'),
   vec2: type('f32', 2), vec3: type('f32', 3), vec4: type('f32', 4),
+  uvec2: type('u32', 2), uvec3: type('u32', 3), uvec4: type('u32', 4),
   bvec2: type('bool', 2), bvec3: type('bool', 3), bvec4: type('bool', 4),
 };
 
@@ -91,13 +92,14 @@ export function compileGlsl(source: string, stage: Stage = 'update'): Shader {
       define(name, variable);
       continue;
     }
-    if (cursor.is('in') || cursor.is('out')) {
+    if (cursor.is('in') || cursor.is('out') || cursor.is('flat')) {
+      cursor.accept('flat');
       const space = cursor.next().text === 'in' ? 'input' : 'output';
       const declared = takeType();
       // Between the two drawing stages values go by name. Everywhere else it is one vec4: a particle or a colour.
       const varying = stage === (space === 'input' ? 'fragment' : 'vertex');
       const taken = connected.some((variable) => variable.space === space);
-      if (varying ? declared.scalar !== 'f32' : taken || !sameType(declared, type('f32', 4))) {
+      if (varying ? declared.scalar !== 'f32' : taken || declared.size !== 4 || (stage === 'update' ? declared.scalar === 'bool' : declared.scalar !== 'f32')) {
         cursor.fail(varying ? 'Only floats are handed on' : 'One vec4 in and one vec4 out are supported', start);
       }
       const name = cursor.name();

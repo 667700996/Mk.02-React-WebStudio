@@ -31,6 +31,8 @@ type Canvas = HTMLCanvasElement | OffscreenCanvas;
 type GL = WebGL2RenderingContext;
 
 const FLOATS_PER_PARTICLE = 4;
+/** How long a lost context may stay away, in ms, before it is given up. */
+const RESTORE_LIMIT = 5000;
 
 function compile(gl: GL, type: GLenum, source: string) {
   const shader = gl.createShader(type)!;
@@ -234,6 +236,14 @@ export function createWebGLRenderer(canvas: Canvas, capacity: number): FieldRend
     g.bindFramebuffer(g.FRAMEBUFFER, null);
   }
 
+  function present({ framebuffer }: (typeof trails)[number]) {
+    const g = gl!;
+    g.bindFramebuffer(g.READ_FRAMEBUFFER, framebuffer);
+    g.bindFramebuffer(g.DRAW_FRAMEBUFFER, null);
+    g.blitFramebuffer(0, 0, width, height, 0, 0, width, height, g.COLOR_BUFFER_BIT, g.NEAREST);
+    g.bindFramebuffer(g.FRAMEBUFFER, null);
+  }
+
   function destroy() {
     const g = gl!;
     [update, points, fade].forEach((program) => g.deleteProgram(program));
@@ -250,11 +260,20 @@ export function createWebGLRenderer(canvas: Canvas, capacity: number): FieldRend
   }
 
   // ── Context loss: the GPU process crashed, or the browser reclaimed memory. ──
+  let patience: ReturnType<typeof setTimeout> | undefined;
   const onLost = (event: Event) => {
     event.preventDefault(); // Ask for a restore.
     lost = true;
+    // A browser that has seen too many crashes grants none, and says nothing.
+    clearTimeout(patience);
+    patience = setTimeout(() => {
+      failed = true;
+      notify('failed');
+    }, RESTORE_LIMIT);
   };
   const onRestored = () => {
+    if (failed) return;
+    clearTimeout(patience);
     // Everything from the lost context is already gone; forget it rather than delete it.
     trails = [];
     try {
@@ -368,16 +387,21 @@ export function createWebGLRenderer(canvas: Canvas, capacity: number): FieldRend
       g.bindVertexArray(arrays[write]);
       g.drawArrays(g.POINTS, 0, count);
 
-      // 4 · Present
-      g.bindFramebuffer(g.READ_FRAMEBUFFER, target.framebuffer);
-      g.bindFramebuffer(g.DRAW_FRAMEBUFFER, null);
-      g.blitFramebuffer(0, 0, width, height, 0, 0, width, height, g.COLOR_BUFFER_BIT, g.NEAREST);
-      g.bindFramebuffer(g.FRAMEBUFFER, null);
+      present(target); // 4
 
       g.bindVertexArray(null);
       timer?.end();
       read = write;
       return timer?.poll() ?? null;
+    },
+
+    setPicture(pixels) {
+      if (lost) return;
+      gl.bindTexture(gl.TEXTURE_2D, trails[read].texture);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); // OpenGL counts rows from the bottom.
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      present(trails[read]);
     },
 
     async prepare({ glsl }) {
@@ -394,6 +418,7 @@ export function createWebGLRenderer(canvas: Canvas, capacity: number): FieldRend
     contents: () => (lost ? null : { gl, buffer: buffers[read], trail: trails[read].framebuffer, frame: frameIndex }),
 
     dispose() {
+      clearTimeout(patience);
       canvas.removeEventListener('webglcontextlost', onLost);
       canvas.removeEventListener('webglcontextrestored', onRestored);
       if (!lost) destroy();

@@ -536,6 +536,7 @@ kbd,
     padding: var(--s-8) var(--s-4);
     text-align: center;
     color: var(--fg-3);
+    &:empty { display: none; }
   }
 
   &__foot {

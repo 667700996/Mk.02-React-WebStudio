@@ -572,6 +572,11 @@
       font-size: 10px;
       color: var(--fg);
     }
+
+    @include down($bp-md) {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      span:nth-child(n + 5) { display: none; }
+    }
   }
 
   &__deps {
@@ -601,7 +606,7 @@
 
   li {
     display: grid;
-    grid-template-columns: 40px 1fr 1fr;
+    grid-template-columns: 40px 1fr auto;
     align-items: center;
     gap: var(--s-4);
     padding-block: var(--s-3);
@@ -617,14 +622,16 @@
     box-shadow: inset 0 0 0 1px var(--line-strong);
   }
 
+  &__chip, &__role { @include down($bp-sm) { grid-row: span 2; } }
+  code { @include down($bp-sm) { text-align: right; } }
+
   &__role { font-weight: 500; }
 
   &__value {
-    display: none;
     text-align: right;
     color: var(--fg);
 
-    @include up($bp-sm) { display: block; }
+    @include down($bp-sm) { margin-top: calc(-1 * var(--s-4)); }
   }
 }
 
@@ -634,7 +641,6 @@
   li {
     padding-block: var(--s-4) var(--s-6);
     border-bottom: 1px solid var(--line);
-    overflow: hidden;
   }
 
   &__meta {
@@ -648,11 +654,7 @@
 
   &__size { margin-left: auto; }
 
-  p {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
+  .t-h1, .t-h2, .t-h3 { font-weight: 600; } // As the headings of the pages have it.
 }
 
 .easing {

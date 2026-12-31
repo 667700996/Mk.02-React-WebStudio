@@ -50,8 +50,8 @@ function Hero() {
             Explore selected work
             <Icon name="arrow-down" />
           </Link>
-          <Link href="/about" className="button">
-            About this site
+          <Link href="/shader" className="button" prefetch={false}>
+            Debug a shader
             <Icon name="arrow-up-right" />
           </Link>
         </div>
@@ -256,14 +256,14 @@ export default function Home() {
           <ol className="proofs" aria-label="Proof in code">
             {proofs.map((proof, index) => (
               <li key={proof.href} {...reveal(index)}>
-                <Link href={proof.href} className="proof">
+                <Link href={proof.href} prefetch={false} className="proof">
                   <span className="proof__figure">
                     {proof.figure} <span className="t-meta">{proof.unit}</span>
                   </span>
                   <span className="t-h3">{proof.title}</span>
                   <span className="t-body proof__body">{proof.body}</span>
                   <span className="text-link proof__link">
-                    Read the source <Icon name="arrow-right" />
+                    {proof.link} <Icon name="arrow-right" />
                   </span>
                 </Link>
               </li>

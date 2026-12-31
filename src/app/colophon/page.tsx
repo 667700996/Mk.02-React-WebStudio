@@ -38,7 +38,14 @@ const fieldPaths = [
     thread: 'main thread',
     query: 'webgl2,main',
     simulation: 'The same transform feedback',
-    when: 'Older engines: the last path before none at all',
+    when: 'Older engines, and workers that WebGL2 is kept from',
+  },
+  {
+    api: 'No GPU',
+    thread: 'worker',
+    query: 'wasm',
+    simulation: 'The same shaders, compiled to WebAssembly by the site itself',
+    when: 'No GPU API on either thread, or a GPU that is lost for good',
   },
 ] as const;
 
@@ -178,18 +185,18 @@ export default function ColophonPage() {
 
       <section className="section container" aria-labelledby="field-title">
         <div className="grid">
-          <SectionHead index="06" label="Field" aside="Two APIs × two threads, one contract" />
+          <SectionHead index="06" label="Field" aside="Two APIs, two threads, or no GPU at all" />
           <div className="colophon__intro" {...reveal()}>
             <h2 id="field-title" className="t-h2">
-              Four ways to draw,
+              Five ways to draw,
               <br />
               <span className="t-mute">one picture.</span>
             </h2>
             <p className="t-body">
               The field behind the home page takes whichever path the device supports, and every path produces
-              the same image. Each one can be forced from here, so all four run on a single machine.{' '}
+              the same image. Each one can be forced from here, so all five run on a single machine.{' '}
               <Link className="text-link" href="/source/field-select">Read the selection logic</Link> or{' '}
-              <Link className="text-link" href="/trace" prefetch={false}>watch one particle computed</Link>
+              <Link className="text-link" href="/trace" prefetch={false}>watch one particle computed</Link>.
             </p>
           </div>
           <div className="colophon__wide paths" {...reveal(1)}>
@@ -224,7 +231,7 @@ export default function ColophonPage() {
               </tbody>
             </table>
             <p className="t-meta paths__note">
-              Without any GPU API the hero is plain type; under reduced motion the field is a single still. Press P on
+              Where even that cannot run, the hero is plain type; under reduced motion the field is a single still. Press P on
               the home page to see which path is running.
             </p>
           </div>

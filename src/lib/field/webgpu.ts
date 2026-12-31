@@ -156,7 +156,7 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
       device.createTexture({
         size: [width, height],
         format,
-        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC,
+        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC | GPUTextureUsage.COPY_DST,
       }),
     );
     return trails;
@@ -418,6 +418,17 @@ export async function createWebGPURenderer(canvas: Canvas, capacity: number): Pr
       }
 
       return gpuMs;
+    },
+
+    setPicture(pixels) {
+      if (lost || failed || disposed) return;
+      const { device, trails, context: onto } = r;
+      const bytes = pixels.slice();
+      if (format.startsWith('bgra')) for (let i = 0; i < bytes.length; i += 4) [bytes[i], bytes[i + 2]] = [bytes[i + 2], bytes[i]];
+      device.queue.writeTexture({ texture: trails[read] }, bytes, { bytesPerRow: width * 4 }, [width, height]);
+      const encoder = device.createCommandEncoder();
+      encoder.copyTextureToTexture({ texture: trails[read] }, { texture: onto.getCurrentTexture() }, [width, height]);
+      device.queue.submit([encoder.finish()]);
     },
 
     prepare,

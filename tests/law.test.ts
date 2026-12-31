@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { flowShader } from '../src/lib/trace/folds.ts';
+import { compileFragment, invocationFor } from '../src/lib/shader/fragment.ts';
 import { compileGlsl } from '../src/lib/shader/glsl.ts';
+import { interpret, type Trace } from '../src/lib/shader/interpret.ts';
 import { ShaderError } from '../src/lib/shader/lexer.ts';
 import { compileWgsl } from '../src/lib/shader/wgsl.ts';
+import { asPicture } from '../src/lib/trace/flowPicture.ts';
 import { enact, EXAMPLES, fromHash, LONGEST, shippedBody, shippedLaw, toHash } from '../src/lib/trace/law.ts';
 import { prove } from '../src/lib/trace/prove.ts';
 import { createTwin, type Language } from '../src/lib/trace/twin.ts';
@@ -100,4 +103,22 @@ test('a translation may be longer than what was written, and the link holds what
 test('the dot product of two numbers is GLSL’s alone, and becomes a product', () => {
   assert.match(refusal('return dot(p.x, p.y);'), /dot takes vectors/);
   assert.equal(enact('return 2.0 - dot(p.x + 1.0, p.y);', 'glsl').body.wgsl, 'return 2.0f - ((p.x + 1.0f) * p.y);');
+});
+
+test('a flow opened in the other debugger is the same flow, to the last bit', () => {
+  // What the first call of curl gave back.
+  const velocity = ({ steps, nodes, calls, call, values }: Omit<Trace, 'shader'>) =>
+    [...values[steps.find((step) => nodes[step].op === 'return' && calls[call[step]].func.name === 'curl')!]];
+  // Sizes that divide without rounding, so both start from the very same place.
+  const moment = { width: 64, height: 32, time: 3, frame: 1, pointer: { x: 9, y: 9 } };
+  const uniforms = { u_time: [3], u_dt: [1 / 60], u_aspect: [2], u_pointer: [0, 0, 0], u_pointerVelocity: [0, 0], u_frame: [1] };
+  const talkative = enact('// Not void main() yet.\nreturn p.x;', 'glsl');
+  for (const law of [shippedLaw(), talkative, ...EXAMPLES.map(({ body }) => enact(body, 'wgsl'))]) {
+    const picture = compileFragment(asPicture(law.source.glsl));
+    for (const [x, y] of [[0, 0], [31, 20], [50, 7]]) {
+      const particle = interpret(law.shader.glsl, { uniforms, state: [(x + 0.5) / 64, (y + 0.5) / 32, 0, 0.5] });
+      const pixel = interpret(picture, invocationFor(picture, moment, x, y));
+      assert.deepEqual(velocity(pixel.trace), velocity(particle.trace), law.body.wgsl);
+    }
+  }
 });

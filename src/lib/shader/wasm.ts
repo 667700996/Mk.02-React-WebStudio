@@ -12,13 +12,19 @@
  *
  * WebAssembly's f32 is IEEE 754 single precision with every rounding specified, which is what
  * lets this engine and the interpreter be compared bit for bit rather than approximately.
+ *
+ * The shaders that draw are compiled as well. With them a module holds everything that a GPU would
+ * be asked for, and the field can do without one (see `software.ts`).
  */
 
+import { bitsOf, cos, exp, sin } from './elementary.ts';
 import { isComparison, LAST_SIGNED, LAST_UNSIGNED, type Expr, type Func, type Operator, type Shader, type Statement, type Variable } from './ir.ts';
 
 /** Where the particle buffer starts in linear memory; the uniform block sits below it. */
 export const STATE_OFFSET = 256;
 export const LANES = 4;
+/** WebAssembly's memory comes in pieces of this many bytes. */
+export const PAGE = 65_536;
 
 /** A component of a value: a local variable's index, or a constant's four bytes. */
 type Operand = number | { bits: number };
@@ -54,11 +60,7 @@ const F32 = 0x7d;
 const V128 = 0x7b;
 const signature = (params: number[], results: number[]) => [0x60, ...unsigned(params.length), ...params, ...unsigned(results.length), ...results];
 
-const scratch = new DataView(new ArrayBuffer(4));
-const floatBits = (value: number) => {
-  scratch.setFloat32(0, value);
-  return scratch.getInt32(0);
-};
+const floatBits = (value: number) => bitsOf(value) | 0;
 
 // ── Instructions ──
 
@@ -95,14 +97,35 @@ const words = (...picks: number[]) => picks.flatMap((word) => [0, 1, 2, 3].map((
 
 const zero: Operand = { bits: 0 };
 
+/** What an exported function does with its shaders, four invocations at a time. */
+export type Part =
+  /** Advances particles `first` to `end`, in place. */
+  | { does: 'move'; shader: Shader }
+  /** Works out where their points lie and what ink they carry. Nothing varies across a point, so one fragment stands for all. */
+  | { does: 'place'; vertex: Shader; fragment: Shader }
+  /** Makes each pixel from the one in the same place of another picture: from address `first` to `target`, up to `end`. */
+  | { does: 'paint'; shader: Shader };
+
+const shadersOf = (part: Part) => (part.does === 'place' ? [part.vertex, part.fragment] : [part.shader]);
+
+/** Where a module keeps things, in bytes. */
+export type Places = {
+  uniforms: Map<Variable, number>;
+  /** For each particle x, y and w of its position and the size of its point; then its colour. */
+  points: number;
+  inks: number;
+  end: number;
+};
+
 /**
- * Compiles one function. The entry point is given the shader's `interface` and carries the loop
- * over particles; every other function is an ordinary one, called with its arguments' components.
+ * Compiles one function: an ordinary one, called with its arguments' components, or a part, which
+ * runs the entry points of its shaders and carries the loop over particles or pixels.
  */
-function compileFunction(func: Func, entry: Variable[] | null, indexOf: Map<Func, number>): number[] {
+function compileFunction(what: Func | Part, indexOf: Map<Func, number>, at: Places): number[] {
+  const [func, part] = 'does' in what ? [null, what] : [what, null];
   const code: number[] = [];
   const locals = new Map<Variable, number[]>();
-  const parameters = entry ? 2 : func.params.reduce((sum, param) => sum + param.type.size, 0);
+  const parameters = func ? func.params.reduce((sum, param) => sum + param.type.size, 0) : part!.does === 'paint' ? 3 : 2;
   let count = 0;
   const local = () => parameters + count++;
   const emit = (...bytes: number[]) => void code.push(...bytes);
@@ -155,17 +178,17 @@ function compileFunction(func: Func, entry: Variable[] | null, indexOf: Map<Func
       vector(simd.load, ...memory(STATE_OFFSET));
       return keep();
     }));
-  const storeParticles = (index: Operand | null, components: number[], mask: number | null) => {
+  const storeParticles = (index: Operand | null, components: number[], mask: number | null, offset = STATE_OFFSET) => {
     transpose(components).forEach((row, lane) => {
       pushAddress(index, lane);
       push(row);
       if (mask !== null) {
         pushAddress(index, lane);
-        vector(simd.load, ...memory(STATE_OFFSET));
+        vector(simd.load, ...memory(offset));
         push(shuffle(mask, mask, lane, lane, lane, lane));
         vector(simd.select);
       }
-      vector(simd.store, ...memory(STATE_OFFSET));
+      vector(simd.store, ...memory(offset));
     });
   };
   /** Runs a scalar computation on each lane in turn, for what vectors cannot do. */
@@ -178,13 +201,17 @@ function compileFunction(func: Func, entry: Variable[] | null, indexOf: Map<Func
     return keep();
   };
 
+  /** The pixel that a painting shader reads: always the one in its own place, whatever the shader says. */
+  let texel: Operand[] | null = null;
+
   // ── Expressions: one operand for each component ──
 
   function readVariable(variable: Variable): Operand[] {
     const known = locals.get(variable);
     if (known) return known;
-    const { type: { size }, space, offset } = variable;
+    const { type: { size }, space } = variable;
     if (space === 'uniform') {
+      const offset = at.uniforms.get(variable)!;
       return Array.from({ length: size }, (_, k) => {
         emit(op.i32, 0);
         vector(simd.splatLoad, ...memory(offset + k * 4, 2));
@@ -257,7 +284,7 @@ function compileFunction(func: Func, entry: Variable[] | null, indexOf: Map<Func
       case 'const': return expr.value.map((v) => (scalar === 'f32' ? float(v) : { bits: v | 0 }));
       case 'read': return readVariable(expr.variable);
       case 'element': return loadParticles(evaluate(expr.index)[0]);
-      case 'texel': throw new RangeError('The drawing shaders run in the interpreter only');
+      case 'texel': return texel ?? (() => { throw new RangeError('Only the entry point may read a picture'); })();
       case 'swizzle': {
         const of = evaluate(expr.of);
         return expr.indices.map((i) => of[i]);
@@ -293,7 +320,7 @@ function compileFunction(func: Func, entry: Variable[] | null, indexOf: Map<Func
 
   // ── Statements ──
 
-  const results = func.returns ? Array.from({ length: func.returns.size }, local) : [];
+  const results = func?.returns ? Array.from({ length: func.returns.size }, local) : [];
   /** Lanes that have already returned. */
   const gone = local();
   const mayReturn = (statements: Statement[]): boolean =>
@@ -372,14 +399,15 @@ function compileFunction(func: Func, entry: Variable[] | null, indexOf: Map<Func
     });
   }
 
-  if (entry) {
-    // run(first, end): four particles per turn of the loop, all state read before any is written.
-    emit(op.loop, NO_RESULT);
+  /** Runs an entry point: `given` holds its inputs by slot. Returns its outputs by slot; without one it is the particle. */
+  function enter(shader: Shader, given: Map<string | undefined, number[]>) {
     push(zero);
     emit(op.set, ...unsigned(gone));
-    for (const variable of entry) {
-      if (variable.space === 'input') locals.set(variable, loadParticles(null));
-      else if (variable.space === 'index') {
+    for (const variable of shader.interface) {
+      if (variable.space === 'input') {
+        const known = given.get(variable.slot) ?? (variable.slot === undefined && loadParticles(null));
+        if (known) locals.set(variable, known);
+      } else if (variable.space === 'index') {
         emit(op.get, 0);
         vector(simd.splat);
         vector(simd.const, ...lanes.flatMap((lane) => [lane, 0, 0, 0]));
@@ -387,13 +415,59 @@ function compileFunction(func: Func, entry: Variable[] | null, indexOf: Map<Func
         locals.set(variable, columns([keep(), zero, zero].slice(0, variable.type.size)));
       } else locals.set(variable, columns(Array<Operand>(variable.type.size).fill(zero)));
     }
-    run(func.body, null);
-    for (const variable of entry) if (variable.space === 'output') storeParticles(null, locals.get(variable)!, null);
-    emit(op.get, 0, op.i32, LANES, op.add, op.set, 0, op.get, 0, op.get, 1, op.lessThan, op.branchIf, 0, op.end);
+    run(shader.entry.body, null);
+    return new Map(shader.interface.flatMap((variable) => (variable.space === 'output' ? [[variable.slot, locals.get(variable)!]] : [])));
+  }
+
+  /** Bytes to the fractions they stand for, a pixel in each lane, and back. */
+  const fractions = (pixels: number) => lanes.map((channel) => {
+    push(pixels);
+    emit(op.i32, ...signed(channel * 8));
+    vector(simd.shrUnsigned);
+    return apply(simd.div, apply(simd.unsignedToFloat, apply(simd.and, keep(), { bits: 0xff })), float(255));
+  });
+  const bytes = (components: number[]) => components.map((value, channel) => {
+    const within = apply(simd.min, apply(simd.max, value, float(0)), float(1));
+    push(apply(simd.floatToUnsigned, apply(simd.add, apply(simd.mul, within, float(255)), float(0.5))));
+    emit(op.i32, ...signed(channel * 8));
+    vector(simd.shl);
+    return keep();
+  }).reduce((a, b) => apply(simd.or, a, b));
+
+  if (part) {
+    emit(op.loop, NO_RESULT);
+    if (part.does === 'move') {
+      // All state is read before any is written.
+      const particle = enter(part.shader, new Map()).get(undefined);
+      if (particle) storeParticles(null, particle, null);
+    } else if (part.does === 'place') {
+      const point = enter(part.vertex, new Map());
+      const [x, y, , w] = point.get('position')!;
+      storeParticles(null, [x, y, w, point.get('size')![0]], null, at.points);
+      storeParticles(null, enter(part.fragment, point).get('target')!, null, at.inks);
+    } else {
+      const made = local();
+      push(zero);
+      emit(op.set, ...unsigned(made), op.get, 0);
+      vector(simd.load, ...memory(0));
+      const pixels = keep();
+      // Blank stays blank, and most of a picture is.
+      push(pixels);
+      vector(simd.anyTrue);
+      emit(op.if, NO_RESULT);
+      texel = fractions(pixels);
+      push(bytes(enter(part.shader, new Map()).get('target')!));
+      emit(op.set, ...unsigned(made), op.end, op.get, 1);
+      push(made);
+      vector(simd.store, ...memory(0));
+    }
+    const step = part.does === 'paint' ? [0, 1] : [0];
+    for (const index of step) emit(op.get, index, op.i32, part.does === 'paint' ? 16 : LANES, op.add, op.set, index);
+    emit(op.get, 0, op.get, step.length, op.lessThan, op.branchIf, 0, op.end);
   } else {
     let next = 0;
-    for (const param of func.params) locals.set(param, Array.from({ length: param.type.size }, () => next++));
-    run(func.body, null);
+    for (const param of func!.params) locals.set(param, Array.from({ length: param.type.size }, () => next++));
+    run(func!.body, null);
     results.forEach(push);
   }
   emit(op.end);
@@ -402,30 +476,47 @@ function compileFunction(func: Func, entry: Variable[] | null, indexOf: Map<Func
   return [...unsigned(body.length), ...body];
 }
 
-/** Compiles a shader into the bytes of a WebAssembly module with room for `capacity` particles. */
-export function generate(shader: Shader, capacity: number): Uint8Array<ArrayBuffer> {
-  if (shader.stage !== 'update') throw new RangeError('Only shaders that move particles are compiled; the interpreter runs the others');
-  if (shader.uniformSize > STATE_OFFSET) throw new RangeError('The uniform block does not fit below the particles');
-  const indexOf = new Map(shader.functions.map((func, i) => [func, IMPORTED.length + i]));
-  const signatures = shader.functions.map((func) => {
-    if (func === shader.entry) return signature([I32, I32], []);
-    const width = func.params.reduce((sum, param) => sum + param.type.size, 0);
-    return signature(Array<number>(width).fill(V128), Array<number>(func.returns?.size ?? 0).fill(V128));
-  });
-  const pages = Math.ceil((STATE_OFFSET + Math.ceil(capacity / LANES) * LANES * 16) / 65_536);
+/** Puts parts into one module, each under its name, with room for `capacity` particles. */
+export function assemble(parts: Record<string, Part>, capacity: number): { bytes: Uint8Array<ArrayBuffer>; at: Places } {
+  const shaders = Object.values(parts).flatMap(shadersOf);
+  const uniforms = new Map<Variable, number>();
+  let below = 0;
+  for (const shader of shaders) {
+    for (const variable of shader.uniforms) uniforms.set(variable, below + variable.offset);
+    below += Math.ceil(shader.uniformSize / 16) * 16;
+  }
+  if (below > STATE_OFFSET) throw new RangeError('The uniform block does not fit below the particles');
+  const block = Math.ceil(capacity / LANES) * LANES * 16;
+  const drawn = Object.values(parts).some(({ does }) => does === 'place') ? block : 0;
+  const points = STATE_OFFSET + block;
+  const at = { uniforms, points, inks: points + drawn, end: points + 2 * drawn };
 
-  return Uint8Array.from([
+  const functions = shaders.flatMap((shader) => shader.functions.filter((func) => func !== shader.entry));
+  const indexOf = new Map(functions.map((func, i) => [func, IMPORTED.length + i]));
+  const signatures = [
+    ...functions.map((func) => signature(Array<number>(func.params.reduce((sum, param) => sum + param.type.size, 0)).fill(V128), Array<number>(func.returns?.size ?? 0).fill(V128))),
+    ...Object.values(parts).map(({ does }) => signature(Array<number>(does === 'paint' ? 3 : 2).fill(I32), [])),
+  ];
+
+  const bytes = Uint8Array.from([
     0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00, // "\0asm", version 1.
     ...section(1, list([signature([F32], [F32]), ...signatures])),
     ...section(2, list(IMPORTED.map((name) => [...named('math'), ...named(name), 0x00, 0x00]))),
-    ...section(3, list(shader.functions.map((_, i) => unsigned(i + 1)))),
-    ...section(5, list([[0x00, ...unsigned(pages)]])),
+    ...section(3, list(signatures.map((_, i) => unsigned(i + 1)))),
+    ...section(5, list([[0x00, ...unsigned(Math.ceil(at.end / PAGE))]])),
     ...section(7, list([
-      [...named('run'), 0x00, ...unsigned(indexOf.get(shader.entry)!)],
+      ...Object.keys(parts).map((name, i) => [...named(name), 0x00, ...unsigned(IMPORTED.length + functions.length + i)]),
       [...named('memory'), 0x02, 0x00],
     ])),
-    ...section(10, list(shader.functions.map((func) => compileFunction(func, func === shader.entry ? shader.interface : null, indexOf)))),
+    ...section(10, list([...functions, ...Object.values(parts)].map((what) => compileFunction(what, indexOf, at)))),
   ]);
+  return { bytes, at };
+}
+
+/** Compiles a shader into the bytes of a WebAssembly module with room for `capacity` particles. */
+export function generate(shader: Shader, capacity: number): Uint8Array<ArrayBuffer> {
+  if (shader.stage !== 'update') throw new RangeError('Only shaders that move particles stand alone; the others draw what one of them moved');
+  return assemble({ run: { does: 'move', shader } }, capacity).bytes;
 }
 
 export type Program = {
@@ -438,31 +529,31 @@ export type Program = {
 };
 
 /** What a generated module asks of its host. */
-export const imports = { math: Object.fromEntries(IMPORTED.map((name) => [name, Math[name]])) };
+export const imports = { math: { exp, sin, cos } satisfies Record<(typeof IMPORTED)[number], (x: number) => number> };
 
 /** Compiles and starts a shader. Several instances of one module can run with separate memories. */
 export async function load(shader: Shader, capacity: number, bytes = generate(shader, capacity)): Promise<Program> {
   return connect(shader, capacity, (await WebAssembly.instantiate(bytes, imports)).instance);
 }
 
+/** Writes one uniform of a shader into memory. */
+export function write(buffer: ArrayBuffer, shader: Shader, name: string, value: readonly number[], places?: Places['uniforms']) {
+  const variable = shader.uniforms.find((uniform) => uniform.name === name);
+  if (!variable) throw new RangeError(`The shader has no uniform ${name}`);
+  const { scalar, size } = variable.type;
+  const offset = places?.get(variable) ?? variable.offset;
+  const words = new (scalar === 'f32' ? Float32Array : Uint32Array)(buffer, offset, size);
+  for (let k = 0; k < size; k++) words[k] = value[k];
+}
+
 /** Gives a started module's memory and entry point their names back. */
 export function connect(shader: Shader, capacity: number, instance: WebAssembly.Instance): Program {
   const { memory, run } = instance.exports as { memory: WebAssembly.Memory; run: (first: number, end: number) => void };
-  const view = new DataView(memory.buffer);
-  const uniforms = new Map(shader.uniforms.map((variable) => [variable.name, variable]));
   const state = new Float32Array(memory.buffer as ArrayBuffer, STATE_OFFSET, Math.ceil(capacity / LANES) * LANES * 4);
 
   return {
     state,
-    set(name, value) {
-      const variable = uniforms.get(name);
-      if (!variable) throw new RangeError(`The shader has no uniform ${name}`);
-      const { scalar, size } = variable.type;
-      for (let k = 0; k < size; k++) {
-        if (scalar === 'f32') view.setFloat32(variable.offset + k * 4, value[k], true);
-        else view.setUint32(variable.offset + k * 4, value[k], true);
-      }
-    },
+    set: (name, value) => write(memory.buffer, shader, name, value),
     run(first, end) {
       if (first < 0 || end * 4 > state.length) throw new RangeError('Particles out of range');
       if (end > first) run(first - (first % LANES), end);

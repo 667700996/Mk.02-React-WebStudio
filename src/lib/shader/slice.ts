@@ -10,6 +10,7 @@
  */
 
 import type { Trace } from './interpret.ts';
+import type { Fragment, Shader } from './ir.ts';
 
 const all = (size: number) => (1 << size) - 1;
 
@@ -18,9 +19,9 @@ const all = (size: number) => (1 << size) - 1;
  * not. Events are stored in the order they happened, so one backward pass visits every event
  * after all of its consumers.
  */
-export function slice(trace: Trace, target: number, components = all(trace.values[target].length)): Uint8Array {
+export function slice(trace: Trace<Shader | Fragment>, target: number, components = all(trace.values[target].length)): Uint16Array {
   const { nodes, values, inputs, control } = trace;
-  const needed = new Uint8Array(nodes.length);
+  const needed = new Uint16Array(nodes.length);
   needed[target] = components;
 
   for (let event = target; event >= 0; event--) {
@@ -70,6 +71,17 @@ export function slice(trace: Trace, target: number, components = all(trace.value
         break;
       case 'texel':
         needed[from[0]] |= all(2);
+        break;
+      case 'library':
+        // A number may stand for a whole vector.
+        for (const arg of from) needed[arg] |= node.each && values[arg].length > 1 ? mask : all(values[arg].length);
+        break;
+      case 'select':
+        needed[from[0]] |= mask;
+        break;
+      case 'loop':
+        needed[from[0]] = 1;
+        needed[from[1]] = 1;
         break;
       case 'element':
       case 'if':

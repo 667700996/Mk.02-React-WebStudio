@@ -19,6 +19,14 @@ $bp-lg: 1200px;
   @media (prefers-reduced-motion: no-preference) { @content; }
 }
 
+/// A link among words, told from them by a line and not by colour alone.
+@mixin inline-link {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
+}
+
 @mixin hover {
   @media (hover: hover) and (pointer: fine) { @content; }
 }

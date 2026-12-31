@@ -1,7 +1,7 @@
 %%{init: {'theme':'base','fontFamily':'Helvetica, Arial, sans-serif','look':'classic','themeCSS':'.messageLine0, .messageLine1, .actor-line, .loopLine { stroke-width: 3px !important; }','themeVariables':{'fontSize':'14px','actorBkg':'#f4f4f2','actorBorder':'#8b8b92','actorTextColor':'#111112','actorLineColor':'#8b8b92','signalColor':'#8b8b92','signalTextColor':'#111112','labelBoxBkgColor':'#f4f4f2','labelBoxBorderColor':'#8b8b92','labelTextColor':'#111112','loopTextColor':'#5c5c62','noteBkgColor':'#ffe3d6','noteBorderColor':'#ff4f00','noteTextColor':'#111112','activationBkgColor':'#ffe3d6','activationBorderColor':'#ff4f00','sequenceNumberColor':'#111112'}}}%%
 sequenceDiagram
   accTitle: Field boot sequence
-  accDescr: The page hydrates, waits for idle, transfers an OffscreenCanvas to the worker, which starts WebGPU or WebGL2 and reports ready, or reports unsupported so the page retries once on the main thread.
+  accDescr: The page hydrates, waits for idle, transfers an OffscreenCanvas to the worker, which starts WebGPU or WebGL2 and reports ready, or reports unsupported so the page tries the main thread, and then a worker without a GPU.
   participant P as Page (prerendered)
   participant F as Field.tsx
   participant W as field.worker.ts
@@ -20,6 +20,6 @@ sequenceDiagram
       W-->>F: tier · reason, on each change
     else no GPU context in the worker
       W-->>F: unsupported
-      Note over F,W: retries once on the main thread
+      Note over F,W: tries the main thread,<br/>then a worker without a GPU
     end
     F->>W: resize · pointer · theme ·<br/>motion · visible · dispose

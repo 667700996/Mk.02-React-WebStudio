@@ -18,8 +18,8 @@ import { pause } from './screen.ts';
 import { uniformsFor, type StepInput } from './twin.ts';
 
 const POINTS = 512;
-/** Milliseconds of forecasting in one go, so that the field goes on moving meanwhile. */
-const SLICE = 5;
+/** Milliseconds of forecasting in one go: the field goes on moving meanwhile, and the forecast is there before much has come of it. */
+const SLICE = 12;
 /** Of the ring, as a share of the field's height. */
 const RADIUS = 0.012;
 

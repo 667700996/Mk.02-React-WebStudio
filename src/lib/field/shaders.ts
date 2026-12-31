@@ -1,9 +1,9 @@
 /**
  * # Field shaders
  *
- * Three small GLSL ES 3.00 programs. The simulation never touches the CPU: particle state
- * lives in GPU buffers and is advanced by a vertex shader whose outputs are captured with
- * transform feedback, then fed straight back in as the next frame's input.
+ * Small GLSL ES 3.00 programs. On a GPU, particle state lives in its buffers and is advanced by
+ * a vertex shader whose outputs are captured with transform feedback, then fed straight back in
+ * as the next frame's input. Without one the same programs run as WebAssembly (`software.ts`).
  *
  * Each particle is one `vec4`: position (xy, in unit space), age (z, 0 → 1), seed (w).
  */
@@ -233,5 +233,23 @@ out vec4 color;
 
 void main() {
   color = max(texture(u_previous, v_uv) * u_decay - vec4(1.5 / 255.0), vec4(0.0));
+}
+`;
+
+/**
+ * What a browser does with the canvas of a GPU and leaves undone for pixels from memory: those must
+ * come with the colour as it was before it was multiplied by its alpha. Only `software.ts` needs it.
+ */
+export const straightenFragment = /* glsl */ `#version 300 es
+precision mediump float;
+
+uniform sampler2D u_picture;
+
+in vec2 v_uv;
+out vec4 color;
+
+void main() {
+  vec4 ink = texture(u_picture, v_uv);
+  color = vec4(ink.rgb / max(ink.a, 1.0 / 255.0), ink.a);
 }
 `;

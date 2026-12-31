@@ -13,6 +13,12 @@ export function isTypingContext(event: KeyboardEvent) {
   );
 }
 
+/** Where an arrow key points, y up. Shift goes further. Null for any other key. */
+export function arrowOf({ key, shiftKey }: Pick<KeyboardEvent, 'key' | 'shiftKey'>, further: number): [x: number, y: number] | null {
+  const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[key];
+  return way ? [way[0] * (shiftKey ? further : 1), way[1] * (shiftKey ? further : 1)] : null;
+}
+
 export const hasModifier = (event: KeyboardEvent) => event.metaKey || event.ctrlKey || event.altKey;
 
 /**

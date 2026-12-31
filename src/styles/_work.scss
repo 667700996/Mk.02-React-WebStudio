@@ -56,6 +56,13 @@
   }
 
   &__column { fill: var(--fg-3); }
+
+  // The drawing shrinks with its frame, and its words must not.
+  @container (max-width: 480px) {
+    &__column, &__node-label { font-size: 20px; }
+    &__column { text-anchor: middle; }
+    &__readout, &__leader { display: none; } // Too long for the room there.
+  }
 }
 
 // HALO is a scene; let the frame breathe wider.

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useLayer } from '@/components/trace/useLayer';
 import type { FieldTheme } from '@/lib/field/protocol';
-import type { Folds, FoldsReading } from '@/lib/trace/folds';
 import type { Shader } from '@/lib/shader/ir';
+import type { Folds, FoldsReading } from '@/lib/trace/folds';
 import type { Moment } from '@/lib/trace/map';
 import type { Ring } from '@/lib/trace/ring';
 import type { Language } from '@/lib/trace/twin';
@@ -11,26 +12,23 @@ export const HORIZON = { min: 2, max: 12, start: 8 };
 /** What became of the ring, in words that change a few times a second at most. */
 export type RingReading = Pick<Ring, 'stretched' | 'foretold' | 'seconds' | 'age'>;
 
-const REPORT_EVERY = 100;
-
 /** The folds under the particles, and the ring that puts them to the test. */
 export function useFolds(canvas: RefObject<HTMLCanvasElement | null>, outline: RefObject<SVGPathElement | null>) {
   const foldsRef = useRef<Folds | null>(null);
   /** The one being made, so that a second visit in the meantime does not make another. */
   const comingRef = useRef<Promise<Folds | null> | null>(null);
-  const momentRef = useRef<Moment | null>(null);
   const ringRef = useRef<Ring | null>(null);
+  const dropsRef = useRef(0);
   const openRef = useRef(false);
   const horizonRef = useRef(HORIZON.start);
   const flowRef = useRef<Shader | undefined>(undefined);
-  const reportedRef = useRef(0);
-  const dropsRef = useRef(0);
   const tornRef = useRef<{ x: number; y: number } | null>(null);
+  /** A ring was asked for before anybody knew where the flow tears. */
+  const waitingRef = useRef(false);
+  const { momentRef, looksRef, trouble, setTrouble, due, soon } = useLayer();
   const [horizon, setHorizonState] = useState(HORIZON.start);
   const [reading, setReading] = useState<FoldsReading | null>(null);
   const [ring, setRing] = useState<RingReading | null>(null);
-  const [failed, setFailed] = useState(false);
-  const looksRef = useRef<{ theme?: FieldTheme; size?: [number, number, number] }>({});
 
   useEffect(() => () => {
     openRef.current = false;
@@ -47,12 +45,21 @@ export function useFolds(canvas: RefObject<HTMLCanvasElement | null>, outline: R
     path.setAttribute('d', line && `${line}Z`);
   }, [outline]);
 
-  const tell = useCallback((now = performance.now()) => {
-    if (now - reportedRef.current < REPORT_EVERY) return;
-    reportedRef.current = now;
+  const tell = useCallback(() => {
+    if (!due()) return;
     const { stretched, foretold, seconds, age } = ringRef.current!;
     setRing({ stretched, foretold, seconds, age });
-  }, []);
+  }, [due]);
+
+  /** Takes the ring out, and with it whatever was asked about it. */
+  const forget = useCallback(() => {
+    dropsRef.current += 1;
+    waitingRef.current = false;
+    ringRef.current?.forget();
+    ringRef.current = null;
+    trace();
+    setRing(null);
+  }, [trace]);
 
   /** Each step of the field moves the ring as well. A repeated moment is only drawn again. */
   const show = useCallback((moment: Moment) => {
@@ -65,47 +72,52 @@ export function useFolds(canvas: RefObject<HTMLCanvasElement | null>, outline: R
     if (ring.age < ring.seconds) ring.advance(moment.input);
     trace();
     tell();
-  }, [trace, tell]);
+  }, [momentRef, trace, tell]);
 
   /** Drops a ring: where it is told, or on a line where the flow tears. */
   const drop = useCallback(async (at?: { x: number; y: number }) => {
-    const [moment, place] = [momentRef.current, at ?? tornRef.current];
-    if (!moment || !place) return;
-    ringRef.current?.forget();
-    const drop = ++dropsRef.current;
-    const { dropRing } = await import('@/lib/trace/ring');
-    const ring = await dropRing(moment.input, place.x, place.y, horizonRef.current, flowRef.current);
-    if (!openRef.current || drop !== dropsRef.current) return;
+    const place = at ?? tornRef.current;
+    forget();
+    if (!place) return void (waitingRef.current = true);
+    const mine = dropsRef.current;
+    const code = await import('@/lib/trace/ring').catch(() => null);
+    if (!code) return setTrouble('offline');
+    if (!momentRef.current || mine !== dropsRef.current) return;
+    const ring = await code.dropRing(momentRef.current.input, place.x, place.y, horizonRef.current, flowRef.current);
+    if (!openRef.current || mine !== dropsRef.current) return ring.forget();
     ringRef.current = ring;
     trace();
     const report = () => {
       if (ringRef.current !== ring) return;
-      reportedRef.current = 0;
+      soon();
       tell();
     };
     report();
     void ring.forecast.then(report); // Also when the field stands still.
-  }, [trace, tell]);
+  }, [forget, momentRef, setTrouble, soon, trace, tell]);
 
   const close = useCallback(() => {
     openRef.current = false;
     foldsRef.current?.clear();
-    ringRef.current?.forget();
-    ringRef.current = null;
-    trace();
-    setRing(null);
+    tornRef.current = null;
+    forget();
     setReading(null);
-  }, [trace]);
+    setTrouble(null);
+  }, [forget, setTrouble]);
 
   const open = useCallback(async () => {
     openRef.current = true;
-    comingRef.current ??= import('@/lib/trace/folds').then(({ createFolds }) => canvas.current && createFolds(canvas.current, (next) => {
+    const code = await import('@/lib/trace/folds').catch(() => null);
+    if (!openRef.current) return;
+    if (!code || !canvas.current) return setTrouble('offline');
+    comingRef.current ??= code.createFolds(canvas.current, (next) => {
       tornRef.current = next.torn;
       setReading(next);
-    }));
-    const folds = await comingRef.current.catch(() => null); // The driver may refuse. The panel says so.
+      if (waitingRef.current) void drop();
+    }).catch(() => null);
+    const folds = await comingRef.current;
     if (!openRef.current) return;
-    if (!folds) return setFailed(true);
+    if (!folds) return setTrouble('unsupported');
     foldsRef.current = folds;
     const { theme, size } = looksRef.current;
     if (theme) folds.setTheme(theme);
@@ -113,35 +125,32 @@ export function useFolds(canvas: RefObject<HTMLCanvasElement | null>, outline: R
     if (!openRef.current) return;
     if (size) folds.resize(...size);
     if (momentRef.current) folds.show(momentRef.current.input);
-  }, [canvas]);
+  }, [canvas, drop, looksRef, momentRef, setTrouble]);
 
   const setTheme = useCallback((theme: FieldTheme) => {
     looksRef.current.theme = theme;
     if (openRef.current) foldsRef.current?.setTheme(theme);
-  }, []);
+  }, [looksRef]);
   const resize = useCallback((...size: [number, number, number]) => {
     looksRef.current.size = size;
     // A field that stands still sends no new moment, and yet its shape has changed.
     if (momentRef.current) momentRef.current = { ...momentRef.current, input: { ...momentRef.current.input, aspect: size[0] / Math.max(1, size[1]) } };
     if (openRef.current) foldsRef.current?.resize(...size);
-  }, []);
+  }, [looksRef, momentRef]);
   /** Another flow: another picture, and what the ring was told no longer holds. */
   const setFlow = useCallback((shader: Shader) => {
     flowRef.current = shader;
-    dropsRef.current += 1;
-    ringRef.current?.forget();
-    ringRef.current = null;
-    trace();
-    setRing(null);
+    tornRef.current = null;
+    forget();
     if (openRef.current) void foldsRef.current?.setFlow(shader);
-  }, [trace]);
+  }, [forget]);
   const setHorizon = useCallback((seconds: number) => {
     horizonRef.current = seconds;
     setHorizonState(seconds);
     foldsRef.current?.setHorizon(seconds);
   }, []);
 
-  return { horizon, reading, ring, failed, open, close, show, drop, setTheme, resize, setHorizon, setFlow };
+  return { horizon, reading, ring, trouble, open, close, show, drop, setTheme, resize, setHorizon, setFlow };
 }
 
 /** The derivative that draws the folds, as text, while it is wanted. */

@@ -20,7 +20,7 @@ export type FieldInit = {
   theme: FieldTheme;
   reducedMotion: boolean;
   tier: number;
-  /** Force a backend — `?field=webgl2` in the URL — for comparison and debugging. */
+  /** Force a backend: the last resort does it, and `?field=webgl2` in the URL, for comparison and debugging. */
   prefer?: FieldApi;
   /** Another flow than the site's own, from a link. */
   simulation?: Simulation;
@@ -44,7 +44,7 @@ export type FieldStats = {
   fps: number;
   /** 95th-percentile frame interval over the last report, ms. */
   frameP95: number;
-  /** GPU time per frame from timer queries, ms; null where the extension is unavailable. */
+  /** GPU time per frame from timer queries, ms; null where the extension is unavailable. Without a GPU, the time it all takes. */
   gpuMs: number | null;
   particles: number;
   tier: number;

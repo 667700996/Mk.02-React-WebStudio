@@ -57,11 +57,11 @@ export const portfolioProjects: PortfolioProject[] = [
     challenge:
       'Generative brands often produce novelty without recognition. The task is to create a system that could change continuously and still feel authored, coherent, and unmistakably itself.',
     idea:
-      'Build identity from constraints, not fixed assets. Type, color, tempo, and spatial behavior live inside a controlled grammar whose parameters react to sound and context in real time.',
+      'Build identity from constraints, not fixed assets. Type, colour, tempo, and spatial behaviour live inside a controlled grammar whose parameters react to sound and context in real time.',
     study:
       'FLUX is a concept. What exists is the wordmark at the top of this page: four letters on one variable weight axis, moved by a travelling wave or by the pointer, with tempo, amplitude, and phase left open. It does not listen to sound.',
     principles: [
-      { number: '01', title: 'Recognition through behavior', body: 'A consistent rhythm can be more ownable than a fixed arrangement.' },
+      { number: '01', title: 'Recognition through behaviour', body: 'A consistent rhythm can be more ownable than a fixed arrangement.' },
       { number: '02', title: 'Designed unpredictability', body: 'Every parameter has boundaries that protect the identity under stress.' },
       { number: '03', title: 'One engine, many surfaces', body: 'The same logic is meant to scale from a favicon pulse to a room-sized canvas.' },
     ],
@@ -81,7 +81,7 @@ export const portfolioProjects: PortfolioProject[] = [
     challenge:
       'AI interfaces often hide complexity behind a chat box. That simplicity is useful until the user needs to understand sources, compare alternatives, or challenge the system’s reasoning.',
     idea:
-      'Make intelligence navigable. Responses unfold as a visible reasoning landscape with sources, confidence, and alternatives organized into clear layers rather than buried behind modal UI.',
+      'Make intelligence navigable. Responses unfold as a visible reasoning landscape with sources, confidence, and alternatives organised into clear layers rather than buried behind modal UI.',
     study:
       'AXIOM is a concept. What exists is the map at the top of this page: six sources, four reasoning steps, and one answer, with one path lit at a time. No model stands behind it, and its confidence values are sample figures.',
     principles: [

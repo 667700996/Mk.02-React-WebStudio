@@ -17,6 +17,9 @@ import { uniformsFor } from '../src/lib/trace/twin.ts';
 import { forAll, gen, mulberry32 } from './support/property.ts';
 import { randomShader } from './support/shaders.ts';
 
+/** What is level between its jumps. */
+const JUMPS = new Set(['floor', '<', '<=', '==']);
+
 const DIRECTION = ['to x', 'to y', 'to age', 'to seed'];
 
 /** Runs a graph in double precision: rounding would drown a small difference. */
@@ -36,24 +39,41 @@ function precisely({ nodes }: Pick<Graph, 'nodes'>, inputs: Record<string, numbe
   return values;
 }
 
-/** The derivative along a direction, by the rule and by moving a little both ways. Null at a jump or a corner. */
+/**
+ * The derivative along a direction, by the rule and by moving a little both ways. Null where there is
+ * a jump on the way, or a corner, and where the measurement is too coarse to say: a difference is only
+ * as fine as the last bit of the largest number that was rounded on the way to it.
+ */
 function compare(shader: Shader, nameOf: InputName, inputs: Record<string, number>, direction: number[]) {
   const graph = createGraph();
   const { roots } = meaning(shader, graph, nameOf);
+  /** The nodes that a result came by: of a choice, only the side that was taken. */
+  const wayTo = (root: number, values: number[]) => {
+    const way = new Set([root]);
+    for (const i of way) {
+      const { op, args } = graph.nodes[i];
+      for (const arg of op === 'select' ? [args[0], args[values[args[0]] ? 1 : 2]] : args) way.add(arg);
+    }
+    return [...way];
+  };
   const { roots: slopes } = meaning(derive(shader), graph, (variable, k) => (variable.name === ALONG ? DIRECTION[k] : nameOf(variable, k)));
   const at = (step: number) => {
     const values = precisely(graph, { ...inputs, ...Object.fromEntries(STATE.map((name, k) => [name, inputs[name] + direction[k] * step])), ...Object.fromEntries(DIRECTION.map((name, k) => [name, direction[k]])) });
-    return { result: roots.map((root) => values[root]), slope: slopes.map((root) => values[root]) };
+    const ways = roots.map((root) => wayTo(root, values));
+    // Whole numbers are exact in a double, as those in the hash of the noise.
+    const largest = ways.map((way) => way.reduce((most, i) => (Number.isSafeInteger(values[i]) ? most : Math.max(most, Math.abs(values[i]))), 0));
+    return { result: roots.map((root) => values[root]), slope: slopes.map((root) => values[root]), largest, jumps: ways.map((way) => way.flatMap((i) => (JUMPS.has(graph.nodes[i].op) ? [values[i]] : [])).join()) };
   };
-  const { slope } = at(0);
+  const { slope, largest } = at(0);
   const around = (step: number) => {
-    const [ahead, back] = [at(step).result, at(-step).result];
-    return ahead.map((value, k) => (value - back[k]) / (2 * step));
+    const [ahead, back] = [at(step), at(-step)];
+    return ahead.result.map((value, k) => (ahead.jumps[k] === back.jumps[k] ? (value - back.result[k]) / (2 * step) : NaN));
   };
   const [near, nearer] = [around(1e-5), around(5e-6)];
   return slope.map((value, k) => {
     const smooth = Number.isFinite(value) && Math.abs(near[k] - nearer[k]) <= 1e-6 * (1 + Math.abs(nearer[k]));
-    return smooth ? { value, measured: nearer[k] } : null;
+    const fine = (largest[k] * Number.EPSILON) / 5e-6 <= 1e-4 * (1 + Math.abs(value));
+    return smooth && fine ? { value, measured: nearer[k] } : null;
   });
 }
 

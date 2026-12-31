@@ -1,24 +1,16 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { parseColor } from '@/lib/color';
+import { firstAttempt, nextAttempt, type Attempt } from '@/lib/field/attempts';
 import type { FieldApi, Simulation } from '@/lib/field/backend';
 import { initialTier } from '@/lib/field/governor';
-import type { FieldInit, FieldSize, FieldTheme, FromField, ToField } from '@/lib/field/protocol';
+import type { FieldInit, FieldSize, FromField, ToField } from '@/lib/field/protocol';
+import { followTheme, readTheme } from '@/lib/fieldTheme';
 import { followFlowLinks, hasFlow } from '@/lib/linkedFlow';
 import { publishFieldStats, publishGuestFlow } from '@/lib/field/stats';
 import { motionPaused } from '@/lib/motion';
 
 const REDUCED = '(prefers-reduced-motion: reduce)';
-const DARK = '(prefers-color-scheme: dark)';
-
-function readTheme(): FieldTheme {
-  const style = getComputedStyle(document.documentElement);
-  return {
-    ink: parseColor(style.getPropertyValue('--fg')) ?? [0.07, 0.07, 0.07],
-    accent: parseColor(style.getPropertyValue('--accent')) ?? [1, 0.31, 0],
-  };
-}
 
 const measure = (element: Element): FieldSize => {
   const { width, height } = element.getBoundingClientRect();
@@ -26,12 +18,12 @@ const measure = (element: Element): FieldSize => {
 };
 
 /**
- * `?field=webgl2`, `?field=main` or `?field=webgl2,main` force a backend or the main thread —
+ * `?field=webgl2`, `?field=wasm`, `?field=main` or `?field=webgl2,main` force a backend or the main thread —
  * so every path the field can take on some device can be seen on this one.
  */
 function overrides(): { prefer?: FieldApi; mainThread: boolean } {
   const values = (new URLSearchParams(window.location.search).get('field') ?? '').split(',');
-  const prefer = values.find((value): value is FieldApi => value === 'webgl2' || value === 'webgpu');
+  const prefer = values.find((value): value is FieldApi => value === 'webgl2' || value === 'webgpu' || value === 'wasm');
   return { prefer, mainThread: values.includes('main') };
 }
 
@@ -61,24 +53,25 @@ function whenIdle(callback: () => void) {
 /**
  * An ambient GPU particle field: tens of thousands of particles advected through curl noise,
  * stirred by the pointer. Simulated by WebGPU compute or WebGL2 transform feedback, in a worker
- * on an OffscreenCanvas where supported, on the main thread otherwise, and not at all without
- * a GPU API — the page is complete without it.
+ * on an OffscreenCanvas where supported, on the main thread otherwise. Without a GPU API a worker
+ * computes it all in WebAssembly, and where that is impossible too, the page is complete without it.
  */
 export default function Field() {
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const host = hostRef.current;
-    if (!host || (typeof WebGL2RenderingContext === 'undefined' && !('gpu' in navigator))) return;
+    if (!host) return;
+    const canTransfer = 'transferControlToOffscreen' in HTMLCanvasElement.prototype && typeof Worker !== 'undefined';
 
     let disposed = false;
     let init: FieldInit | null = null;
     let worker: Worker | null = null;
-    let fellBack = false;
-    let recovered = false;
+    /** How it is being drawn now: a new object for every try, so that late news of an old one is known by it. */
+    let attempt: Attempt | null = null;
     const teardown: Array<() => void> = [];
 
-    // The transport changes over the field's life (worker → main-thread fallback), and the
+    // The transport changes over the field's life (see `attempts.ts`), and the
     // main-thread loop only exists after its chunk loads. Messages that describe *state* are
     // remembered and replayed into whichever transport attaches next, so none are ever lost;
     // pointer moves are transient and simply dropped while nothing is listening.
@@ -96,8 +89,8 @@ export default function Field() {
 
     /** What came with the link. Whether it is in force the field says, once it runs. */
     let flow: Awaited<ReturnType<typeof linkedFlow>>;
-    const receive = (message: FromField) => {
-      if (disposed) return;
+    const receiver = (from: Attempt) => (message: FromField) => {
+      if (disposed || from !== attempt) return;
       switch (message.type) {
         case 'ready':
           host.dataset.state = 'ready';
@@ -107,29 +100,14 @@ export default function Field() {
           publishFieldStats(message.stats);
           break;
         case 'unsupported':
-          // Some engines have OffscreenCanvas but no GPU context inside a worker (or blocklist
-          // one there): before giving up, try once more on the main thread with a fresh canvas.
-          if (worker && !fellBack) {
-            fallBack();
-            break;
-          }
-          giveUp();
+          begin(nextAttempt(from, null, canTransfer));
           break;
         case 'failed':
-          // WebGPU is gone for good, and a canvas never changes API: start over on a fresh one, once.
-          if (message.api === 'webgpu' && !recovered) recover();
-          else giveUp();
+          begin(nextAttempt(from, message.api, canTransfer));
           break;
         case 'tier':
           break;
       }
-    };
-
-    const giveUp = () => {
-      transport = null;
-      host.dataset.state = 'unsupported';
-      host.replaceChildren();
-      publishFieldStats(null);
     };
 
     const createCanvas = () => {
@@ -139,51 +117,46 @@ export default function Field() {
       return canvas;
     };
 
-    /** Fallback: the same loop, on this thread, loaded only when it is needed. */
-    const startOnMainThread = async () => {
-      const { runField } = await import('@/lib/field/loop');
-      if (disposed || !init) return;
-      const controller = runField(createCanvas(), init, receive, 'main');
-      attach((message) => controller.handle(message));
-      teardown.push(() => controller.handle({ type: 'dispose' }));
-    };
-
-    function fallBack() {
-      fellBack = true;
-      transport = null;
+    /** Draws it this way from now on, on a fresh canvas, or not at all. */
+    function begin(next: Attempt | null) {
       worker?.terminate();
       worker = null;
-      void startOnMainThread();
-    }
-
-    /** WebGPU failed under a running field: the same thread again, on WebGL2. */
-    function recover() {
-      recovered = true;
       transport = null;
+      attempt = next;
       delete host!.dataset.state;
       publishFieldStats(null);
-      init = { ...init!, prefer: 'webgl2' };
-      if (worker) {
-        worker.terminate();
-        startInWorker();
-      } else void startOnMainThread();
+      if (!next) {
+        host!.dataset.state = 'unsupported';
+        host!.replaceChildren();
+      } else if (next.thread === 'worker') startInWorker(next);
+      else void startOnMainThread(next);
     }
 
-    const startInWorker = () => {
-      const canvas = createCanvas();
-      const offscreen = canvas.transferControlToOffscreen();
+    /** The same loop, on this thread, loaded only when it is needed. */
+    async function startOnMainThread(mine: Attempt) {
+      const field = await import('@/lib/field/loop').catch(() => null);
+      if (disposed || mine !== attempt) return;
+      if (!field) return begin(nextAttempt(mine, null, canTransfer));
+      const controller = field.runField(createCanvas(), { ...init!, prefer: mine.prefer }, receiver(mine), 'main');
+      attach((message) => controller.handle(message));
+      teardown.push(() => controller.handle({ type: 'dispose' }));
+    }
+
+    function startInWorker(mine: Attempt) {
+      const offscreen = createCanvas().transferControlToOffscreen();
       const thread = new Worker(new URL('../lib/field/field.worker.ts', import.meta.url), {
         type: 'module',
         name: 'field',
       });
       worker = thread;
+      const receive = receiver(mine);
       thread.onmessage = (event: MessageEvent<FromField>) => receive(event.data);
-      // A worker that cannot start (old engine, blocked by policy) falls back rather than failing.
+      // A worker that cannot start (old engine, blocked by policy) counts as one without a GPU.
       thread.onerror = (event) => {
         event.preventDefault();
-        if (!disposed && !fellBack && host.dataset.state !== 'ready') fallBack();
+        if (host!.dataset.state !== 'ready') receive({ type: 'unsupported', reason: event.message });
       };
-      thread.postMessage({ type: 'init', canvas: offscreen, ...init! } satisfies ToField, [offscreen]);
+      thread.postMessage({ type: 'init', canvas: offscreen, ...init!, prefer: mine.prefer } satisfies ToField, [offscreen]);
       // The worker queues internally until its backend is ready, so it can take messages at once.
       attach((message) => thread.postMessage(message));
       teardown.push(() => {
@@ -191,7 +164,7 @@ export default function Field() {
         // Let the worker release its context gracefully, but never outlive the page.
         setTimeout(() => thread.terminate(), 1000);
       });
-    };
+    }
 
     const boot = async () => {
       flow = await linkedFlow();
@@ -207,13 +180,10 @@ export default function Field() {
           memory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
           coarse,
         }),
-        prefer: forced.prefer,
         simulation: flow?.simulation,
       };
 
-      const canTransfer = 'transferControlToOffscreen' in HTMLCanvasElement.prototype && typeof Worker !== 'undefined';
-      if (canTransfer && !forced.mainThread) startInWorker();
-      else void startOnMainThread();
+      begin(firstAttempt({ gpu: typeof WebGL2RenderingContext !== 'undefined' || 'gpu' in navigator, transfer: canTransfer, ...forced }));
 
       // ── Everything the loop needs to know, and nothing more. ──
       let resizeFrame = 0;
@@ -225,18 +195,14 @@ export default function Field() {
 
       let intersecting = false;
       const syncVisibility = () => send({ type: 'visible', visible: intersecting && document.visibilityState === 'visible' });
-      const visibility = new IntersectionObserver(([entry]) => {
-        intersecting = entry.isIntersecting;
+      const visibility = new IntersectionObserver((entries) => {
+        intersecting = entries.at(-1)!.isIntersecting; // Several may come at once: the last is how it is now.
         syncVisibility();
       });
       visibility.observe(host);
       document.addEventListener('visibilitychange', syncVisibility);
 
-      const syncTheme = () => send({ type: 'theme', theme: readTheme() });
-      const themeObserver = new MutationObserver(syncTheme);
-      themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-      const darkQuery = matchMedia(DARK);
-      darkQuery.addEventListener('change', syncTheme);
+      const unfollowTheme = followTheme((theme) => send({ type: 'theme', theme }));
 
       const reducedQuery = matchMedia(REDUCED);
       const syncMotion = () => send({ type: 'motion', reduced: reducedQuery.matches || motionPaused.get() });
@@ -274,11 +240,10 @@ export default function Field() {
       teardown.push(() => {
         resizer.disconnect();
         visibility.disconnect();
-        themeObserver.disconnect();
+        unfollowTheme();
         cancelAnimationFrame(resizeFrame);
         cancelAnimationFrame(pointerFrame);
         document.removeEventListener('visibilitychange', syncVisibility);
-        darkQuery.removeEventListener('change', syncTheme);
         reducedQuery.removeEventListener('change', syncMotion);
         unsubscribeMotion();
         window.removeEventListener('pointermove', onPointerMove);

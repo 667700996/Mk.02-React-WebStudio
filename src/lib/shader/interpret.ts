@@ -15,7 +15,9 @@
  * a little less than exactly.
  */
 
-import { LAST_SIGNED, LAST_UNSIGNED, type Expr, type Func, type Operator, type Scalar, type Shader, type Statement, type Type, type Variable } from './ir.ts';
+import { cos, exp, sin } from './elementary.ts';
+import { rounded as f32, roundedBy, whole } from './rounding.ts';
+import { LAST_SIGNED, LAST_UNSIGNED, type Expr, type Fragment, type Func, type Operator, type Scalar, type Shader, type Span, type Statement, type Type, type Variable, type WiderExpr, type WiderStatement } from './ir.ts';
 
 type Values = readonly number[];
 
@@ -26,12 +28,12 @@ type Values = readonly number[];
  */
 type Join = { op: 'join'; start: number; end: number };
 
-export type TraceNode = Expr | Statement | Join;
+export type TraceNode = Expr | Statement | Join | WiderExpr | WiderStatement;
 
 export type Call = { func: Func; /** Index of the calling call, or −1. */ parent: number; /** Event of each argument. */ args: number[] };
 
-export type Trace = {
-  shader: Shader;
+export type Trace<S extends Shader | Fragment = Shader> = {
+  shader: S;
   nodes: TraceNode[];
   values: Values[];
   /** The events each event read. Always earlier ones, so event order is a topological order. */
@@ -53,11 +55,11 @@ export type Invocation = {
   index?: number;
   /** What the pipeline hands to this invocation, by slot. */
   inputs?: Readonly<Record<string, Values>>;
+  /** What if? Other values than these expressions would have had, by how often each had been evaluated before. */
+  turned?: ReadonlyMap<TraceNode, ReadonlyMap<number, Values>>;
   /** The one texture a shader here reads: its size, and what it holds at a whole-numbered place. */
   texture?: { width: number; height: number; at(x: number, y: number): Values };
 };
-
-const f32 = Math.fround;
 
 /** Brings a JavaScript number into the range of a shader type, as a conversion would. */
 export function cast(value: number, to: Scalar, from: Scalar = 'f32'): number {
@@ -101,9 +103,7 @@ export const componentwise = {
   floor: (x: number) => Math.floor(x),
   abs: (x: number) => Math.abs(x),
   fract: (x: number) => f32(x - Math.floor(x)),
-  exp: (x: number) => f32(Math.exp(x)),
-  sin: (x: number) => f32(Math.sin(x)),
-  cos: (x: number) => f32(Math.cos(x)),
+  exp: roundedBy(exp, Math.exp), sin: roundedBy(sin, Math.sin), cos: roundedBy(cos, Math.cos),
   sqrt: (x: number) => f32(Math.sqrt(x)),
   min: (a: number, b: number) => Math.min(a, b),
   max: (a: number, b: number) => Math.max(a, b),
@@ -117,33 +117,64 @@ export const componentwise = {
 } as const;
 
 /** Variables a list of statements may assign, nested branches included. */
-const assigned = new WeakMap<Statement, Variable[]>();
-function assignedBy(statement: Statement): Variable[] {
-  if (statement.op === 'set') return [statement.variable];
-  if (statement.op !== 'if') return [];
+const assigned = new WeakMap<object, Variable[]>();
+export function assignedBy(given: Statement): Variable[] {
+  const statement = given as Statement | WiderStatement;
   let found = assigned.get(statement);
   if (!found) {
-    found = [...new Set([...statement.then, ...statement.otherwise].flatMap(assignedBy))];
+    const list = statement.op === 'set' ? [statement.variable, ...handedBack(statement.value)]
+      : statement.op === 'if' ? [...handedBack(statement.condition), ...[...statement.then, ...statement.otherwise].flatMap(assignedBy)]
+      : statement.op === 'loop' ? [...handedBack(statement.condition), statement.counter, ...statement.body.flatMap(assignedBy)]
+      : statement.op === 'do' ? handedBack(statement.call) : statement.op === 'return' && statement.value ? handedBack(statement.value) : [];
+    found = [...new Set(list)];
     assigned.set(statement, found);
   }
   return found;
 }
 
-const returns = (statements: Statement[]): boolean =>
-  statements.some((statement) => statement.op === 'return' || (statement.op === 'if' && (returns(statement.then) || returns(statement.otherwise))));
+/** What an expression writes to: the calls in it hand values back, and may set the shader's output. */
+const handed = new WeakMap<object, Variable[]>();
+function handedBack(expr: Expr): Variable[] {
+  let found = handed.get(expr);
+  if (!found) handed.set(expr, (found = findHandedBack(expr)));
+  return found;
+}
+
+const outputsOf = (func: Func) => [...new Set(func.body.flatMap(assignedBy))].filter(({ space }) => space === 'output');
+
+function findHandedBack(given: Expr): Variable[] {
+  const expr = given as Expr | WiderExpr;
+  switch (expr.op) {
+    case 'const': case 'read': case 'element': case 'texel': return [];
+    case 'binary': return [...handedBack(expr.left), ...handedBack(expr.right)];
+    case 'select': return [expr.condition, expr.yes, expr.no].flatMap(handedBack);
+    case 'construct': return expr.parts.flatMap(handedBack);
+    case 'call': return [...expr.args.flatMap(handedBack), ...(expr.back ?? []).flatMap((place) => (place ? [place.variable] : [])), ...outputsOf(expr.callee)];
+    case 'builtin': case 'library': return expr.args.flatMap(handedBack);
+    default: return handedBack(expr.of);
+  }
+}
+
+/** Whether statements can end early what they are in: the function, or the round of a loop. */
+const escapes = (statements: Statement[], round = true): boolean =>
+  (statements as Array<Statement | WiderStatement>).some((statement) => statement.op === 'return' || (round && statement.op === 'leave')
+    || (statement.op === 'if' && (escapes(statement.then, round) || escapes(statement.otherwise, round))) || (statement.op === 'loop' && escapes(statement.body, false)));
+
+/** Events that a run may have. A step of the field has 3,700. */
+const MOST_EVENTS = 1_000_000;
 
 const zeros = ({ size }: Type) => Array<number>(size).fill(0);
 
-export type Run = {
+export type Run<S extends Shader | Fragment = Shader> = {
   /** The particle's new state, from a shader that updates one. */
   state: number[];
   /** What it hands on to the pipeline, by slot. */
   outputs: Record<string, Values>;
-  trace: Trace;
+  trace: Trace<S>;
 };
 
 /** Runs `shader` once, and keeps the full trace. */
-export function interpret(shader: Shader, { uniforms, state = [], index = 0, inputs = {}, texture }: Invocation): Run {
+export function interpret<S extends Shader | Fragment = Shader>(shader: S, { uniforms, state = [], index = 0, inputs = {}, texture, turned }: Invocation): Run<S> {
   const nodes: TraceNode[] = [];
   const values: Values[] = [];
   const sources: number[][] = [];
@@ -151,6 +182,8 @@ export function interpret(shader: Shader, { uniforms, state = [], index = 0, inp
   const owner: number[] = [];
   const calls: Call[] = [];
   const steps: number[] = [];
+  /** How often each expression has had a value, where that matters. */
+  const evaluated = new Map<TraceNode, number>();
 
   /** The event that last wrote each variable. A language without recursion needs no stack of these. */
   const written = new Map<Variable, number>();
@@ -160,6 +193,13 @@ export function interpret(shader: Shader, { uniforms, state = [], index = 0, inp
   let result = particle(index);
 
   function record(node: TraceNode, value: Values, from: number[]): number {
+    if (nodes.length === MOST_EVENTS) throw new RangeError('This run is too long to be written down');
+    const turn = turned?.get(node);
+    if (turn) {
+      const before = evaluated.get(node) ?? 0;
+      evaluated.set(node, before + 1);
+      value = turn.get(before) ?? value;
+    }
     nodes.push(node);
     values.push(value);
     sources.push(from);
@@ -185,10 +225,11 @@ export function interpret(shader: Shader, { uniforms, state = [], index = 0, inp
     return value.map((v) => cast(v, variable.type.scalar, variable.type.scalar));
   }
 
-  function evaluate(expr: Expr): number {
+  function evaluate(given: Expr): number {
+    const expr = given as Expr | WiderExpr;
     switch (expr.op) {
       case 'const':
-        return record(expr, expr.value, []);
+        return record(expr, whole() && expr.said !== undefined ? expr.value.map(() => expr.said!) : expr.value, []);
       case 'read': {
         const event = written.get(expr.variable);
         return record(expr, readVariable(expr.variable), event === undefined ? [] : [event]);
@@ -222,10 +263,10 @@ export function interpret(shader: Shader, { uniforms, state = [], index = 0, inp
       case 'binary': {
         const left = evaluate(expr.left);
         // && and || stop early: what was never evaluated had no say in the answer.
-        if ((expr.operator === '&&' && !values[left][0]) || (expr.operator === '||' && values[left][0])) {
-          return record(expr, values[left], [left]);
-        }
-        const right = evaluate(expr.right);
+        const stops = (expr.operator === '&&' && !values[left][0]) || (expr.operator === '||' && values[left][0]);
+        const right = stops ? left : /^(?:&&|\|\|)$/.test(expr.operator) ? under(left, () => evaluate(expr.right)) : evaluate(expr.right);
+        if (/^(?:&&|\|\|)$/.test(expr.operator)) join(handedBack(expr.right), expr, left);
+        if (stops) return record(expr, values[left], [left]);
         const { scalar } = expr.left.type;
         return record(expr, values[left].map((a, i) => operate(expr.operator, a, values[right][i], scalar)), [left, right]);
       }
@@ -244,48 +285,92 @@ export function interpret(shader: Shader, { uniforms, state = [], index = 0, inp
         return record(expr, parts.flatMap((event) => values[event]), parts);
       }
       case 'call': {
+        // What is only handed back has no value on the way in.
+        const args = expr.args.map((arg, i) => (expr.callee.params[i].handed === 'out' ? -1 : evaluate(arg)));
+        const { returned, ending } = invoke(expr.callee, args);
+        const event = returned < 0 ? -1 : record(expr, values[returned], [returned]);
+        // Whatever ended the function had a say in all that it leaves behind.
+        if ('constants' in shader) join(outputsOf(expr.callee), expr, ending);
+        under(ending, () => expr.back?.forEach((place, i) => {
+          const last = place && written.get(expr.callee.params[i]);
+          if (place && last !== undefined) steps.push(put({ ...expr.args[i], ...place, op: 'set', value: expr.args[i] } as Statement & { op: 'set' }, last!));
+        }));
+        return event;
+      }
+      case 'select': {
+        const condition = evaluate(expr.condition);
+        const chosen = under(condition, () => evaluate(values[condition][0] ? expr.yes : expr.no));
+        join([...handedBack(expr.yes), ...handedBack(expr.no)], expr, condition);
+        return record(expr, values[chosen], [chosen]); // The condition decided it, as an `if` would have.
+      }
+      case 'library': {
         const args = expr.args.map(evaluate);
-        const returned = invoke(expr.callee, args);
-        return record(expr, values[returned], [returned]);
+        return record(expr, expr.run(...args.map((event) => values[event])), args);
       }
     }
   }
 
-  /** Runs a function body and returns the event of its `return`, or −1 when it returns nothing. */
-  function invoke(func: Func, args: number[]): number {
+  /** Does something of which `event` decided whether it is done. */
+  function under<T>(event: number, task: () => T): T {
+    const outer = deciding;
+    deciding = event;
+    const result = task();
+    deciding = outer;
+    return result;
+  }
+
+  /** Runs a function body. `returned`: the event of its `return`, or −1 when it returns nothing. `ending`: what decided that it ended there. */
+  function invoke(func: Func, args: number[]): { returned: number; ending: number } {
     const outer = [current, deciding] as const;
     calls.push({ func, parent: current, args });
     current = calls.length - 1;
     func.params.forEach((param, i) => {
-      if (param.space === 'local') written.set(param, args[i]);
+      if (args[i] >= 0) written.set(param, args[i]);
+      else written.delete(param);
     });
     const returned = run(func.body);
+    const ending = deciding;
     [current, deciding] = outer;
-    return returned ?? -1;
+    return { returned: typeof returned === 'number' ? returned : -1, ending };
   }
 
-  /** Returns the event of the `return` that ended the block, or null when it ran to its end. */
-  function run(statements: Statement[]): number | null {
-    for (const statement of statements) {
+  /** Puts the value of an event into a variable, or into some of its components. */
+  function put(statement: Extract<Statement, { op: 'set' }>, value: number): number {
+    const { variable, indices } = statement;
+    const from = [value];
+    let next = values[value];
+    if (indices) {
+      const before = written.get(variable);
+      if (before !== undefined) from.push(before);
+      const whole = [...readVariable(variable)];
+      indices.forEach((component, i) => (whole[component] = values[value][i]));
+      next = whole;
+    }
+    const event = record(statement, next, from);
+    written.set(variable, event);
+    if (variable.space === 'output') result = [...next];
+    return event;
+  }
+
+  /** After code that may not have run, or not as often: what it could have changed depends on what decided it. */
+  function join(variables: Variable[], { start, end }: Span, decided = deciding) {
+    if (!variables.length) return;
+    under(decided, () => {
+      for (const variable of variables) {
+        const before = written.get(variable);
+        if (before !== undefined) written.set(variable, record({ op: 'join', start, end }, values[before], [before]));
+      }
+    });
+  }
+
+  /** Returns the event of the `return` that ended the block, how else it was left, or null when it ran to its end. */
+  function run(statements: Statement[]): number | 'break' | 'continue' | null {
+    for (const given of statements) {
+      const statement = given as Statement | WiderStatement;
       switch (statement.op) {
-        case 'set': {
-          const { variable, indices } = statement;
-          const value = evaluate(statement.value);
-          const from = [value];
-          let next = values[value];
-          if (indices) {
-            const before = written.get(variable);
-            if (before !== undefined) from.push(before);
-            const whole = [...readVariable(variable)];
-            indices.forEach((component, i) => (whole[component] = values[value][i]));
-            next = whole;
-          }
-          const event = record(statement, next, from);
-          steps.push(event);
-          written.set(variable, event);
-          if (variable.space === 'output') result = [...next];
+        case 'set':
+          steps.push(put(statement, evaluate(statement.value)));
           break;
-        }
         case 'store': {
           const at = evaluate(statement.index);
           const value = evaluate(statement.value);
@@ -308,20 +393,42 @@ export function interpret(shader: Shader, { uniforms, state = [], index = 0, inp
           deciding = event;
           const returned = run(values[condition][0] ? statement.then : statement.otherwise);
           if (returned !== null) return returned;
-          for (const variable of assignedBy(statement)) {
-            const before = written.get(variable);
-            if (before !== undefined) written.set(variable, record({ op: 'join', start: statement.start, end: statement.end }, values[before], [before]));
-          }
+          join(assignedBy(statement), statement);
           // Whatever follows an `if` that could have returned happens only because it did not.
-          if (!returns([statement])) deciding = outer;
+          if (!escapes([statement])) deciding = outer;
           break;
+        }
+        case 'do':
+          evaluate(statement.call);
+          break;
+        case 'leave':
+          return statement.how;
+        case 'loop': {
+          const outer = deciding;
+          for (put(statement.first as Extract<Statement, { op: 'set' }>, evaluate((statement.first as Extract<Statement, { op: 'set' }>).value)); ;) {
+            const counter = written.get(statement.counter)!;
+            const condition = evaluate(statement.condition);
+            // The event has the counter's value: it is what tells one round from another.
+            const event = record(statement, values[counter], [counter, condition]);
+            steps.push(event);
+            deciding = event;
+            if (!values[condition][0]) break;
+            const left = run(statement.body);
+            if (typeof left === 'number') return left;
+            if (left === 'break') break;
+            const { next } = statement as { next: Extract<Statement, { op: 'set' }> };
+            put(next, evaluate(next.value));
+          }
+          join(assignedBy(statement as unknown as Statement), statement);
+          if (!escapes([statement as unknown as Statement])) deciding = outer;
         }
       }
     }
     return null;
   }
 
-  const last = invoke(shader.entry, []);
+  if ('constants' in shader) run(shader.constants);
+  const last = invoke(shader.entry, []).returned;
   const outputs: Run['outputs'] = {};
   for (const variable of shader.interface) if (variable.space === 'output' && variable.slot) outputs[variable.slot] = readVariable(variable);
   if (shader.returnSlot) outputs[shader.returnSlot] = values[last];

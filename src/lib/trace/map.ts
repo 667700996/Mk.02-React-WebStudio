@@ -18,7 +18,7 @@ import { link } from './screen.ts';
 import { uniformsFor, type StepInput } from './twin.ts';
 
 /** What the followed particle was given in the latest step. */
-export type Moment = { input: StepInput; particle: ArrayLike<number>; index: number };
+export type Moment = { input: StepInput; particle: ArrayLike<number>; index: number; /** All particles, as they were before the step. */ state?: Float32Array };
 
 export type Reading = {
   /** The lowest and highest value on the grid, or null when no place reaches the statement. */
@@ -39,7 +39,7 @@ const PIXELS = 500_000;
 const OURS = ['u_size', 'u_particle', 'u_range', 'u_inkColor', 'u_accentColor', 'color', 'asked', 'answer', 'ask', 'ask_at'];
 
 /** Pictures the probe as a fragment shader that a WebGL2 context can run, whichever language it came from. */
-export function mapShader(cut: Shader): string {
+function mapShader(cut: Shader): string {
   const functions = writeFunctions({ ...cut.entry, name: 'ask' }, 'glsl', { particle: 'asked', index: '0', result: 'answer', avoid: [...cut.uniforms.map(uniformName), ...OURS] }, uniformName);
   return `#version 300 es
 precision highp float;

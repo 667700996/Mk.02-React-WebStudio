@@ -11,7 +11,8 @@
  */
 
 export type Scalar = 'f32' | 'i32' | 'u32' | 'bool';
-export type Type = { readonly scalar: Scalar; readonly size: number };
+/** `columns`: a matrix, which lies column after column. */
+export type Type = { readonly scalar: Scalar; readonly size: number; readonly columns?: number };
 
 /**
  * `uniform` is shared by all invocations; `input` and `output` are an invocation's own; `storage` is
@@ -32,7 +33,12 @@ export type Variable = {
    * shader's output finds a fragment shader's input. Without one it is the particle itself.
    */
   slot?: string;
+  /** A parameter that is handed back to the caller at the end. Its first value comes from there, too, if it is `inout`. */
+  handed?: 'out' | 'inout';
 };
+
+/** Where a value is written: a variable, or some of its components. */
+export type Place = { variable: Variable; indices: readonly number[] | null };
 
 export type Arithmetic = '+' | '-' | '*' | '/' | '&' | '|' | '^' | '<<' | '>>';
 export type Comparison = '<' | '>' | '<=' | '>=' | '==' | '!=';
@@ -45,7 +51,8 @@ export type Span = { start: number; end: number };
 
 export type Expr = Span & { type: Type } & (
   /** `abstract`: a WGSL literal expression, still in double precision and without a final type. */
-  | { op: 'const'; value: readonly number[]; abstract?: boolean }
+  /** `said`: the number in the text, where 32 bits have made another one of it. */
+  | { op: 'const'; value: readonly number[]; abstract?: boolean; said?: number }
   | { op: 'read'; variable: Variable }
   | { op: 'element'; variable: Variable; index: Expr }
   /** One texel. `normalised`: the place is given from 0 to 1 (GLSL), not in whole texels (WGSL). */
@@ -55,7 +62,8 @@ export type Expr = Span & { type: Type } & (
   | { op: 'binary'; operator: Operator; left: Expr; right: Expr }
   | { op: 'builtin'; name: Builtin; args: Expr[] }
   | { op: 'construct'; parts: Expr[] }
-  | { op: 'call'; callee: Func; args: Expr[] }
+  /** `back`: for each argument that is handed back, where to. */
+  | { op: 'call'; callee: Func; args: Expr[]; back?: Array<Place | null> }
 );
 
 export type Statement = Span & (
@@ -64,6 +72,23 @@ export type Statement = Span & (
   | { op: 'store'; variable: Variable; index: Expr; value: Expr }
   | { op: 'if'; condition: Expr; then: Statement[]; otherwise: Statement[] }
   | { op: 'return'; value: Expr | null }
+);
+
+/**
+ * What only a visitor's own shader holds (see `fragment.ts`). The interpreter alone follows it. It is
+ * kept apart, so that the engines which run the site's shaders have nothing to refuse.
+ */
+export type WiderExpr = Span & { type: Type } & (
+  | { op: 'select'; condition: Expr; yes: Expr; no: Expr }
+  /** A function that says itself how it is computed. `each`: a component rests on the same component of every argument. */
+  | { op: 'library'; name: string; args: Expr[]; each: boolean; run(...args: Array<readonly number[]>): number[] }
+);
+
+export type WiderStatement = Span & (
+  /** `for`, with an end that is known beforehand: at most `rounds` rounds. */
+  | { op: 'loop'; first: Statement; counter: Variable; condition: Expr; next: Statement; body: Statement[]; rounds: number }
+  | { op: 'leave'; how: 'break' | 'continue' }
+  | { op: 'do'; call: Expr }
 );
 
 export type Func = Span & {
@@ -93,9 +118,21 @@ export type Shader = {
   uniformSize: number;
 };
 
+/** A fragment shader that a visitor wrote. No engine but the interpreter takes one. */
+export type Fragment = Omit<Shader, 'stage'> & {
+  stage: 'own';
+  /** What is computed once, before the entry point. */
+  constants: Statement[]; /** Operations for one pixel at most. */ work: number;
+};
+
 export const type = (scalar: Scalar, size = 1): Type => ({ scalar, size });
-export const sameType = (a: Type, b: Type) => a.scalar === b.scalar && a.size === b.size;
-export const describeType = ({ scalar, size }: Type) => (size === 1 ? scalar : `vec${size}<${scalar}>`);
+export const sameType = (a: Type, b: Type) => a.scalar === b.scalar && a.size === b.size && a.columns === b.columns;
+export const describeType = ({ scalar, size, columns }: Type) => (columns ? `mat${columns}` : size === 1 ? scalar : `vec${size}<${scalar}>`);
+
+const LETTER: Record<Scalar, string> = { f32: '', i32: 'i', u32: 'u', bool: 'b' };
+const WORD: Record<string, string> = { f32: 'float', i32: 'int', u32: 'uint' };
+/** The same types as GLSL calls them. */
+export const inGlsl = (words: string) => words.replace(/vec(\d)<(\w+)>/g, (_, size, scalar: Scalar) => `${LETTER[scalar]}vec${size}`).replace(/\b[fiu]32\b/g, (word) => WORD[word]);
 
 export const isComparison = (operator: Operator): operator is Comparison =>
   ['<', '>', '<=', '>=', '==', '!='].includes(operator);

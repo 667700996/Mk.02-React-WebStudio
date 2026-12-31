@@ -8,7 +8,7 @@
  */
 
 import type { Struct } from './expressions.ts';
-import { sameType, type, type Shader, type Stage, type Type, type Variable } from './ir.ts';
+import { type, type Shader, type Stage, type Type, type Variable } from './ir.ts';
 import { RESERVED_WGSL } from './reserved.ts';
 import { createFrontend } from './statements.ts';
 
@@ -158,9 +158,10 @@ export function compileWgsl(source: string, entryName?: string): Shader {
         }
       } else {
         for (const text of ['array', '<']) cursor.expect(text);
-        if (!sameType(takeType(), type('f32', 4))) cursor.fail('Only array<vec4f> is supported', start);
+        const element = takeType();
+        if (element.size !== 4 || element.scalar === 'i32') cursor.fail('Only array<vec4f> and array<vec4u> are supported', start);
         cursor.expect('>');
-        const buffer: Variable = { name, type: type('f32', 4), space: 'storage', offset: 0, constant };
+        const buffer: Variable = { name, type: element, space: 'storage', offset: 0, constant };
         resources.push(buffer);
         define(name, buffer);
       }

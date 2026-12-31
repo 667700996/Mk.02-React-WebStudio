@@ -26,10 +26,10 @@ export default function FoldsPanel({ horizon, reading, ring, onHorizon }: PanelP
         <output className="t-meta" htmlFor="folds-horizon">{horizon} s</output>
       </div>
       <dl className="trace__proof">
+        <div><dt className="t-meta">The ring will grow</dt><dd>{ring ? (ring.foretold ? times(ring.foretold) : '…') : '—'}</dd></div>
+        <div><dt className="t-meta">{settled ? 'It grew' : 'So far'}</dt><dd>{ring ? times(ring.stretched) : '—'}</dd></div>
         <div><dt className="t-meta">Neighbours part, usually</dt><dd>{reading ? times(reading.usual) : '—'}</dd></div>
         <div><dt className="t-meta">The most found</dt><dd>{reading ? times(reading.most) : '—'}</dd></div>
-        <div><dt className="t-meta">The ring will grow</dt><dd>{ring?.foretold ? times(ring.foretold) : '—'}</dd></div>
-        <div><dt className="t-meta">{settled ? 'It grew' : 'So far'}</dt><dd>{ring ? times(ring.stretched) : '—'}</dd></div>
       </dl>
       <p className="visually-hidden" role="status">{ring?.foretold && (settled ? `After ${ring.seconds} seconds the ring is ${times(ring.stretched)} as long. ${times(ring.foretold)} was foretold.` : `In ${ring.seconds} seconds the ring will be ${times(ring.foretold)} as long.`)}</p>
       <p className="map__key t-meta">Two particles that start on either side of a strong line will be far apart {horizon} seconds from now. Drop a ring on one, and see it pulled out as far as foretold.</p>

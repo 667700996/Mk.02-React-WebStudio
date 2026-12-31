@@ -4,8 +4,8 @@ import { useEffect, useRef } from 'react';
 import type { PixelWindow } from '@/lib/field/read';
 import { comparePictures, type PixelEvent } from '@/lib/trace/picture';
 import type { PixelReport } from '@/lib/trace/session';
+import { count } from '@/lib/trace/annotate';
 
-const count = (value: number) => value.toLocaleString('en-US');
 const css = ([r, g, b, a]: readonly number[]) => (a ? `rgb(${(r / a) * 255} ${(g / a) * 255} ${(b / a) * 255} / ${a / 255})` : 'transparent');
 
 /** A few pixels of the canvas, large. The bytes are premultiplied; a canvas wants them otherwise. */
@@ -41,7 +41,7 @@ type PanelProps = {
   onFollow: (particle: number) => void;
 };
 
-/** One pixel: how the GPU has it, how the CPU made it, and the particles whose ink it is. */
+/** One pixel: how the canvas has it, how the interpreter makes it, and the particles whose ink it is. */
 export default function PixelPanel({ report, gpu, hasGpu, chosen, onChoose, onFollow }: PanelProps) {
   const { events, frame, window, pixels } = report;
   const score = gpu && comparePictures(pixels, gpu);
@@ -54,7 +54,7 @@ export default function PixelPanel({ report, gpu, hasGpu, chosen, onChoose, onFo
   return (
     <div className="pixel">
       <div className="pixel__pair">
-        <Loupe title={hasGpu ? 'On the GPU' : 'No GPU here'} pixels={gpu} window={window} asked={report} />
+        <Loupe title={hasGpu ? 'On the GPU' : 'On the canvas'} pixels={gpu} window={window} asked={report} />
         <Loupe title="Redrawn on the CPU" pixels={pixels} window={window} asked={report} />
         <dl>
           <div>
@@ -62,7 +62,7 @@ export default function PixelPanel({ report, gpu, hasGpu, chosen, onChoose, onFo
             <dd>{score ? `${count(score.identical)} / ${count(score.pixels)}` : '—'}</dd>
           </div>
           <div>
-            <dt className="t-meta">This one, RGBA</dt>
+            <dt className="t-meta">This one: colour × opacity, opacity</dt>
             <dd>{latest.join(' ')}</dd>
           </div>
         </dl>

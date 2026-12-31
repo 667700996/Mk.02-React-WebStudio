@@ -7,6 +7,7 @@
   padding-block: clamp(var(--s-5), 4vh, var(--s-6)) var(--s-5);
 
   p { max-width: 68ch; color: var(--fg-2); }
+  a { @include inline-link; }
 
   @include up($bp-md) {
     grid-template-columns: 5fr 7fr;
@@ -14,8 +15,13 @@
   }
 }
 
-// Six parts, in rows of three.
-.trace-how { @include up($bp-md) { li { grid-column: span 4; } } }
+// The parts, in rows of three.
+.trace-how {
+  @include up($bp-md) {
+    li { grid-column: span 4; }
+    &:not(:has(li:nth-child(5))) li { grid-column: span 6; } // Four stand in a square.
+  }
+}
 
 .trace {
   row-gap: var(--s-6);
@@ -56,7 +62,6 @@
   }
 
   &__stage canvas { font-family: var(--font-mono); } // Read by the marks that are drawn on it.
-  &__stage[data-subject='folds'] .trace__marks { visibility: hidden; } // One orange line at a time.
   &__stage svg {
     position: absolute;
     inset: 0;
@@ -80,7 +85,8 @@
     flex-wrap: wrap;
     gap: var(--s-2);
 
-    .button:first-child { min-width: 6.75rem; } // “Play” and “Pause” take the same room.
+    .button { padding-inline: 17px; }
+    .button:first-child { min-width: 6.25rem; } // “Play” and “Pause” take the same room.
     @include down($bp-md) {
       .button { padding-inline: 12px; font-size: 0.8125rem; }
       .button:first-child { min-width: 5.5rem; }
@@ -106,7 +112,7 @@
       font-variant-numeric: tabular-nums;
     }
 
-    > div:first-child dd { color: var(--accent); }
+    > div:first-child dd { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
   }
 
   &__head {
@@ -117,11 +123,15 @@
     min-height: 28px;
   }
 
+  @include down($bp-md) { &__right &__head { flex-wrap: wrap; gap: var(--s-3); } } // Three stages and two languages.
   // Beside the listing there is not always room for a line with everything on it.
   @include down(1360px) {
     &__left &__head { flex-wrap: wrap; gap: var(--s-3); }
     &__engine { flex-basis: 100%; }
   }
+  @media (min-width: 1361px) and (max-width: 1720px) { .shader &__left &__head { flex-wrap: wrap; gap: var(--s-3); } .shader &__engine { flex-basis: 100%; } } // Six views do not fit beside it.
+  // Five questions leave no room for it on one line with them.
+  @media (min-width: 1361px) and (max-width: 1560px) { &__whom { display: none; } }
 
   &__chain {
     min-width: 0;
@@ -133,6 +143,11 @@
   }
 
   .choices { flex: none; flex-wrap: nowrap; }
+  // A finger needs more room than the eye.
+  @media (pointer: coarse) {
+    .choices button { position: relative; }
+    .choices button::after { content: ''; position: absolute; inset: -8px 0; }
+  }
 
   &__foot {
     display: grid;
@@ -141,6 +156,7 @@
 
   &__scrub {
     grid-template-columns: 1fr auto;
+    &[data-idle] { visibility: hidden; }
 
     input { grid-area: 2 / 1 / 3 / -1; } // On a phone it needs the whole width for its 400 steps.
 
@@ -186,13 +202,21 @@
     padding-top: var(--s-3);
     border-top: 1px solid var(--line);
 
+    p { min-width: 0; }
+    .t-meta { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
     code {
-      display: block;
       margin-top: var(--s-1);
       font-family: var(--font-mono);
       font-size: 0.8125rem;
       line-height: 1.5;
       overflow-wrap: anywhere;
+      // The listing marks the same line, whole. Here two rows are kept, so that a choice moves nothing.
+      display: -webkit-box;
+      min-height: 2lh;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow: hidden;
     }
   }
 
@@ -216,7 +240,173 @@
     > div:nth-child(2) dd { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
   }
 
-  &__key { color: var(--fg-2); min-height: 2lh; }
+  &__key {
+    min-height: 3lh;
+    color: var(--fg-2);
+
+    @include up($bp-md) { min-height: 2lh; }
+  }
+}
+
+// ── What no particle can get past ───────────────────────────
+.limits {
+  display: grid;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
+
+  &__verdict {
+    min-height: 9.5rem; // Its room is kept while the proof is made, and whatever it says.
+    @include up($bp-md) { min-height: 7.5rem; }
+    line-height: 1.5;
+    color: var(--fg-2);
+
+    strong { color: var(--fg); font-weight: 600; }
+    code { font-family: var(--font-mono); font-size: 0.9em; color: var(--fg); overflow-wrap: anywhere; }
+  }
+
+  &__choice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); }
+  .trace__proof { margin-top: 0; > div:first-child dd { text-decoration: none; } } // No figure stands out: they are all as good as each other.
+}
+
+// Where the search found a particle that is lost.
+.trace__lost {
+  position: absolute;
+  padding-left: var(--s-3);
+  color: var(--fg);
+  line-height: 1;
+  transform: translateY(-50%);
+  pointer-events: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 9px;
+    height: 9px;
+    translate: -50% -50%;
+    background: linear-gradient(45deg, transparent 43%, var(--accent) 43% 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, var(--accent) 43% 57%, transparent 57%);
+  }
+}
+
+.listing .strip {
+  --strip: color-mix(in srgb, var(--fg) 7%, transparent);
+  --strip-seen: color-mix(in srgb, var(--fg) 20%, transparent);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  border: 0;
+  line-height: inherit;
+  font-size: 0.6875rem;
+  color: var(--fg-2);
+  vertical-align: top;
+
+  canvas { flex: none; }
+  &[aria-pressed='true'] { color: var(--fg); font-weight: 600; }
+  // One under the other, so that the strips stand in a column.
+  @include up($bp-md) { display: flex; justify-content: flex-end; width: 100%; + .strip { margin-left: 0; } }
+}
+
+// ── The same bits on every device ───────────────────────────
+.trace-accord {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--s-5);
+  align-content: start;
+  justify-items: start;
+
+  p { max-width: 60ch; color: var(--fg-2); }
+
+  @include up($bp-lg) { grid-column: 1 / span 4; }
+}
+
+.accord {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--s-5);
+  align-content: start;
+  min-width: 0;
+
+  @include down($bp-lg) { margin-top: var(--s-6); }
+  @include up($bp-lg) { grid-column: 6 / -1; }
+
+  &__groups {
+    display: grid;
+    gap: var(--s-5) var(--col-gap);
+
+    @include up($bp-md) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  &__pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--col-gap);
+    margin-top: var(--s-3);
+  }
+
+  &__cells {
+    aspect-ratio: 1;
+    border-radius: var(--radius-s);
+    background: var(--bg-raised);
+    box-shadow: inset 0 0 0 1px var(--line);
+    overflow: hidden;
+
+    canvas { display: block; width: 100%; height: 100%; color: var(--accent); border: 0 solid color-mix(in srgb, var(--fg) 26%, var(--bg-raised)); image-rendering: pixelated; }
+  }
+
+  &__key {
+    color: var(--fg-2);
+
+    span { white-space: nowrap; }
+    i {
+      display: inline-block;
+      width: 0.7em;
+      height: 0.7em;
+      margin-right: 0.3em;
+      background: color-mix(in srgb, var(--fg) 26%, var(--bg-raised));
+    }
+    span:last-child i { background: var(--accent); }
+  }
+
+  // Four lines of room from the start, so that nothing moves.
+  figcaption {
+    display: grid;
+    align-content: start;
+    min-height: 4lh;
+    margin-top: var(--s-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__sum { color: var(--fg); }
+  [data-state='compiling'] figcaption span:last-child { color: var(--fg); }
+
+  &__sums {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 var(--col-gap);
+
+    > div { padding-block: var(--s-3); border-top: 1px solid var(--line); }
+    dd { margin-top: var(--s-1); font-family: var(--font-mono); font-size: 1.25rem; font-weight: 500; }
+  }
+
+  &__foot {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s-4);
+
+    @include down($bp-md) { flex-direction: column; }
+
+    .button { flex: none; min-width: 7.5rem; }
+    p {
+      min-height: 7.5em;
+      font-size: 0.875rem;
+      line-height: 1.5;
+      color: var(--fg-2);
+
+      @include up($bp-md) { min-height: 5.1em; padding-top: 0.55em; }
+    }
+    strong { color: var(--fg); font-weight: 600; }
+  }
 }
 
 // ── One pixel, explained ────────────────────────────────────
@@ -329,13 +519,17 @@
 
   &[data-asked] &__line:not([data-faded]) { box-shadow: inset 2px 0 var(--accent); }
 
-  // Room for two numbers is kept on every line, so that their arrival does not wrap it anew.
-  &__line code { margin-right: 22ch; }
+  // Room for two numbers is kept on every line, and for more where there were more, so that their
+  // arrival does not wrap it anew.
+  &__line { --room: 22ch; }
+  &__line code { margin-right: min(var(--room), 58%); }
 
+  // A line of many statements has many: they wrap, or the code would be left with no room.
   &__notes {
     flex: none;
-    min-width: 22ch;
-    margin-left: -22ch;
+    min-width: min(var(--room), 58%);
+    max-width: 58%;
+    margin-left: calc(-1 * min(var(--room), 58%));
     padding-inline: var(--s-3);
     text-align: right;
     font-variant-numeric: tabular-nums;
@@ -343,7 +537,8 @@
     button {
       border-bottom: 1px solid var(--accent);
       line-height: 1.4;
-      white-space: nowrap;
+      text-align: inherit;
+      + button { margin-left: 1.5ch; }
 
       @include hover { &:hover { background: var(--accent-soft); } }
     }
@@ -355,9 +550,14 @@
     &__line code { flex-basis: calc(100% - 6.5ch); margin-right: 0; }
 
     &__notes {
+      flex: 1 1 100%;
+      max-width: none;
       margin: 0 0 2px;
       padding-left: 6.5ch;
       text-align: left;
+
+      button + button { margin-left: 0; }
+      button { margin-right: 1.5ch; }
     }
   }
 
@@ -366,6 +566,18 @@
   [data-kind='keyword'] { color: var(--fg-2); }
   [data-kind='symbol'] { color: var(--fg-3); }
   [data-kind='call'] { font-weight: 600; }
+  [data-kind='held'] { padding-inline: 3px; margin-inline: -3px; border-radius: 4px; background: var(--accent); color: #0b0b0c; }
+}
+
+.watch {
+  display: grid;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
+  min-height: 22rem; // Its room is kept while the lookout loads, and whatever it says.
+  @include up($bp-sm) { min-height: 14rem; }
+  align-content: start;
+
+  > label { color: var(--fg-2); }
 }
 
 .law {
@@ -402,6 +614,203 @@
     color: var(--fg-2);
 
     strong { color: var(--fg); }
+    a { @include inline-link; }
     @include up($bp-md) { min-height: 2lh; }
+  }
+}
+
+// ── What makes an edge ──────────────────────────────────────
+.edge-tag {
+  --size: 18px;
+  position: absolute;
+  // Whole, also at the rim of the picture.
+  left: clamp(var(--size) / 2, var(--x), 100% - var(--size) / 2);
+  top: clamp(var(--size) / 2, var(--y), 100% - var(--size) / 2);
+  min-width: var(--size);
+  padding-inline: 4px;
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 0 0 0 1px var(--fg);
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: var(--size);
+  text-align: center;
+  translate: -50% -50%;
+  pointer-events: none;
+
+  &[data-kind='steady'] { --size: 7px; padding: 0; height: 7px; background: var(--fg-3); box-shadow: 0 0 0 2px var(--bg); }
+  &[data-faded] { opacity: 0.35; }
+  &[data-chosen] { z-index: 1; background: var(--accent); color: #0b0b0c; box-shadow: 0 0 0 2px var(--bg); }
+}
+
+.edges {
+  display: grid;
+  gap: var(--s-3);
+  // Its room is kept while the edges are tried, and whatever comes out about one.
+  min-height: 15rem;
+  @include up($bp-md) { min-height: 12.5rem; }
+  align-content: start;
+
+  &__verdict {
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--fg-2);
+
+    .t-meta { display: block; margin-bottom: var(--s-1); }
+    strong { color: var(--fg); font-weight: 600; }
+    code { font-family: var(--font-mono); font-size: 0.9em; color: var(--fg); overflow-wrap: anywhere; }
+  }
+}
+
+.edges__lines {
+  display: grid;
+  gap: var(--s-2);
+  min-height: 3.75rem;
+  align-content: start;
+
+  > .t-meta { color: var(--fg-2); }
+  button { font-variant-numeric: tabular-nums; }
+  button[aria-pressed='true'] { background: var(--accent-soft); color: var(--fg); box-shadow: inset 0 0 0 1px var(--accent); }
+}
+
+// ── Pulling at the picture ──────────────────────────────────
+.trace__stage[data-grasp] { cursor: grab; user-select: none; }
+.trace__stage[data-grasp]:active { cursor: grabbing; }
+
+.grip {
+  --size: 18px;
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2);
+  border-radius: 50%;
+  // Hollow, so that the edge itself is still to be seen.
+  border: 3px solid var(--accent);
+  box-shadow: 0 0 0 1.5px var(--bg), inset 0 0 0 1.5px var(--bg);
+  touch-action: none; // A finger on it pulls, and does not scroll.
+
+  // Room for a finger.
+  &::after { content: ''; position: absolute; inset: -16px; border-radius: 50%; }
+
+  // The way it can go: an arrow on either side.
+  i { position: absolute; inset: -17px; }
+  i::before,
+  i::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    width: 8px;
+    height: 12px;
+    margin-top: -6px;
+    background: var(--accent);
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+  i::before { left: 0; rotate: 180deg; }
+  i::after { right: 0; }
+
+  b {
+    position: absolute;
+    left: calc(var(--size) + var(--s-4));
+    top: 50%;
+    padding: 2px 7px;
+    border-radius: var(--radius-s, 6px);
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+    translate: 0 -50%;
+
+    &[data-side='left'] { left: auto; right: calc(var(--size) + var(--s-4)); }
+  }
+
+  &[data-idle] { border-color: var(--fg-3); }
+  &[data-idle] i { display: none; }
+}
+
+.drag__line { color: var(--fg-2); white-space: pre; }
+// The line that changes, where the listing is too far below the picture to be seen along with it.
+.drag__code {
+  overflow: hidden;
+  font: 0.75rem/1.8 var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: pre;
+  color: var(--fg-2);
+
+  [data-kind='held'] { padding-inline: 3px; border-radius: 4px; background: var(--accent); color: #0b0b0c; }
+  @include up($bp-md) { display: none; }
+}
+
+// ── Closer than 32 bits ─────────────────────────────────────
+.trace__stage[data-zoom] { cursor: zoom-in; }
+
+.seam {
+  position: absolute;
+  inset-block: 0;
+  width: 0;
+  box-shadow: 0 0 0 0.5px var(--accent), 0 0 0 1.5px var(--bg);
+  pointer-events: none;
+
+  b {
+    position: absolute;
+    bottom: var(--s-3);
+    padding: 2px 7px;
+    border-radius: var(--radius-s, 6px);
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  b:first-child { right: var(--s-3); }
+  b:last-child { left: var(--s-3); }
+  b[hidden] { display: none; }
+}
+
+.zoom {
+  min-height: 20rem;
+  @include up($bp-md) { .shader & .trace__scrub { grid-template-columns: 5.5rem minmax(96px, 1fr) 8.5rem; } } // Room for four billion.
+}
+
+// ── A visitor's own shader ──────────────────────────────────
+.shader {
+  &__pixel {
+    position: absolute;
+    width: 15px;
+    height: 15px;
+    margin: -7.5px;
+    border: 2px solid var(--accent);
+    box-shadow: 0 0 0 2px var(--bg), inset 0 0 0 2px var(--bg);
+    pointer-events: none;
+  }
+
+  &__pixel[hidden] { display: none; }
+
+  // Four numbers of a colour have to fit.
+  &__proof dd { font-size: 1rem; min-height: 1lh; overflow-wrap: anywhere; }
+  &__proof.trace__proof > div:first-child dd { text-decoration: none; }
+
+  // On a phone the six pictures need two rows.
+  .trace__left .choices { flex: 0 1 auto; flex-wrap: wrap; row-gap: var(--s-4); }
+  &__text { height: clamp(320px, 58vh, 620px); resize: none; }
+  // One slider under the other, from the same place on.
+  @include up($bp-md) { .trace__scrub { grid-template-columns: 5.5rem minmax(96px, 1fr) 6.5rem; } }
+}
+
+.shader-takes {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--s-4) var(--col-gap);
+
+  p { max-width: 60ch; color: var(--fg-2); }
+  code { font-family: var(--font-mono); font-size: 0.9em; color: var(--fg); }
+
+  @include up($bp-md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    h2 { grid-column: 1 / -1; }
   }
 }

@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import type { FieldReading, PixelWindow } from '../src/lib/field/read.ts';
 import { easePointer, movePointer, restingPointer } from '../src/lib/field/pointer.ts';
 import { createWebGPURenderer } from '../src/lib/field/webgpu.ts';
 import { SIMULATION_UNIFORM_SIZE } from '../src/lib/field/wgsl.ts';
-import type { FieldRenderer, FieldRendererEvent, Simulation } from '../src/lib/field/backend.ts';
 import { compileGlsl } from '../src/lib/shader/glsl.ts';
 import { interpret, type Trace } from '../src/lib/shader/interpret.ts';
 import type { Shader } from '../src/lib/shader/ir.ts';
@@ -13,13 +11,14 @@ import { slice } from '../src/lib/shader/slice.ts';
 import { annotate, describeEvent, inputsReached, lineAt, lineStarts } from '../src/lib/trace/annotate.ts';
 import { enact, EXAMPLES, shippedLaw } from '../src/lib/trace/law.ts';
 import { typeset } from '../src/lib/trace/listing.ts';
+import { MEMORY } from '../src/lib/trace/picture.ts';
 import { createSession, PARTICLES, type SessionStatus } from '../src/lib/trace/session.ts';
 import { compareStates, compileField, createTwin, uniformsFor, type Agreement, type StepInput } from '../src/lib/trace/twin.ts';
 import { forAll, mulberry32, type Random } from './support/property.ts';
+import { browser, canvas, fakeGpu, randomStates, turns } from './support/session.ts';
 import { randomShader } from './support/shaders.ts';
 
 const shaders = { glsl: compileField('glsl'), wgsl: compileField('wgsl') };
-const randomStates = (random: Random, particles: number) => Float32Array.from({ length: particles * 4 }, () => random());
 
 /** Any input the loop could send, and a few it could not. */
 const randomInput = (random: Random, count: number): StepInput => ({
@@ -297,66 +296,8 @@ test('the renderer writes its uniforms at the bytes where the shader reads them'
   }
 });
 
-const turns = async (count: number) => {
-  for (let i = 0; i < count; i++) await new Promise((resolve) => setImmediate(resolve));
-};
-
-/** A GPU that is really the other language's twin, with a frame count of its own and a way to lose it all. */
-async function fakeGpu(random: Random) {
-  let twin = await createTwin('glsl', PARTICLES);
-  const seed = () => twin.state.set(randomStates(random, PARTICLES));
-  let frame = 0;
-  let lost = false;
-  let listener: (event: FieldRendererEvent) => void = () => {};
-  seed();
-  const renderer = {
-    api: 'webgl2',
-    resolution: [300, 200],
-    watch: (next: typeof listener) => (listener = next),
-    frame(input: StepInput) {
-      if (lost) return null;
-      frame += 1;
-      twin.advance({ ...input, frame }, 0, PARTICLES);
-      return null;
-    },
-    async prepare({ glsl }: Simulation) {
-      if (glsl.includes('refuse')) throw new Error('refused');
-      const next = await createTwin('glsl', PARTICLES, compileGlsl(glsl));
-      await turns(3);
-      return () => {
-        next.state.set(twin.state);
-        twin = next;
-      };
-    },
-    resize: () => {},
-    setColors: () => {},
-    setOpacity: () => {},
-    dispose: () => {},
-  } as unknown as FieldRenderer;
-  return {
-    renderer,
-    // Slow on purpose: the answer is about a frame that has already passed. Turns of the event loop, not
-    // milliseconds, so a busy machine changes nothing.
-    async read(_: FieldRenderer, window: PixelWindow | null = null): Promise<FieldReading | null> {
-      if (lost) return null;
-      const answer = { frame, state: twin.state.slice(), pixels: window && new Uint8Array(window.width * window.height * 4) };
-      await turns(5);
-      return answer;
-    },
-    lose: () => (lost = true),
-    restore() {
-      lost = false;
-      seed();
-      listener('restored');
-    },
-    fail: () => ((lost = true), listener('failed')),
-  };
-}
-
 test('a session keeps score against the GPU, through a lost context and a lost cause', async (t) => {
-  const brush: unknown = new Proxy(() => {}, { get: (_, key) => (key === 'canvas' ? { width: 1, height: 1 } : brush), set: () => true, apply: () => brush });
-  const canvas = () => ({ width: 1, height: 1, getContext: () => brush }) as unknown as HTMLCanvasElement;
-  globalThis.cancelAnimationFrame = () => {};
+  browser();
   t.mock.method(Math, 'random', mulberry32(12));
   // The session follows fewer particles when the twin is slow, so its clock stands still until the end.
   let clock = 0;
@@ -367,18 +308,16 @@ test('a session keeps score against the GPU, through a lost context and a lost c
   let scores: Array<Agreement & { steps: number }> = [];
   const landings: number[] = [];
   let withdrawn = 0;
+  let withdrawnScores = 0;
   let status: SessionStatus | null = null;
   let traces = 0;
   const session = await createSession(gpu.renderer, canvas, canvas(), 'wgsl', {
     onStatus: (next) => (status = next),
     onTrace: () => (traces += 1),
-    onAgreement: (score, steps) => scores.push({ ...score, steps }),
+    onAgreement: (score, steps) => (score ? scores.push({ ...score, steps }) : (withdrawnScores += 1)),
     onLanding: (landing) => (landing ? landings.push(landing.distance) : (withdrawn += 1)),
   }, gpu.read);
-  t.after(() => {
-    session.dispose();
-    Reflect.deleteProperty(globalThis, 'cancelAnimationFrame');
-  });
+  t.after(() => session.dispose());
   session.resize(300, 200, 1);
 
   const play = async (steps: number) => {
@@ -434,8 +373,9 @@ test('a session keeps score against the GPU, through a lost context and a lost c
 
   // Another flow, twice at once and while a reading is on its way: the particles stay, and both sides obey the last.
   scores = [];
+  const jet = enact(EXAMPLES[1].body, 'wgsl');
   const stay = session.enact(enact(EXAMPLES[0].body, 'wgsl'));
-  assert.deepEqual((await Promise.all([stay, session.enact(enact(EXAMPLES[1].body, 'wgsl')), play(40)])).slice(0, 2), [false, true], 'the first was overtaken');
+  assert.deepEqual((await Promise.all([stay, session.enact(jet), play(40)])).slice(0, 2), [false, true], 'the first was overtaken');
   const before = traces;
   await assert.rejects(session.enact(enact('let refuse = p.x;\nreturn refuse;', 'wgsl')), /refused/);
   assert.equal(traces, before, 'and one that the GPU refuses changes nothing');
@@ -449,7 +389,7 @@ test('a session keeps score against the GPU, through a lost context and a lost c
   assert.equal(traces, told + 1, 'the listing and the map hear of it at once');
   const old = session.inspect('any')!;
   const mark = old.events.find(({ particle }) => particle !== null)!;
-  assert.equal(old.trace(mark, 'update'), null, 'what moved it is no longer in force');
+  assert.equal(old.trace(mark, 'update')!.shader, jet.shader.wgsl, 'what moved it is no longer in force, and still explains it');
   assert.ok(old.trace(mark, 'vertex'));
   session.inspect(null);
   await play(60);
@@ -465,6 +405,57 @@ test('a session keeps score against the GPU, through a lost context and a lost c
   assert.ok(scores.length > 0 && scores.every((score) => score.exact === 1));
 
   gpu.fail();
-  await play(5);
   assert.equal(status!.api, null, 'without a GPU the twin carries on alone');
+  assert.equal(withdrawnScores, 1, 'and there is no score of what is gone');
+  await new Promise((resolve) => setTimeout(resolve, 300)); // Its stand-in is compiled meanwhile.
+  const steps = traces;
+  assert.ok(session.inspect('any')!.events.length > 0);
+  assert.equal(traces, steps, 'there is a picture although nothing has moved on');
+  session.resize(280, 190, 1);
+  await play(8);
+  const alone = session.inspect('any')!;
+  assert.ok(alone.events.length > 0);
+  assert.deepEqual(await alone.gpu, alone.pixels, 'and what stands in for one draws the picture that the interpreter explains');
+});
+
+test('a field that opens standing still has a past, and changes its ink without moving on', async (t) => {
+  browser();
+  t.mock.method(Math, 'random', mulberry32(12));
+  t.mock.method(performance, 'now', () => 0);
+  const gpu = await fakeGpu(mulberry32(11));
+  const scores: Array<Agreement & { steps: number }> = [];
+  let status: SessionStatus | null = null;
+  let painted = () => {};
+  const session = await createSession(gpu.renderer, canvas, canvas(), 'wgsl', {
+    onStatus: (next) => (status = next),
+    onTrace: () => {},
+    onAgreement: (score, steps) => void (score && scores.push({ ...score, steps })),
+    onLanding: () => {},
+    onRepaint: () => painted(),
+  }, gpu.read);
+  t.after(() => session.dispose());
+  session.resize(300, 200, 1);
+  const label = { font: '12px monospace', paper: [1, 1, 1] as [number, number, number] };
+  session.setTheme({ ink: [0, 0, 1], accent: [0, 0, 1] }, label);
+  session.warm();
+  await turns(20);
+  assert.deepEqual(scores.map(({ exact, steps }) => [exact, steps]), [[1, MEMORY]], 'compared, although it stands still');
+  assert.equal(gpu.pictures.length, 0);
+
+  const [{ frame }, { place }] = [status!, session.inspect('any')!];
+  const repainted = new Promise<void>((resolve) => (painted = resolve));
+  session.setTheme({ ink: [1, 0, 0], accent: [1, 0, 0] }, label);
+  await repainted;
+  assert.equal(gpu.pictures.length, 1);
+  const { pixels, x, y } = session.inspect(place)!;
+  const [left, top] = [Math.max(0, Math.min(300 - 11, x - 5)), Math.max(0, Math.min(200 - 11, y - 5))];
+  const given = Array.from({ length: 11 }, (_, row) => [...gpu.pictures[0].subarray(((top + row) * 300 + left) * 4, ((top + row) * 300 + left + 11) * 4)]).flat();
+  assert.deepEqual(given, [...pixels], 'the GPU is given the picture that the shaders would draw');
+  assert.ok(pixels.some((value, i) => value && i % 4 === 0) && pixels.every((value, i) => !value || i % 4 !== 2), 'in the new ink, and with none of the old');
+  assert.equal(status!.frame, frame);
+
+  const again = new Promise<void>((resolve) => (painted = resolve));
+  session.setTheme({ ink: [0, 1, 0], accent: [0, 1, 0] }, label);
+  await again;
+  assert.ok(gpu.pictures[1].every((value, i) => i % 4 === 1 || i % 4 === 3 || !value), 'nor is anything left of that the next time');
 });

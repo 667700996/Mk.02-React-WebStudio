@@ -15,6 +15,7 @@ const sitemap = [
   { label: 'Colophon', href: '/colophon' },
   { label: 'Source', href: '/source' },
   { label: 'Trace', href: '/trace' },
+  { label: 'Debug a shader', href: '/shader' },
 ];
 
 export default function Footer({ hasPosts }: { hasPosts: boolean }) {
@@ -36,7 +37,7 @@ export default function Footer({ hasPosts }: { hasPosts: boolean }) {
               {sitemap.filter((item) => hasPosts || item.href !== '/blog').map((item) => (
                 <li key={item.href}>
                   {/* The debugger is the heaviest page here; it is fetched when asked for, not in case. */}
-                  <Link href={item.href} prefetch={item.href === '/trace' ? false : undefined}>{item.label}</Link>
+                  <Link href={item.href} prefetch={/^\/(trace|shader)$/.test(item.href) ? false : undefined}>{item.label}</Link>
                 </li>
               ))}
             </ul>

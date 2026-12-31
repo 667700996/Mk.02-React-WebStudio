@@ -11,9 +11,9 @@
  * validator: some of what it accepts, a GPU's compiler would send back.)
  */
 
-import { createExpressions, type Scope, type Struct } from './expressions.ts';
-import { describeType, sameType, type Expr, type Func, type Operator, type Statement, type Type, type Variable } from './ir.ts';
-import { createCursor } from './lexer.ts';
+import { createExpressions, partOf, type Scope, type Struct } from './expressions.ts';
+import { describeType, inGlsl, sameType, type Expr, type Func, type Operator, type Statement, type Type, type Variable } from './ir.ts';
+import { createCursor, type Token } from './lexer.ts';
 
 type Dialect = {
   typeNamed: Scope['typeNamed'];
@@ -24,6 +24,11 @@ type Dialect = {
   /** Names the language keeps for itself by their form. */
   kept: RegExp;
   texel: Scope['texel'];
+  /** What a wider dialect knows besides: see `fragment.ts`. */
+  tokens?: Token[];
+  wider?: Scope['wider'];
+  /** A statement of its own, or null. */
+  statement?(front: Frontend, returns: Type | null): Statement[] | null;
   /** Parses a local declaration into what it does, if anything; null when the next statement is not one. */
   declaration(front: Frontend): Statement[] | null;
 };
@@ -31,7 +36,7 @@ type Dialect = {
 export type Frontend = ReturnType<typeof createFrontend>;
 
 export function createFrontend(source: string, dialect: Dialect) {
-  const cursor = createCursor(source);
+  const cursor = createCursor(source, dialect.tokens, dialect.abstractLiterals ? undefined : inGlsl);
   const scopes: Array<Map<string, Variable | Struct>> = [new Map()];
   const functions = new Map<string, Func[]>();
   /** While a function other than the entry point is read. */
@@ -47,7 +52,7 @@ export function createFrontend(source: string, dialect: Dialect) {
   const lookup = (name: string) => {
     const found = scopes.findLast((scope) => scope.has(name))?.get(name);
     // Helpers are compiled without the entry point's variables, and without its lanes' masks.
-    if (helper && found && 'space' in found && found.space !== 'local' && found.space !== 'uniform') {
+    if (helper && !dialect.wider && found && 'space' in found && found.space !== 'local' && found.space !== 'uniform') {
       cursor.fail(`${name} is out of a helper function's reach here; pass it in`);
     }
     return found;
@@ -68,6 +73,7 @@ export function createFrontend(source: string, dialect: Dialect) {
     typeNamed: dialect.typeNamed,
     abstractLiterals: dialect.abstractLiterals,
     texel: dialect.texel,
+    wider: dialect.wider,
     // Another particle's element may or may not have been updated yet: a race, on the GPU as well.
     element({ index, start }) {
       if (!isOwnIndex(index)) cursor.fail('An invocation may only touch its own particle', start);
@@ -99,44 +105,53 @@ export function createFrontend(source: string, dialect: Dialect) {
     return { start, end: cursor.last, op: 'set', variable, indices: null, value };
   }
 
-  function assignment(): Statement {
+  /** `end`: what the assignment ends with, and whether that is a part of it. */
+  function assignment(end = ';'): Statement {
     const { start } = cursor.token;
-    const target = expression();
-    const component = target.op === 'swizzle' ? target : null;
-    const place = component ? component.of : target;
-    if (place.op !== 'read' && place.op !== 'element') return cursor.fail('This cannot be assigned to', start);
-    if (place.variable.constant) cursor.fail(`${place.variable.name} cannot be changed`, start);
+    let target = expression();
+    let { of: place, indices } = partOf(target);
+    if (!dialect.wider && target.op === 'swizzle' && target.of !== place) cursor.fail('Part of a part cannot be assigned to here', start);
+    if (!dialect.wider?.replace(target, target) && place.op !== 'read' && place.op !== 'element') return cursor.fail('This cannot be assigned to', start);
 
     const operator = cursor.next().text;
     if (place.op === 'element' && operator === '=') reads.pop(); // The target itself is written, not read.
-    if (!/^(?:[-+*/&|^]|<<|>>)?=$/.test(operator)) cursor.fail(`Expected an assignment, found ${operator}`, cursor.last - operator.length);
+    if (!/^(?:[-+*/%&|^]|<<|>>)?=$/.test(operator) || (operator === '%=' && !dialect.wider)) cursor.fail(`Expected an assignment, found ${operator}`, cursor.last - operator.length);
     const right = expression();
-    const value = operator === '=' ? settle(right, target.type.scalar) : binary(operator.slice(0, -1) as Operator, target, right);
+    let value = operator === '=' ? settle(right, target.type.scalar) : binary(operator.slice(0, -1) as Operator, target, right);
     if (!sameType(value.type, target.type)) cursor.fail(`Cannot store ${describeType(value.type)} in ${describeType(target.type)}`, right.start);
-    cursor.expect(';');
+    const replaced = dialect.wider?.replace(target, value);
+    if (replaced) {
+      ({ target, value } = replaced);
+      ({ of: place, indices } = partOf(target));
+    }
+    if (place.op !== 'read' && place.op !== 'element') return cursor.fail('This cannot be assigned to', start);
+    if (place.variable.constant) cursor.fail(`${place.variable.name} cannot be changed`, start);
+    if (end === ';') cursor.expect(end);
     checkReads();
     const span = { start, end: cursor.last };
 
     if (place.op === 'element') {
-      if (component) cursor.fail('A buffer element is written whole here', start);
+      if (indices) cursor.fail('A buffer element is written whole here', start);
       stored = true;
       return { ...span, op: 'store', variable: place.variable, index: place.index, value };
     }
-    const indices = component ? component.indices : null;
     if (indices && new Set(indices).size !== indices.length) cursor.fail('A component is written twice', start);
     return { ...span, op: 'set', variable: place.variable, indices, value };
   }
 
   function statement(returns: Type | null): Statement[] {
     const { start } = cursor.token;
+    const wider = dialect.statement?.(frontend, returns);
+    if (wider) return wider;
     if (cursor.accept('if')) {
       const condition = expression();
       if (condition.type.scalar !== 'bool' || condition.type.size !== 1) cursor.fail('A condition must be a bool', condition.start);
       checkReads();
       const end = cursor.last;
-      const then = block(returns);
+      const body = () => (dialect.statement && !cursor.is('{') ? enclosed(returns) : block(returns));
+      const then = body();
       let otherwise: Statement[] = [];
-      if (cursor.accept('else')) otherwise = cursor.is('if') ? statement(returns) : block(returns);
+      if (cursor.accept('else')) otherwise = cursor.is('if') ? statement(returns) : body();
       return [{ start, end, op: 'if', condition, then, otherwise }];
     }
     if (cursor.accept('return')) {
@@ -157,6 +172,14 @@ export function createFrontend(source: string, dialect: Dialect) {
     cursor.expect('{');
     scopes.push(scope);
     while (!cursor.accept('}')) body.push(...statement(returns));
+    scopes.pop();
+    return body;
+  }
+
+  /** One statement without braces, in a scope of its own all the same. */
+  function enclosed(returns: Type | null): Statement[] {
+    scopes.push(new Map());
+    const body = statement(returns);
     scopes.pop();
     return body;
   }
@@ -182,12 +205,18 @@ export function createFrontend(source: string, dialect: Dialect) {
     result = null;
     const body = block(returns, new Map(names)); // One scope for both: a body cannot declare its parameters again.
     helper = false;
-    if (returns && body[body.length - 1]?.op !== 'return') cursor.fail(`${name} must end by returning a value`, start);
+    if (returns && !returnsAlways(body)) cursor.fail(`${name} must end by returning a value`, start);
     const func: Func = { name, params, returns, body, start, end: cursor.last };
     functions.set(name, [...overloads, func]);
     return func;
   }
 
-  const frontend = { cursor, functions, define, defineFunction, giveBack, initialise, local };
+  /** Whether no path through a block comes to its end. */
+  const returnsAlways = (body: Statement[]): boolean => {
+    const last = body.at(-1);
+    return last?.op === 'return' || (!!dialect.wider && last?.op === 'if' && returnsAlways(last.then) && returnsAlways(last.otherwise));
+  };
+
+  const frontend = { cursor, functions, define, defineFunction, giveBack, initialise, local, expression, settle, assignment, block, enclosed, scopes };
   return frontend;
 }

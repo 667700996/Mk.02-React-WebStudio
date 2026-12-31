@@ -54,10 +54,10 @@ test('the lexer keeps every character accounted for', () => {
 test('errors name the line and column of what is wrong', () => {
   const cases: Array<[() => Shader, RegExp]> = [
     [() => compileGlsl('void main() {\n  float a = b;\n}'), /^2:13 Nothing called b/],
-    [() => compileGlsl('void main() {\n  float a = 1;\n}'), /^2:13 a is f32, its value i32/],
-    [() => compileGlsl('void main() { vec2 a = vec2(1.0, 2.0, 3.0); }'), /^1:24 vec2<f32> needs 2 components, not 3/],
+    [() => compileGlsl('void main() {\n  float a = 1;\n}'), /^2:13 a is float, its value int/],
+    [() => compileGlsl('void main() { vec2 a = vec2(1.0, 2.0, 3.0); }'), /^1:24 vec2 needs 2 components, not 3/],
     [() => compileGlsl('void main() { const float a = 1.0; a = 2.0; }'), /^1:36 a cannot be changed/],
-    [() => compileGlsl('float f() { return; } void main() {}'), /^1:13 This function returns f32/],
+    [() => compileGlsl('float f() { return; } void main() {}'), /^1:13 This function returns float/],
     [() => compileGlsl('void main() { for (;;) {} }'), /^1:15 Nothing called for/],
     [() => compileGlsl('void main() { float a = 1.0;'), /^1:29 Expected an expression, found end of file/],
     [() => compileWgsl('@compute fn main() { let a = 1u + 1.5; }'), /^1:30 u32 \+ f32 has no meaning/],

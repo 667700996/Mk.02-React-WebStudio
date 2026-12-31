@@ -1,10 +1,15 @@
 import Link from 'next/link';
-import { useEffect, useId, useRef, useState } from 'react';
-import { enact, EXAMPLES, shippedBody, shippedLaw, toHash, type Law } from '@/lib/trace/law';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import Beginnings from '@/components/trace/Beginnings';
+import CopyLink from '@/components/trace/CopyLink';
+import { writeAddress } from '@/lib/linkedFlow';
+import { asPicture } from '@/lib/trace/flowPicture';
+import { enact, EXAMPLES, SHIPPED, shippedBody, shippedLaw, toHash, type Law } from '@/lib/trace/law';
+import { toShaderHash } from '@/lib/trace/shaderLink';
 import type { Language } from '@/lib/trace/twin';
 
-/** What is being written in each language and is not in force. */
-export type Drafts = Partial<Record<Language, string>>;
+/** What is being written in each language and is not in force. `mine`: what the visitor typed last, in force or not. */
+export type Drafts = Partial<Record<Language, string>> & { mine?: Partial<Record<Language, string>> };
 
 type EditorProps = {
   language: Language;
@@ -41,8 +46,9 @@ export default function LawEditor({ language, law, drafts, onLaw }: EditorProps)
   const [text, setText] = useState(() => drafts[language] ?? inForce(law, language));
   const [shown, setShown] = useState(language);
   const [verdict, setVerdict] = useState<Verdict>({ kind: isPlain(law) ? 'shipped' : 'force' });
-  const [copied, setCopied] = useState<boolean | null>(null);
   const latest = useRef({ law, onLaw });
+  /** What was written last and has not been tried yet. */
+  const waiting = useRef<{ text: string; language: Language } | null>(null);
   useEffect(() => {
     latest.current = { law, onLaw };
   });
@@ -55,32 +61,43 @@ export default function LawEditor({ language, law, drafts, onLaw }: EditorProps)
 
   const write = (next: string) => {
     drafts[language] = next;
-    setCopied(null);
     setText(next);
   };
 
   useEffect(() => {
-    const { law: now } = latest.current;
-    if (text === inForce(now, language)) {
-      delete drafts[language];
-      return setVerdict({ kind: isPlain(now) ? 'shipped' : 'force' });
-    }
     let stale = false;
-    const timer = setTimeout(async () => {
+    const settled = () => setVerdict({ kind: isPlain(latest.current.law) ? 'shipped' : 'force' });
+
+    const put = async ({ text: written, language: from }: { text: string; language: Language }) => {
+      waiting.current = null;
       const started = performance.now();
-      const next = compile(text, language);
+      const next = compile(written, from);
       const ms = performance.now() - started;
-      if (typeof next === 'string') return setVerdict({ kind: 'refused', message: next });
+      const here = from === language;
+      if (typeof next === 'string') return here ? setVerdict({ kind: 'refused', message: next }) : settled();
       const done = await latest.current.onLaw(next).catch(() => null);
       if (stale || done === false) return;
-      if (done === null) return setVerdict({ kind: 'refused', message: 'This GPU’s own compiler refused it.' });
+      if (done === null) return here ? setVerdict({ kind: 'refused', message: 'This GPU’s own compiler refused it.' }) : settled();
       delete drafts.wgsl;
       delete drafts.glsl;
       const plain = isPlain(next);
       setVerdict(plain ? { kind: 'shipped' } : { kind: 'force', ms });
-      const { pathname, search } = window.location;
-      window.history.replaceState(window.history.state, '', `${pathname}${search}${plain ? '' : toHash(text, language)}`);
-    }, SETTLE);
+      if (!here) setText(next.body[language]);
+      writeAddress(plain ? '' : toHash(written, from));
+    };
+
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (waiting.current && waiting.current.language !== language) {
+      // The language was changed before the last edit had settled. It still counts.
+      void put(waiting.current);
+    } else if (text === inForce(latest.current.law, language)) {
+      waiting.current = null;
+      delete drafts[language];
+      settled();
+    } else {
+      const edit = (waiting.current = { text, language });
+      timer = setTimeout(() => void put(edit), SETTLE);
+    }
     return () => {
       stale = true;
       clearTimeout(timer);
@@ -89,20 +106,14 @@ export default function LawEditor({ language, law, drafts, onLaw }: EditorProps)
 
   const plain = isPlain(law);
   const refused = verdict.kind === 'refused';
-  const copy = () => navigator.clipboard.writeText(`${window.location.origin}/trace${toHash(law!.body[law!.written], law!.written)}`).then(() => setCopied(true), () => setCopied(false));
+  const beginnings = useMemo(() => [{ name: 'As shipped', body: shippedBody('wgsl') }, ...EXAMPLES].map(({ name, body }) => ({ name, text: language === 'wgsl' ? body : name === 'As shipped' ? shippedBody('glsl') : enact(body, 'wgsl').body.glsl })), [language]);
 
   return (
     <div className="law" id="law">
       <p className="t-meta law__lead" id={`${id}-lead`}>
         One function makes the whole field: the potential at a place <code>p</code> and a time <code>t</code>. The particles run along its contours.
       </p>
-      <div className="law__buttons" role="group" aria-label="Start from">
-        {[{ name: 'As shipped', body: shippedBody('wgsl') }, ...EXAMPLES].map(({ name, body }) => (
-          <button key={name} type="button" className="playground__reset t-meta" onClick={() => write(language === 'wgsl' ? body : name === 'As shipped' ? shippedBody('glsl') : enact(body, 'wgsl').body.glsl)}>
-            {name}
-          </button>
-        ))}
-      </div>
+      <Beginnings of={beginnings} mine={drafts.mine?.[language] ?? null} onChoose={write} />
       <textarea
         className="law__text"
         aria-label={`The potential, in ${language === 'wgsl' ? 'WGSL' : 'GLSL'}`}
@@ -114,25 +125,24 @@ export default function LawEditor({ language, law, drafts, onLaw }: EditorProps)
         spellCheck={false}
         autoCapitalize="off"
         autoCorrect="off"
-        onChange={(event) => write(event.target.value)}
+        onChange={(event) => {
+          drafts.mine = { [language]: event.target.value };
+          write(event.target.value);
+        }}
       />
       <p className="law__verdict" id={`${id}-verdict`} role="status">
         {verdict.kind === 'shipped' && <><strong>This is the site’s own.</strong> Change a number, or start from another.</>}
         {verdict.kind === 'refused' && <><strong>Not yet.</strong> {verdict.message} The last one that worked goes on.</>}
         {verdict.kind === 'force' && <><strong>In force.</strong> The compiler wrote it in {OTHER[language]} too and <Link href="/source/trace-faults" prefetch={false}>proved</Link> both the same{verdict.ms !== undefined && <>, in {Math.max(1, Math.round(verdict.ms))} ms</>}.</>}
       </p>
-      <div className="law__buttons">
-        <button type="button" className="playground__reset t-meta" disabled={plain} onClick={() => void copy()}>
-          Copy a link to it
-        </button>
+      <CopyLink key={text} to={plain ? null : `/trace${toHash(law!.body[law!.written], law!.written)}`} behind={refused}>
         <Link className="playground__reset t-meta" href={plain ? '/' : `/${toHash(law!.body[law!.written], law!.written)}`} prefetch={false}>
           See it on the home page
         </Link>
-        <span className="t-meta" role="status">
-          {copied && (refused ? 'Copied, the last one that worked.' : 'Copied.')}
-          {copied === false && 'The browser would not copy it. The address bar holds it, too.'}
-        </span>
-      </div>
+        <Link className="playground__reset t-meta" href={`/shader${toShaderHash(asPicture((law?.source ?? SHIPPED).glsl))}`} prefetch={false}>
+          Debug it as a picture
+        </Link>
+      </CopyLink>
     </div>
   );
 }

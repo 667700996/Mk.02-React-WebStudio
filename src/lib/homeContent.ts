@@ -7,7 +7,7 @@ export const practice = [
   },
   {
     number: '02',
-    title: 'Prototype the behavior',
+    title: 'Prototype the behaviour',
     body: 'Motion, hierarchy, and edge cases become executable early—where they can be felt, tested, and improved.',
     detail: 'Interaction · Motion · Prototyping',
   },
@@ -39,7 +39,7 @@ export const stack = [
 
 export const practiceAreas = ['Direction', 'Experience', 'Engineering', 'Systems'] as const;
 
-/** Claims on the home page that link to the code that makes them true. */
+/** Claims on the home page that link to what makes them true. */
 export const proofs = [
   {
     figure: '65,536',
@@ -47,6 +47,15 @@ export const proofs = [
     title: 'A GPU field, off the main thread',
     body: 'Curl-noise advection in a WebGPU compute shader — or WebGL2 transform feedback — rendered from a worker on an OffscreenCanvas.',
     href: '/source/field-webgpu',
+    link: 'Read the source',
+  },
+  {
+    figure: '1',
+    unit: 'pixel, every value',
+    title: 'A debugger for shaders',
+    body: 'Choose a pixel and read what every line of its shader computed there. The compiler behind it was written for this site’s own field, and takes a shader of yours as well.',
+    href: '/shader',
+    link: 'Debug a shader',
   },
   {
     figure: '0',
@@ -54,6 +63,7 @@ export const proofs = [
     title: 'Springs compiled to CSS',
     body: 'Damped oscillators solved in closed form at build time and reduced to the fewest linear() stops within 0.2%.',
     href: '/source/spring',
+    link: 'Read the source',
   },
   {
     figure: '5',
@@ -61,5 +71,6 @@ export const proofs = [
     title: 'A governor, not a guess',
     body: 'Learns the panel’s refresh rate and converges on the richest tier the device sustains, with exponential backoff.',
     href: '/source/field-governor',
+    link: 'Read the source',
   },
 ] as const;

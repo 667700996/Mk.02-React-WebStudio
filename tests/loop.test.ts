@@ -143,6 +143,79 @@ test('a flow from a link runs if this GPU will have it, and the site’s own if 
   assert.equal(unwilling.calls.frames.length, 3, 'the field goes on');
 });
 
+/** Without a GPU, on a processor that needs `cost` ms for a frame at the lowest tier, and twice that for every tier above. */
+async function withoutGpu(cost: number, options: Partial<FieldInit> = {}) {
+  const { renderer, calls } = fakeRenderer();
+  const slow = Object.create(renderer, {
+    api: { value: 'wasm' },
+    frame: { value: (input: FrameInput) => (renderer.frame(input), cost * 2 ** tiers.findIndex(({ particles }) => particles === renderer.count)) },
+  }) as FieldRenderer;
+  const field = setup({ init: { tier: 3, ...options }, renderer: slow });
+  await flush();
+  field.controller.handle({ type: 'visible', visible: true });
+  return { ...field, calls };
+}
+
+test('without a GPU the field begins at the lowest tier, whatever the device looks like, and leaves half of the processor alone', async () => {
+  const quick = await withoutGpu(2);
+  assert.deepEqual(quick.calls.counts, [tiers[0].particles]);
+  quick.clock.run(3600);
+  assert.equal(quick.calls.counts.at(-1), tiers[2].particles, '8 ms is just under half of a frame, and 16 ms would be all of it');
+  assert.equal(quick.calls.frames.length, 3600);
+
+  const slow = await withoutGpu(20);
+  slow.clock.run(600);
+  assert.deepEqual(slow.calls.counts, [tiers[0].particles]);
+  assert.ok(slow.calls.frames.length > 190 && slow.calls.frames.length <= 215, `one frame in three, not ${slow.calls.frames.length}`);
+});
+
+test('without a GPU, what would be a slide show rests on its last picture, until the page is looked at again', async () => {
+  const { controller, clock, calls } = await withoutGpu(100);
+  clock.run(1200);
+  const drawn = calls.frames.length;
+  assert.ok(drawn > 5 && drawn < 40, String(drawn));
+  assert.equal(clock.scheduled, 0);
+  controller.handle({ type: 'resize', size: { width: 700, height: 500, dpr: 1 } });
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.equal(calls.frames.length, drawn + 180, 'a still for the new size');
+  controller.handle({ type: 'visible', visible: false });
+  controller.handle({ type: 'visible', visible: true });
+  clock.run(1200);
+  assert.ok(calls.frames.length > drawn + 180);
+  assert.equal(clock.scheduled, 0);
+});
+
+test('a still without a GPU is one tier up, hides its steps, and motion allowed later starts from there', async () => {
+  const { calls, controller, clock } = await withoutGpu(1, { reducedMotion: true });
+  assert.deepEqual(calls.counts, [tiers[1].particles]);
+  assert.deepEqual(calls.frames.map(({ unseen }) => unseen), [...Array(179).fill(true), false]);
+  controller.handle({ type: 'motion', reduced: false });
+  clock.run(10);
+  assert.ok(calls.frames.slice(180).every(({ unseen }) => !unseen));
+  assert.equal(calls.counts.length, 1);
+});
+
+test('a still that takes too long is made in fewer steps', async () => {
+  const { renderer, calls } = fakeRenderer();
+  const clock = fakeScheduler();
+  runField({} as OffscreenCanvas, { ...init, reducedMotion: true }, () => {}, 'worker', {
+    createRenderer: async () => Object.create(renderer, { frame: { value: (input: FrameInput) => (clock.skip(100), renderer.frame(input)) } }) as FieldRenderer,
+    scheduler: clock.scheduler,
+  });
+  await flush();
+  assert.equal(calls.frames.length, 17);
+  assert.equal(calls.frames.at(-1)!.unseen, false);
+});
+
+test('while the GPU is lost, frames that are on time and empty earn no higher tier', async () => {
+  const { renderer, calls } = fakeRenderer();
+  const { controller, clock } = setup({ init: { tier: 0 }, renderer: Object.create(renderer, { lost: { value: true } }) as FieldRenderer });
+  await flush();
+  controller.handle({ type: 'visible', visible: true });
+  clock.run(1200);
+  assert.deepEqual(calls.counts, [tiers[0].particles]);
+});
+
 test('frames run only while visible', async () => {
   const { controller, clock, calls } = setup();
   await flush();

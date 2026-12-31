@@ -36,7 +36,7 @@ export default function SourceIndex() {
             <div><dt>Files</dt><dd>{stats.files}</dd></div>
             <div><dt>Lines</dt><dd>{stats.lines.toLocaleString('en-US')}</dd></div>
             <div><dt>Tests</dt><dd>{stats.tests}</dd></div>
-            <div><dt>Runtime deps added</dt><dd>0</dd></div>
+            <div><dt>Modules here</dt><dd>{modules.length}</dd></div>
           </dl>
         </div>
       </header>

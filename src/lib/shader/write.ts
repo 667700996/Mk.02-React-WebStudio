@@ -260,15 +260,17 @@ export function writeShader(shader: Shader, target: Target): string {
   if (shader.stage !== 'update') throw new RangeError('Only shaders that move particles are written');
   const { uniforms } = shader;
   const avoid = [...uniforms.map(uniformName), 'given', 'particles', 'id'];
+  // The particles are floats, or in an exact shader the whole numbers with the same bits.
+  const state = typeName([...shader.interface, ...shader.resources].find(({ type, space, slot }) => type.size === 4 && !slot && space !== 'index')!.type, target);
   if (target === 'glsl') {
     const functions = writeFunctions({ ...shader.entry, name: 'main' }, 'glsl', {
       particle: 'a_state', index: 'gl_VertexID', result: 'v_state', before: ['v_state = a_state;'], avoid,
     }, uniformName);
     return [
       '#version 300 es', 'precision highp float;', 'precision highp int;', '',
-      'layout(location = 0) in vec4 a_state;',
+      `layout(location = 0) in ${state} a_state;`,
       ...uniforms.map((variable) => `uniform ${typeName(variable.type, 'glsl')} ${uniformName(variable)};`),
-      'out vec4 v_state;', '', functions, '',
+      `${state === 'vec4' ? '' : 'flat '}out ${state} v_state;`, '', functions, '',
     ].join('\n');
   }
   const functions = writeFunctions({ ...shader.entry, name: 'main' }, 'wgsl', {
@@ -281,7 +283,7 @@ export function writeShader(shader: Shader, target: Target): string {
   }, (variable) => `given.${uniformName(variable)}`);
   return [
     ...(uniforms.length ? ['struct Given {', ...uniforms.map((variable) => `  ${uniformName(variable)}: ${typeName(variable.type, 'wgsl')},`), '}', '', '@group(0) @binding(0) var<uniform> given: Given;'] : []),
-    '@group(0) @binding(1) var<storage, read_write> particles: array<vec4f>;', '',
+    `@group(0) @binding(1) var<storage, read_write> particles: array<${state}>;`, '',
     functions.replace(/fn main\(\)/, '@compute @workgroup_size(256)\nfn main(@builtin(global_invocation_id) id: vec3u)'), '',
   ].join('\n');
 }

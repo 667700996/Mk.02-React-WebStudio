@@ -48,6 +48,10 @@ export type FieldDependencies = {
 /** Steps simulated for the still image shown under reduced motion: enough for trails to form. */
 const STILL_STEPS = 180;
 const REPORT_EVERY = 500;
+/** A still that takes longer than this, in ms, makes do with fewer steps: a slow processor and a heavy flow. */
+const STILL_LIMIT = 1500;
+/** Without a GPU: below this many milliseconds a frame it is motion, above it a slide show, and the field rests. */
+const SLIDE_SHOW = 60;
 /** After a context is rebuilt, frames must still be arriving this long later, in ms. */
 const PROBATION = 1000;
 const MAX_DPR = 2;
@@ -102,7 +106,9 @@ function drive(gl: FieldRenderer, init: FieldInit, guest: boolean, emit: (messag
   const caf = scheduler.cancel;
   const performance = { now: scheduler.now };
 
-  const governor = createGovernor({ tierCount: tiers.length, initial: init.tier });
+  // Without a GPU the lowest tier is the safe one to begin at. A still is made once, so it may be one finer.
+  const alone = gl.api === 'wasm';
+  const governor = createGovernor({ tierCount: tiers.length, initial: alone ? Math.min(init.tier, init.reducedMotion ? 1 : 0) : init.tier });
   let size: FieldSize = init.size;
   let reduced = init.reducedMotion;
   let visible = false;
@@ -110,6 +116,8 @@ function drive(gl: FieldRenderer, init: FieldInit, guest: boolean, emit: (messag
   let last = 0;
   let time = Math.random() * 1000; // Start somewhere new in the field each visit.
   let gpuMs: number | null = null;
+  let cost = 0; // The same without a GPU, smoothed: what the processor is kept busy for.
+  let resting = false; // It took too long even at the lowest tier. The last picture stays.
   let drawn = false; // Whether the canvas holds a picture yet.
 
   const pointer = restingPointer();
@@ -167,6 +175,8 @@ function drive(gl: FieldRenderer, init: FieldInit, guest: boolean, emit: (messag
   const tick = (now: number) => {
     frame = raf(tick);
     const interval = now - last;
+    // A processor has other things to do than a backdrop: at least half of the time it is left alone.
+    if (alone && interval > 0 && interval < cost * 2 - 1) return;
     last = now;
     // Clamp: after a stall, resume smoothly instead of teleporting every particle.
     const dt = Math.min(interval / 1000, 1 / 20);
@@ -176,15 +186,22 @@ function drive(gl: FieldRenderer, init: FieldInit, guest: boolean, emit: (messag
 
     const measured = gl.frame({ time, dt, pointer });
     drawn = true;
+    if (gl.lost) return; // On time and empty: such frames say nothing about a tier.
     if (measured !== null) gpuMs = measured;
+    if (alone && measured !== null) cost += (measured - cost) * 0.1;
 
     windowIntervals.push(interval);
-    const decision = governor.sample(interval, now, gpuMs);
+    // Its time counts double, so that no tier is tried that would need the other half.
+    const decision = governor.sample(interval, now, alone ? cost * 2 : gpuMs);
     if (decision) {
       applyTier();
       emit({ type: 'tier', ...decision });
     }
     if (now - windowStart >= REPORT_EVERY) report();
+    if (alone && governor.tier === 0 && cost > SLIDE_SHOW) {
+      resting = true;
+      stop();
+    }
   };
 
   // A rebuilt context can look healthy and still be dead: after a GPU process crash Chrome 159
@@ -203,7 +220,7 @@ function drive(gl: FieldRenderer, init: FieldInit, guest: boolean, emit: (messag
   };
 
   const start = () => {
-    if (frame || reduced || !visible) return;
+    if (frame || reduced || resting || !visible) return;
     last = performance.now();
     windowStart = last;
     windowIntervals = [];
@@ -224,7 +241,11 @@ function drive(gl: FieldRenderer, init: FieldInit, guest: boolean, emit: (messag
   /** Reduced motion still deserves the picture — one frozen moment of the flow, rendered once. */
   const still = () => {
     const calm = restingPointer();
-    for (let i = 0; i < STILL_STEPS; i++) gl.frame({ time: time + i / 60, dt: 1 / 60, pointer: calm });
+    const until = performance.now() + STILL_LIMIT;
+    for (let i = 1, done = false; !done; i++) {
+      done = i === STILL_STEPS || performance.now() > until;
+      gl.frame({ time: time + i / 60, dt: 1 / 60, pointer: calm, unseen: !done });
+    }
     drawn = true;
     report();
   };
@@ -253,8 +274,8 @@ function drive(gl: FieldRenderer, init: FieldInit, guest: boolean, emit: (messag
 
   applyTier();
   gl.setColors(init.theme);
+  if (reduced) still(); // First, because the page fades the canvas in once it is ready.
   emit({ type: 'ready', api: gl.api, gpuTimer: gl.gpuTimer, capacity: gl.capacity, ...(guest && { guest }) });
-  if (reduced) still();
 
   gl.watch((event) => {
     if (ended) return;
@@ -273,7 +294,7 @@ function drive(gl: FieldRenderer, init: FieldInit, guest: boolean, emit: (messag
         case 'resize':
           size = message.size;
           applySize();
-          if (reduced) stillSoon();
+          if (reduced || resting) stillSoon();
           return;
         case 'pointer': {
           const now = performance.now();
@@ -287,7 +308,7 @@ function drive(gl: FieldRenderer, init: FieldInit, guest: boolean, emit: (messag
         }
         case 'theme':
           gl.setColors(message.theme);
-          if (reduced) stillSoon();
+          if (reduced || resting) stillSoon();
           return;
         case 'motion':
           reduced = message.reduced;
@@ -299,6 +320,7 @@ function drive(gl: FieldRenderer, init: FieldInit, guest: boolean, emit: (messag
           return;
         case 'visible':
           visible = message.visible;
+          [resting, cost] = [false, 0]; // Whatever kept the processor may be over by now.
           if (visible) start();
           else stop();
           return;

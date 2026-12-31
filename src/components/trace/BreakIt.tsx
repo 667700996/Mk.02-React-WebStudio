@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
 import type { Fault, Finding } from '@/lib/trace/faults';
 import type { Proof } from '@/lib/trace/prove';
+import { count } from '@/lib/trace/annotate';
 
 /** Fetched with the prover, once something is to be proved. */
 const ProofGraph = dynamic(() => import('@/components/trace/ProofGraph'), { ssr: false });
@@ -25,7 +26,6 @@ type Way = 'break' | 'swap' | 'regroup';
 /** A change made by the page: the line it is on, cut around the token. */
 type Change = { line: number; before: string; was: string; now: string; after: string };
 
-const count = (value: number) => value.toLocaleString('en-US');
 const list = (values: readonly number[], digits = 4) => values.map((value) => Number(value.toFixed(digits))).join(', ').replaceAll('-', '−');
 
 /** Two particles in words, with as many digits as it takes to tell them apart. */

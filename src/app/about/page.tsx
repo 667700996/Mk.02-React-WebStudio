@@ -13,9 +13,9 @@ export const metadata: Metadata = {
 };
 
 const capabilities = [
-  ['01', 'Product thinking', 'Framing ambiguous problems, modeling systems, prototyping the decisive interaction.'],
-  ['02', 'Visual direction', 'Holding one identity together with disciplined type, color, composition, and art direction.'],
-  ['03', 'Motion systems', 'Turning timing, physics, and spatial behavior into a coherent interaction language.'],
+  ['01', 'Product thinking', 'Framing ambiguous problems, modelling systems, prototyping the decisive interaction.'],
+  ['02', 'Visual direction', 'Holding one identity together with disciplined type, colour, composition, and art direction.'],
+  ['03', 'Motion systems', 'Turning timing, physics, and spatial behaviour into a coherent interaction language.'],
   ['04', 'Creative engineering', 'Resilient React, WebGL, and WebGPU, with performance built into the concept.'],
 ] as const;
 

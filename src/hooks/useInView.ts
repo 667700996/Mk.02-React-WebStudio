@@ -8,7 +8,7 @@ export function useInView<T extends Element>(ref: RefObject<T | null>, rootMargi
     const element = ref.current;
     if (!element) return;
 
-    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting), { rootMargin });
+    const observer = new IntersectionObserver((entries) => setInView(entries.at(-1)!.isIntersecting), { rootMargin });
     observer.observe(element);
     return () => observer.disconnect();
   }, [ref, rootMargin]);

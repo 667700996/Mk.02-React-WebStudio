@@ -9,7 +9,7 @@
 
 import {
   describeType, isComparison, sameType, type,
-  type Builtin, type Expr, type Func, type Operator, type Span, type Type, type Variable,
+  type Builtin, type Expr, type Func, type Operator, type Place, type Span, type Type, type Variable, type WiderExpr,
 } from './ir.ts';
 import type { Cursor } from './lexer.ts';
 
@@ -26,8 +26,30 @@ export type Scope = {
   abstractLiterals: boolean;
   /** The function that reads a texture: `texture` or `textureLoad`. */
   texel: string;
+  /** What a wider dialect knows besides. Each gives null for what is not its business. */
+  wider?: Wider;
   /** Told of every buffer element used; objects to any but the invocation's own. */
   element(expr: Extract<Expr, { op: 'element' }>): void;
+};
+
+/** What a part is a part of, and which: `m[1].x` is the third number of `m`. */
+export function partOf(expr: Expr): { of: Expr; indices: readonly number[] | null } {
+  if (expr.op !== 'swizzle') return { of: expr, indices: null };
+  const { of, indices } = partOf(expr.of);
+  return { of, indices: indices ? expr.indices.map((i) => indices[i]) : expr.indices };
+}
+
+export type Wider = {
+  names: ReadonlySet<string>;
+  construct(target: Type, args: Expr[], span: Span): Expr | null;
+  call(name: string, args: Expr[], span: Span): Expr | null;
+  operate(operator: string, left: Expr, right: Expr, span: Span): Expr | null;
+  /** `of[index]`. */
+  pick(of: Expr, index: Expr, span: Span): Expr;
+  /** `~of`, or `-of` where the plain languages have none. */
+  turn(operator: '~' | '-', of: Expr, span: Span): Expr | null;
+  /** For `of[index] = value` with an index that only the run knows: the whole of what is assigned to, and its new value. */
+  replace(target: Expr, value: Expr): { target: Expr; value: Expr } | null;
 };
 
 const precedence: Record<string, number> = {
@@ -50,10 +72,12 @@ const misread = (outer: string, inner: string) =>
   /^(?:<<|>>)$/.test(outer) || (/^[&|^]$/.test(outer) && inner !== outer) || (/^(?:&&|\|\|)$/.test(outer) && /^(?:&&|\|\|)$/.test(inner) && inner !== outer);
 
 const COMPONENTS = ['xyzw', 'rgba'];
+/** GLSL has a third set of names, for places in textures. */
+const PLACES = ['stpq'];
 
 /** `xzyw` → 0, 2, 1, 3, checked against the vector's size; null when it is not a swizzle. */
-export function swizzleIndices(text: string, size: number): number[] | null {
-  for (const names of COMPONENTS) {
+function swizzleIndices(text: string, size: number, more: string[] = []): number[] | null {
+  for (const names of [...COMPONENTS, ...more]) {
     const indices = Array.from(text, (letter) => names.indexOf(letter));
     if (indices.length <= 4 && indices.every((index) => index >= 0 && index < size)) return indices;
   }
@@ -124,6 +148,8 @@ export function createExpressions(cursor: Cursor, scope: Scope) {
 
   /** GLSL's operators compare scalars only; `==` between its vectors gives one bool, which is not what is built here. */
   function operation(operator: Operator, left: Expr, right: Expr): Expr {
+    const wider = scope.wider?.operate(operator, left, right, at(left, right));
+    if (wider) return wider;
     if (!scope.abstractLiterals && isComparison(operator) && Math.max(left.type.size, right.type.size) > 1) {
       cursor.fail(`GLSL compares vectors with functions, not with ${operator}`, left.start);
     }
@@ -166,10 +192,19 @@ export function createExpressions(cursor: Cursor, scope: Scope) {
     return { ...at(span), op: 'builtin', name, args, type: name === 'any' || name === 'dot' || name === 'length' ? type(scalar) : type(scalar, size) };
   }
 
+  /** Where an expression can be written to. */
+  function placeOf(expr: Expr): Place {
+    const { of, indices } = partOf(expr);
+    if (of.op !== 'read' || of.variable.constant) return cursor.fail('This cannot be written to', expr.start);
+    return { variable: of.variable, indices };
+  }
+
   function call(name: string, args: Expr[], span: Span): Expr {
     const constructed = scope.typeNamed(name);
-    if (constructed) return construct(constructed, args, span);
+    if (constructed) return scope.wider?.construct(constructed, args, span) ?? construct(constructed, args, span);
     const own = scope.functions.get(name); // First: a shader may define a function with a built-in's name.
+    const wider = !own && scope.wider?.call(name, args, span);
+    if (wider) return wider;
     if (!own && Object.hasOwn(builtins, name)) return builtin(name as Builtin, args, span);
     if (!own && !scope.abstractLiterals && Object.hasOwn(vectorComparisons, name) && args.length === 2) {
       return { ...binary(vectorComparisons[name], args[0], args[1]), ...at(span) };
@@ -177,14 +212,17 @@ export function createExpressions(cursor: Cursor, scope: Scope) {
     for (const callee of own ?? []) {
       const settled = args.map((arg, i) => settle(arg, callee.params[i]?.type.scalar));
       const fits = settled.length === callee.params.length && settled.every((arg, i) => sameType(arg.type, callee.params[i].type));
-      if (fits && callee.returns) return { ...at(span), op: 'call', callee, args: settled, type: callee.returns };
+      if (!fits || !(callee.returns || scope.wider)) continue;
+      const back = callee.params.some((param) => param.handed) && callee.params.map((param, i) => (param.handed ? placeOf(settled[i]) : null));
+      return { ...at(span), op: 'call', callee, args: settled, type: callee.returns ?? type('f32', 0), ...(back && { back }) };
     }
     return cursor.fail(`${name} does not take (${args.map((arg) => describeType(arg.type)).join(', ')})`, span.start);
   }
 
   function literal(text: string, span: Span): Expr {
     const hex = /^0[xX]/.test(text);
-    const suffix = (hex ? /[iu]$/ : /[iuf]$/).exec(text)?.[0];
+    if (!scope.wider && /[UF]$/.test(text) && !(hex && text.endsWith('F'))) cursor.fail(`${text} is not a number here`, span.start);
+    const suffix = (hex ? /[iu]$/i : /[iuf]$/i).exec(text)?.[0].toLowerCase();
     const value = Number(suffix ? text.slice(0, -1) : text);
     const fraction = !hex && /[.eE]/.test(text);
     const float = suffix === 'f' || (!suffix && fraction);
@@ -193,7 +231,8 @@ export function createExpressions(cursor: Cursor, scope: Scope) {
     if (!Number.isFinite(float ? Math.fround(value) : value) || (!float && value > 2 ** 32 - 1)) cursor.fail(`${text} does not fit 32 bits`, span.start);
     const scalar = float ? 'f32' : suffix === 'u' ? 'u32' : 'i32';
     if (scope.abstractLiterals && !suffix) return { ...at(span), op: 'const', type: type(scalar), value: [value], abstract: true };
-    return { ...at(span), op: 'const', type: type(scalar), value: [float ? Math.fround(value) : suffix === 'u' ? value >>> 0 : value | 0] };
+    if (float && Math.fround(value) !== value) return { ...at(span), op: 'const', type: type(scalar), value: [Math.fround(value)], said: value };
+    return { ...at(span), op: 'const', type: type(scalar), value: [float ? value : suffix === 'u' ? value >>> 0 : value | 0] };
   }
 
   function args(): Expr[] {
@@ -232,10 +271,11 @@ export function createExpressions(cursor: Cursor, scope: Scope) {
     if (token.kind !== 'name') return cursor.fail(`Expected an expression, found ${token.text}`);
 
     const name = cursor.next().text;
+    if (scope.wider && /^(?:true|false)$/.test(name)) return { ...at(token), op: 'const', type: type('bool'), value: [name === 'true' ? 1 : 0] };
     if (name === scope.texel && !scope.functions.has(name)) return texel(token.start);
     if (cursor.is('(')) {
       // Asked before the arguments are read, so that `for (;;)` is refused as itself.
-      const known = scope.typeNamed(name) || Object.hasOwn(builtins, name) || Object.hasOwn(vectorComparisons, name) || scope.functions.has(name);
+      const known = scope.typeNamed(name) || Object.hasOwn(builtins, name) || Object.hasOwn(vectorComparisons, name) || scope.functions.has(name) || scope.wider?.names.has(name);
       if (!known) cursor.fail(`Nothing called ${name} is known here`, token.start);
       const list = args();
       return call(name, list, { start: token.start, end: cursor.last });
@@ -261,34 +301,57 @@ export function createExpressions(cursor: Cursor, scope: Scope) {
 
   function postfix(): Expr {
     let expr = primary();
-    while (cursor.is('.')) {
-      cursor.next();
+    while (cursor.is('.') || (scope.wider && cursor.is('['))) {
+      if (cursor.next().text === '[') {
+        const index = expression();
+        cursor.expect(']');
+        expr = scope.wider!.pick(expr, index, { start: expr.start, end: cursor.last });
+        continue;
+      }
       const field = cursor.token;
-      const indices = swizzleIndices(cursor.name(), expr.type.size);
+      const indices = expr.type.columns ? null : swizzleIndices(cursor.name(), expr.type.size, scope.wider && PLACES);
       if (!indices) return cursor.fail(`${describeType(expr.type)} has no component ${field.text}`, field.start);
       expr = { start: expr.start, end: field.end, op: 'swizzle', of: expr, indices, type: type(expr.type.scalar, indices.length) };
     }
     return expr;
   }
 
+  function negative(of: Expr, start: number): Expr {
+    const span = { start, end: of.end };
+    const { scalar } = of.type;
+    if (scalar === 'bool' || (scalar === 'u32' && (of.op !== 'const' || scope.abstractLiterals))) cursor.fail(`${describeType(of.type)} has no negative`, start);
+    if (of.op === 'const') return { ...of, ...span, ...(of.said !== undefined && { said: -of.said }), value: of.value.map((v) => (scalar === 'f32' ? -v : of.abstract ? 0 - v : scalar === 'u32' ? -v >>> 0 : -v | 0)) };
+    return { ...span, op: 'negate', of, type: of.type };
+  }
+
   function unary(): Expr {
     const { start } = cursor.token;
-    if (cursor.accept('-')) {
+    if (scope.wider && cursor.accept('+')) return unary();
+    const sign = cursor.token.text;
+    if (scope.wider && (sign === '~' || sign === '-') && cursor.token.kind === 'symbol') {
+      cursor.next();
       const of = unary();
-      const span = { start, end: of.end };
-      const { scalar } = of.type;
-      if (of.op === 'const' && !(scalar === 'u32' && scope.abstractLiterals)) {
-        return { ...of, ...span, value: of.value.map((v) => (scalar === 'f32' ? -v : of.abstract ? 0 - v : scalar === 'u32' ? -v >>> 0 : -v | 0)) };
-      }
-      if (scalar === 'bool' || scalar === 'u32') cursor.fail(`${describeType(of.type)} has no negative`, start);
-      return { ...span, op: 'negate', of, type: of.type };
+      const turned = scope.wider.turn(sign, of, { start, end: of.end });
+      if (turned) return turned;
+      return negative(of, start);
     }
+    if (cursor.accept('-')) return negative(unary(), start);
     if (cursor.accept('!')) {
       const of = unary();
       if (of.type.scalar !== 'bool') cursor.fail('Only a bool can be inverted', start);
       return { start, end: of.end, op: 'not', of, type: of.type };
     }
     return postfix();
+  }
+
+  /** `condition ? yes : no`: only one of the two is ever computed. */
+  function select(condition: Expr): Expr {
+    if (!sameType(condition.type, type('bool'))) cursor.fail('A condition must be a bool', condition.start);
+    const yes = expression();
+    cursor.expect(':');
+    const no = expression();
+    if (!sameType(yes.type, no.type)) cursor.fail(`One side is ${describeType(yes.type)}, the other ${describeType(no.type)}`, yes.start);
+    return { start: condition.start, end: no.end, op: 'select', condition, yes, no, type: yes.type } satisfies WiderExpr as unknown as Expr;
   }
 
   /** Results of operators that no parentheses enclose. */
@@ -298,8 +361,8 @@ export function createExpressions(cursor: Cursor, scope: Scope) {
     let left = unary();
     for (;;) {
       const operator = cursor.token.text;
-      const power = cursor.token.kind === 'symbol' ? precedence[operator] : undefined;
-      if (power === undefined || power < minimum) return left;
+      const power = cursor.token.kind !== 'symbol' ? undefined : operator === '%' && scope.wider ? precedence['*'] : precedence[operator];
+      if (power === undefined || power < minimum) return minimum === 1 && scope.wider && cursor.accept('?') ? select(left) : left;
       cursor.next();
       const right = expression(power + 1);
       for (const operand of scope.abstractLiterals ? [left, right] : []) {
@@ -311,5 +374,5 @@ export function createExpressions(cursor: Cursor, scope: Scope) {
     }
   }
 
-  return { expression, binary, settle };
+  return { expression, binary: operation, settle };
 }
