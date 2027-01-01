@@ -25,7 +25,6 @@ export const chains = [
   { source: 4, step: 3, confidence: 0.68 },
 ];
 
-export const sourceCount = 6;
 
 const curve = (x1: number, y1: number, x2: number, y2: number) => {
   const mid = (x1 + x2) / 2;

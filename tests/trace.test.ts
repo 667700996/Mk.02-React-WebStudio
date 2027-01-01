@@ -231,7 +231,12 @@ test('the pointer drags a wake that is bounded and dies away', () => {
   for (let i = 0; i < 300; i++) easePointer(pointer, false, 1 / 60);
   assert.ok(Math.abs(pointer.vx) < 1e-5);
   for (let i = 0; i < 300; i++) easePointer(pointer, true, 1 / 60);
-  assert.ok(pointer.strength > 0.999 && pointer.strength <= 1);
+  assert.ok(pointer.strength > 0.29 && pointer.strength < 0.31, 'at rest it only turns gently');
+  for (let i = 0; i < 300; i++) {
+    movePointer(pointer, 0.5 + 0.01 * (i % 2), 0.5, { x: 0.51 - 0.01 * (i % 2), y: 0.5 }, 16, 2);
+    easePointer(pointer, true, 1 / 60);
+  }
+  assert.ok(pointer.strength > 0.99 && pointer.strength <= 1, 'and with all its strength as long as it moves');
 });
 
 test('typesetting loses nothing, and notes land on the line that computed them', () => {
@@ -416,6 +421,41 @@ test('a session keeps score against the GPU, through a lost context and a lost c
   const alone = session.inspect('any')!;
   assert.ok(alone.events.length > 0);
   assert.deepEqual(await alone.gpu, alone.pixels, 'and what stands in for one draws the picture that the interpreter explains');
+});
+
+test('if a flow throws the particles out of the picture, the session says how many', async (t) => {
+  browser();
+  t.mock.method(Math, 'random', mulberry32(5));
+  t.mock.method(performance, 'now', () => 0);
+  const gpu = await fakeGpu(mulberry32(6));
+  let status: SessionStatus | null = null;
+  let inked = 0;
+  const session = await createSession(gpu.renderer, canvas, canvas(), 'wgsl', {
+    onStatus: (next) => (status = next),
+    onTrace: () => {},
+    onAgreement: () => {},
+    onLanding: () => {},
+    // A younger one has no ink that could be seen.
+    onReading: (state, particles) => (inked = Array.from({ length: particles }, (_, i) => state[i * 4 + 2]).filter((age) => age > 0.05 && age < 0.95).length / particles),
+  }, gpu.read);
+  t.after(() => session.dispose());
+  session.resize(300, 200, 1);
+  const after = async (steps: number) => {
+    for (let i = 0; i < steps; i++) {
+      session.step();
+      await turns(1);
+    }
+    await turns(10);
+    return [status!.leaving, inked];
+  };
+  const [few, most] = await after(60);
+  assert.ok(few < 0.01 && most > 0.8, `${few} leave, ${most} are seen`);
+  await session.enact(enact('return snoise(vec3f(p, t)) * 1e6;', 'wgsl'));
+  assert.equal(status!.leaving, 0, 'of a flow that has moved nobody yet, nothing is said');
+  const [all, none] = await after(60);
+  assert.ok(all > 0.9 && none < 0.05, `${all} leave, ${none} are seen`);
+  await session.enact(shippedLaw());
+  assert.ok((await after(60))[0] < 0.01);
 });
 
 test('a field that opens standing still has a past, and changes its ink without moving on', async (t) => {

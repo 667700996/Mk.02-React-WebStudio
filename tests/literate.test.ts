@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { sourceModules } from '../src/lib/sourceIndex.ts';
-import { createTemplateTracker, describeSource, parseInline, parseLiterate, parseProse } from '../src/lib/literate.ts';
+import { describeSource, parseInline, parseLiterate as split, parseProse } from '../src/lib/literate.ts';
+import { parse } from '../src/mirror/language/parse.ts';
+
+const parseLiterate = (text: string, jsx = true) => split(text, parse(text, jsx).comments);
 
 const source = [
   "'use client';",
@@ -33,7 +36,7 @@ const source = [
 test('splits at top-level comments and keeps line numbers', () => {
   const sections = parseLiterate(source);
   assert.equal(sections.length, 3);
-  assert.deepEqual(sections[0], { prose: [], code: "'use client';\n\nimport x from 'y';", line: 1 });
+  assert.deepEqual(sections[0], { prose: [], code: "'use client';\n\nimport x from 'y';", line: 1, at: 0 });
   assert.equal(sections[1].line, 12);
   assert.equal(sections[1].code, 'export const a = 1;');
   assert.equal(sections[2].line, 16);
@@ -83,7 +86,7 @@ test('every listed module parses without losing a single code line', () => {
   const isComment = (line: string) => /^(\/\/(?!\/)|\/\*| \*)/.test(line) && !/^\/\/\s*(eslint|@ts-)/.test(line);
   for (const file of sourceModules.map((entry) => entry.path)) {
     const text = readFileSync(file, 'utf8');
-    const sections = parseLiterate(text);
+    const sections = parseLiterate(text, file.endsWith('x'));
     const kept = sections.flatMap((section) => section.code.split('\n')).filter((line) => line.trim());
     // Every line that is plainly code survives, in order…
     const plain = text.split('\n').filter((line) => line.trim() && !isComment(line));
@@ -94,7 +97,11 @@ test('every listed module parses without losing a single code line', () => {
     kept.filter(isComment).forEach((line) => assert.match(line, /^\/\/ /, `${file}: "${line}"`));
     // Every section's line number points at its first line of code.
     const lines = text.split('\n');
-    sections.forEach((section) => section.code && assert.equal(lines[section.line - 1], section.code.split('\n')[0], file));
+    for (const { code, line, at } of sections) {
+      if (!code) continue;
+      assert.equal(lines[line - 1], code.split('\n')[0], file);
+      assert.equal(text.slice(at, at + code.length), code, file);
+    }
   }
 });
 
@@ -106,6 +113,7 @@ test('the lexer is not fooled by backticks in strings, regexes, or nested substi
       'const f = () => { return /`/.test(x); };',
       'const nested = `a ${`b ${c}`} d`;',
       'const ratio = a / b / c;',
+      'if (x) /[`]/.test(y);',
       '// still prose',
       'const done = 1;',
     ].join('\n'),
@@ -114,15 +122,19 @@ test('the lexer is not fooled by backticks in strings, regexes, or nested substi
   assert.deepEqual(sections[1].prose, [{ kind: 'paragraph', content: [{ kind: 'text', text: 'still prose' }] }]);
 });
 
-test('JSX closing and self-closing tags are not mistaken for regular expressions', () => {
-  for (const jsx of ['const a = <p>a</p>; const t = `x`;', 'const b = <Box {...props} />; const t = `x`;']) {
-    const tracker = createTemplateTracker();
-    assert.equal(tracker.feed(jsx), false, jsx);
-    assert.equal(tracker.feed('const after = 1;'), false, jsx);
+test('what follows tags and patterns with a backtick in them is still prose', () => {
+  for (const line of ['const a = <p>a</p>; const t = `x`;', 'const b = <Box {...props} />; const t = `x`;', 'if (x) {} /`/.test(y);']) {
+    assert.deepEqual(parseLiterate(`${line}\n// prose\nconst after = 1;`).map(({ code }) => code), [line, 'const after = 1;'], line);
   }
-  // …while a real regex after a brace still is one.
-  const tracker = createTemplateTracker();
-  assert.equal(tracker.feed('if (x) {} /`/.test(y);'), false);
+});
+
+test('comments on lines that follow each other are one paragraph, and an empty line parts them', () => {
+  const [{ prose }] = parseLiterate('// One\n// sentence.\n\n// Another.\n/* And a third. */\nrun();');
+  assert.deepEqual(prose.map((block) => block.kind === 'paragraph' && block.content), ['One sentence.', 'Another.', 'And a third.'].map((text) => [{ kind: 'text', text }]));
+});
+
+test('a comment beside code stays in it', () => {
+  assert.deepEqual(parseLiterate('/* here */ run();\nstop(); // there\n').map(({ prose, code }) => [prose.length, code]), [[0, '/* here */ run();\nstop(); // there']]);
 });
 
 test('describes a listing by code, commentary and size', () => {

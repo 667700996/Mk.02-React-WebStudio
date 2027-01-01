@@ -1,14 +1,13 @@
 /**
  * # Derivative
  *
- * Writes the derivative of a shader, which is a shader again. Nothing is approximated and nothing is
- * tried out: beside each statement comes one that says how its value moves when the particle does,
- * by the rules of school. The product rule for a product, the chain rule for a call, zero for a
- * `floor`, which is level wherever it is not broken.
+ * Writes the derivative of a shader, which is a shader again. Nothing is approximated and nothing is tried out: beside each statement
+ * comes one that says how its value moves when the particle does, by the rules of school. The product rule for a product, the chain rule
+ * for a call, zero for a `floor`, which is level wherever it is not broken.
  *
- * The derivative is taken along a direction. For `f(x)` there is an `f_along(x, dx)`, which tells how
- * far the result moves while `x` moves by `dx`. The particle's own direction is a new uniform. Or,
- * where age and seed do not matter, it takes their place in the particle: see `carry`.
+ * The derivative is taken along a direction. For `f(x)` there is an `f_along(x, dx)`, which tells how far the result moves while `x`
+ * moves by `dx`. The particle's own direction is a new uniform. Or, where age and seed do not matter, it takes their place in the
+ * particle: see `carry`.
  */
 
 import { type, type Builtin, type Expr, type Func, type Operator, type Shader, type Statement, type Type, type Variable } from './ir.ts';
@@ -36,8 +35,8 @@ const times = (a: Expr | null, b: Expr) => a && binary('*', a, b);
 export const derive = (shader: Shader) => differentiate(shader, false);
 
 /**
- * A particle and a short way from it, (x, y, dx, dy), and one step of `shader` for both: where it
- * goes, and what becomes of the way. Run again on its own result it follows the chain rule by itself.
+ * A particle and a short way from it, (x, y, dx, dy), and one step of `shader` for both: where it goes, and what becomes of the way. Run
+ * again on its own result it follows the chain rule by itself.
  */
 export const carry = (shader: Shader) => differentiate(shader, true);
 
@@ -129,6 +128,7 @@ function differentiate(shader: Shader, carried: boolean): Shader {
             const moves = minus(minus(c, times(a, rest)), times(b, part));
             return times(moves && binary('/', moves, span), binary('*', constant(6, of), binary('*', part, rest)));
           }
+          case 'select': return (a || b) && builtin('select', a ?? zero(of), b ?? zero(of), t);
           default: return null; // `floor` and `step` are level between their jumps.
         }
       }

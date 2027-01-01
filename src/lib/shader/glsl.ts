@@ -1,9 +1,8 @@
 /**
  * # GLSL front end
  *
- * Reads a GLSL ES 3.00 shader of one of three kinds: a vertex shader whose one output is captured
- * with transform feedback, a vertex shader that places points, or a fragment shader. Everything
- * here is about declarations; the rest of the language is shared with WGSL.
+ * Reads a GLSL ES 3.00 shader of one of three kinds: a vertex shader whose one output is captured with transform feedback, a vertex
+ * shader that places points, or a fragment shader. Everything here is about declarations; the rest of the language is shared with WGSL.
  */
 
 import { type, type Func, type Shader, type Stage, type Type, type Variable } from './ir.ts';

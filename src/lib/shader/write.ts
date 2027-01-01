@@ -1,13 +1,11 @@
 /**
  * # Shader writer
  *
- * The compiler's way back out: from the tree to text, in either language. A tree can be changed
- * before it is written, and that is the point. Any program made from the site's shader (a part of
- * it, its derivative, a cheaper equal) becomes a shader a GPU can run.
+ * The compiler's way back out: from the tree to text, in either language. A tree can be changed before it is written, and that is the
+ * point. Any program made from the site's shader (a part of it, its derivative, a cheaper equal) becomes a shader a GPU can run.
  *
- * The text means what the tree means, to the last bit: read by the front ends again, it computes
- * the same numbers. Names are kept where the target language allows them, and every bracket that
- * decides the order of rounding stays.
+ * The text means what the tree means, to the last bit: read by the front ends again, it computes the same numbers. Names are kept where
+ * the target language allows them, and every bracket that decides the order of rounding stays.
  */
 
 import { isComparison, type Expr, type Func, type Operator, type Shader, type Statement, type Type, type Variable } from './ir.ts';
@@ -168,13 +166,13 @@ export function writeFunctions(entry: Func | readonly Func[], target: Target, pl
           if (named) return `${named}(${write(left)}, ${write(right)})`;
           const shift = operator === '<<' || operator === '>>';
           const amount = shift && target === 'wgsl' && right.type.scalar !== 'u32' ? `${typeName({ ...right.type, scalar: 'u32' }, target)}(${write(right)})` : operand(right, operator, true);
-          return `${operand(left, operator, false)} ${operator} ${amount}`;
+          return `${operand(left, operator, false)} ${operator === '^^' && target === 'wgsl' ? '!=' : operator} ${amount}`;
         }
         case 'builtin':
           if (expr.name === 'any' && expr.args[0].type.size === 1) return write(expr.args[0]);
           // GLSL takes the dot product of two numbers, WGSL only of vectors.
           if (expr.name === 'dot' && expr.args[0].type.size === 1) return `(${operand(expr.args[0], '*', false)} * ${operand(expr.args[1], '*', true)})`;
-          return `${expr.name}(${listed(expr.args)})`;
+          return `${expr.name === 'select' && target === 'glsl' ? 'mix' : expr.name}(${listed(expr.args)})`;
         case 'construct':
           return `${typeName(expr.type, target)}(${listed(expr.parts)})`;
         case 'call':

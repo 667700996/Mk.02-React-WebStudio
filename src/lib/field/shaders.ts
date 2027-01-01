@@ -1,16 +1,16 @@
 /**
  * # Field shaders
  *
- * Small GLSL ES 3.00 programs. On a GPU, particle state lives in its buffers and is advanced by
- * a vertex shader whose outputs are captured with transform feedback, then fed straight back in
- * as the next frame's input. Without one the same programs run as WebAssembly (`software.ts`).
+ * Small GLSL ES 3.00 programs. On a GPU, particle state lives in its buffers and is advanced by a vertex shader whose outputs are
+ * captured with transform feedback, then fed straight back in as the next frame's input. Without one the same programs run as WebAssembly
+ * (`software.ts`).
  *
  * Each particle is one `vec4`: position (xy, in unit space), age (z, 0 → 1), seed (w).
  */
 
 /**
- * Integer hashing (PCG) — fast, branch-free, and free of the precision artefacts that the
- * classic `fract(sin(x) * 43758.5453)` trick shows on mobile GPUs.
+ * Integer hashing (PCG) — fast, branch-free, and free of the precision artefacts that the classic `fract(sin(x) * 43758.5453)` trick
+ * shows on mobile GPUs.
  */
 const hash = /* glsl */ `
 uint pcg(uint v) {
@@ -140,7 +140,7 @@ void main() {
   vec2 pointer = (u_pointer.xy - 0.5) * scale * 2.0;
   vec2 d = p - pointer;
   float falloff = exp(-dot(d, d) / 0.045) * u_pointer.z;
-  velocity += vec2(-d.y, d.x) * falloff * 2.4 + d * falloff * 0.6 + u_pointerVelocity * falloff * 0.35;
+  velocity += vec2(-d.y, d.x) * falloff * 2.4 - d * falloff * 0.6 + u_pointerVelocity * falloff * 0.35;
 
   p += velocity * u_dt;
   unit = p / (scale * 2.0) + 0.5;
@@ -217,10 +217,9 @@ void main() {
 `;
 
 /**
- * Persistence: last frame, dimmed. Multiplying alone stalls in 8-bit storage — 1/255 × 0.96
- * rounds back to 1/255 and leaves ghosts forever — so a small floor is also subtracted, which
- * guarantees every trail decays fully to transparent. Applied equally to colour and alpha, it
- * keeps premultiplied texels valid (rgb ≤ a).
+ * Persistence: last frame, dimmed. Multiplying alone stalls in 8-bit storage — 1/255 × 0.96 rounds back to 1/255 and leaves ghosts
+ * forever — so a small floor is also subtracted, which guarantees every trail decays fully to transparent. Applied equally to colour and
+ * alpha, it keeps premultiplied texels valid (rgb ≤ a).
  */
 export const fadeFragment = /* glsl */ `#version 300 es
 precision mediump float;
@@ -237,8 +236,8 @@ void main() {
 `;
 
 /**
- * What a browser does with the canvas of a GPU and leaves undone for pixels from memory: those must
- * come with the colour as it was before it was multiplied by its alpha. Only `software.ts` needs it.
+ * What a browser does with the canvas of a GPU and leaves undone for pixels from memory: those must come with the colour as it was before
+ * it was multiplied by its alpha. Only `software.ts` needs it.
  */
 export const straightenFragment = /* glsl */ `#version 300 es
 precision mediump float;

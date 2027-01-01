@@ -5,9 +5,8 @@ import { closer, pictured, type Part } from '@/lib/trace/loupe';
 const SLACK = 4;
 
 /**
- * Moves the loupe by hand: a drag moves the picture, two fingers or the wheel with Ctrl bring it
- * closer. That is also how a browser reports two fingers on a trackpad. True in the ref that comes
- * back: the last press was a drag, so the click after it is none.
+ * Moves the loupe by hand: a drag moves the picture, two fingers or the wheel with Ctrl bring it closer. That is also how a browser
+ * reports two fingers on a trackpad. True in the ref that comes back: the last press was a drag, so the click after it is none.
  */
 export function useLoupe(stageRef: RefObject<HTMLElement | null>, partRef: RefObject<Part | null>, show: (part: Part) => void) {
   const dragged = useRef(false);

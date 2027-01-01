@@ -1,12 +1,11 @@
 /**
  * # Which way to draw next
  *
- * A canvas gives out one kind of context for its whole life, and not every thread has a GPU to offer.
- * So the field is started, and if that ends badly, started again on a fresh canvas in another way. The
- * order is decided here, apart from the page, where it can be tested.
+ * A canvas gives out one kind of context for its whole life, and not every thread has a GPU to offer. So the field is started, and if
+ * that ends badly, started again on a fresh canvas in another way. The order is decided here, apart from the page, where it can be
+ * tested.
  *
- * No attempt is ever made twice: a worker comes before the main thread, WebGPU before WebGL2, and the
- * field without a GPU after both.
+ * No attempt is ever made twice: a worker comes before the main thread, WebGPU before WebGL2, and the field without a GPU after both.
  */
 
 import type { FieldApi } from './backend.ts';
@@ -27,8 +26,8 @@ export function firstAttempt({ gpu, transfer, mainThread, prefer }: Circumstance
 }
 
 /**
- * What to try after `attempt`. `failed` is the API that was running and is gone for good, or null if none
- * ever started. Null means that the page does without the field.
+ * What to try after `attempt`. `failed` is the API that was running and is gone for good, or null if none ever started. Null means that
+ * the page does without the field.
  */
 export function nextAttempt(attempt: Attempt, failed: FieldApi | null, transfer: boolean): Attempt | null {
   if (attempt.prefer === 'wasm') return null;

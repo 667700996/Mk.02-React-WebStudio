@@ -1,6 +1,6 @@
 /**
- * Copies the field's particles, and a window of its picture, back from the GPU. Apart from the
- * renderers, because the home page never does this and should not download it.
+ * Copies the field's particles, and a window of its picture, back from the GPU. Apart from the renderers, because the home page never
+ * does this and should not download it.
  */
 
 import type { FieldRenderer } from './backend.ts';

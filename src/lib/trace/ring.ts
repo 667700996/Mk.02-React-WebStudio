@@ -1,10 +1,9 @@
 /**
  * # A ring in the flow
  *
- * The folds are a claim about the future, so here is a way to check one. A ring of particles is
- * dropped into the flow. From each of them a short way leads to the next, and the derivative says
- * long before what will become of every way, and so how long the whole ring will be. The simulation
- * itself carries the particles along, one by one and without any derivative, and has the last word.
+ * The folds are a claim about the future, so here is a way to check one. A ring of particles is dropped into the flow. From each of them
+ * a short way leads to the next, and the derivative says long before what will become of every way, and so how long the whole ring will
+ * be. The simulation itself carries the particles along, one by one and without any derivative, and has the last word.
  */
 
 import { easePointer } from '../field/pointer.ts';

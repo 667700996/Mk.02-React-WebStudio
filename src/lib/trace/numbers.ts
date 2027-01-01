@@ -1,9 +1,9 @@
 /**
  * # The numbers in a text
  *
- * Finds every number that a shader spells out, also in its macros, and writes another in its place.
- * All else stays as the visitor typed it. A number can also be let loose: it then comes from outside,
- * so the GPU can be told a new one for every picture without a new program.
+ * Finds every number that a shader spells out, also in its macros, and writes another in its place. All else stays as the visitor typed
+ * it. A number can also be let loose: it then comes from outside, so the GPU can be told a new one for every picture without a new
+ * program.
  */
 
 import { tokenize, type Token } from '../shader/lexer.ts';
@@ -12,7 +12,7 @@ import { tokenize, type Token } from '../shader/lexer.ts';
 export type Literal = { start: number; end: number; value: number; whole: boolean; suffix: string };
 
 /** After one of these a minus is a sign. After anything else it takes away. */
-const OPENS = /^(?:[({\[,;=<>?:&|!+\-*/%^]|[=!<>+\-*/%]=|&&|\|\||return)$/;
+const OPENS = /^(?:[({\[,;=<>?:&|!+\-*/%^]|[=!<>+\-*/%]=|&&|\|\||\^\^|return)$/;
 
 /** The tokens of a text, with those that a `#define` stands for in their place. */
 function tokensOf(source: string): Token[] {
@@ -29,7 +29,7 @@ function tokensOf(source: string): Token[] {
 export function numbersIn(source: string): Literal[] {
   const tokens = tokensOf(source);
   return tokens.flatMap(({ kind, text, start, end }, i) => {
-    if (kind !== 'number' || /^0x/i.test(text)) return []; // Nobody thinks of a mask as a size.
+    if (kind !== 'number' || /^0(?:x|\d+u?$)/i.test(text)) return []; // Nobody thinks of a mask as a size.
     const [, digits, suffix] = /^(.*?)([iuf]?)$/i.exec(text)!;
     const [before, earlier] = [tokens[i - 1], tokens[i - 2]];
     const signed = before?.text === '-' && before.end === start && (!earlier || OPENS.test(earlier.text));
@@ -54,8 +54,8 @@ export function withNumber(source: string, literal: Literal, value: number): { s
 }
 
 /**
- * The text with this number let loose under a name. Neither language lets a constant be made of what
- * is not known beforehand. So constants of the whole shader become macros, and the others variables.
+ * The text with this number let loose under a name. Neither language lets a constant be made of what is not known beforehand. So
+ * constants of the whole shader become macros, and the others variables.
  */
 export function loosen(source: string, { start, end, suffix }: Literal, name: string): string {
   const loose = source.slice(0, start) + (/u/i.test(suffix) ? `uint(${name})` : name) + source.slice(end);

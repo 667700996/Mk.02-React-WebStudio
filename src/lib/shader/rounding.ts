@@ -1,8 +1,8 @@
 /**
  * # Rounding
  *
- * A GPU rounds every result to 32 bits, and so does the interpreter. To see what that costs, a shader
- * can be interpreted a second time without it, in the 64 bits of ordinary JavaScript numbers.
+ * A GPU rounds every result to 32 bits, and so does the interpreter. To see what that costs, a shader can be interpreted a second time
+ * without it, in the 64 bits of ordinary JavaScript numbers.
  */
 
 let narrow = true;

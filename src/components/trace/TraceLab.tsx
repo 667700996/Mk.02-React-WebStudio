@@ -3,36 +3,32 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Icon from '@/components/Icon';
-import Because from '@/components/trace/Because';
 import Choices from '@/components/trace/Choices';
 import FoldsPanel from '@/components/trace/FoldsPanel';
-import LimitsPanel, { type Horizon } from '@/components/trace/LimitsPanel';
+import LimitsPanel from '@/components/trace/LimitsPanel';
 import Listing, { scrollToLine } from '@/components/trace/Listing';
 import MapPanel from '@/components/trace/MapPanel';
 import PixelPanel from '@/components/trace/PixelPanel';
-import Scrubber from '@/components/trace/Scrubber';
-import Strip, { describe } from '@/components/trace/Strip';
-import { useDerivative, useFolds } from '@/components/trace/useFolds';
-import Within from '@/components/trace/Within';
-import type { Trouble } from '@/components/trace/useLayer';
-import { seenOf, useLimits } from '@/components/trace/useLimits';
+import { SUBJECTS, WORDS, type Subject } from '@/components/trace/subjects';
+import TraceFigures from '@/components/trace/TraceFigures';
+import TraceStage, { type Layers } from '@/components/trace/TraceStage';
+import TraceWhy from '@/components/trace/TraceWhy';
 import { bringIntoView, useFocusKept } from '@/components/trace/keepInView';
+import { useFlow } from '@/components/trace/useFlow';
+import { useDerivative, useFolds } from '@/components/trace/useFolds';
+import { useLatest } from '@/components/trace/useLatest';
+import type { Trouble } from '@/components/trace/useLayer';
+import { usePixel } from '@/components/trace/usePixel';
+import { useRun } from '@/components/trace/useRun';
+import { useSession } from '@/components/trace/useSession';
+import { useStrips } from '@/components/trace/useStrips';
 import { useValueMap } from '@/components/trace/useValueMap';
-import { parseColor } from '@/lib/color';
-import type { FieldApi } from '@/lib/field/backend';
-import { createRenderer } from '@/lib/field/select';
-import { followTheme } from '@/lib/fieldTheme';
-import { arrowOf } from '@/lib/keyboard';
-import { followFlowLinks, hasFlow } from '@/lib/linkedFlow';
-import { motionPaused } from '@/lib/motion';
+import { followFlowLinks } from '@/lib/linkedFlow';
 import type { Trace } from '@/lib/shader/interpret';
-import { annotate, callChain, count, explain, formatPixels, lineAt, lineStarts } from '@/lib/trace/annotate';
-import type { Drafts } from '@/components/trace/LawEditor';
-import type { Law } from '@/lib/trace/law';
+import { callChain, count, lineAt, lineStarts } from '@/lib/trace/annotate';
 import { typeset, type Piece } from '@/lib/trace/listing';
-import type { PixelEvent } from '@/lib/trace/picture';
-import { createSession, PARTICLES, STEP, type Landing, type PixelReport, type PixelStage, type Session, type SessionStatus, type WatchReport } from '@/lib/trace/session';
-import type { Agreement, Language } from '@/lib/trace/twin';
+import { PARTICLES } from '@/lib/trace/session';
+import type { Language } from '@/lib/trace/twin';
 import type { Lookout } from '@/lib/trace/watch';
 
 const LawEditor = dynamic(() => import('@/components/trace/LawEditor').catch(() => ({ default: () => <p className="law t-meta">The editor could not be fetched. Reload the page to try again.</p> })), {
@@ -45,31 +41,17 @@ const WatchPanel = dynamic(() => import('@/components/trace/WatchPanel').catch((
   loading: () => <div className="watch" />,
 });
 
-type LabProps = { sources: Record<Language, string> };
-
-const REDUCED = '(prefers-reduced-motion: reduce)';
 const LANGUAGES = [['wgsl', 'WGSL'], ['glsl', 'GLSL']] as const;
-/** What is being asked: about one particle, one pixel, one number everywhere, the flow itself, or all that could ever be. */
-const SUBJECTS = [['particle', 'Particle'], ['pixel', 'Pixel'], ['map', 'Map'], ['folds', 'Folds'], ['limits', 'Limits']] as const;
-type Subject = (typeof SUBJECTS)[number][0];
-/** What the third button brings, what is marked on the picture, and what the listing is good for. */
-const WORDS: Record<Subject, { next: [seen: string, meant: string]; marks: 'path' | 'place' | 'none'; hint: string }> = {
-  particle: { next: ['Another', ' particle'], marks: 'path', hint: 'Select any number to see what it was computed from.' },
-  pixel: { next: ['Another', ' pixel'], marks: 'path', hint: 'Select any number to see what it was computed from.' },
-  // One orange line at a time: in these two it means something else.
-  map: { next: ['Another', ' particle'], marks: 'place', hint: 'Select any number to see it everywhere at once, as if your particle stood at each place in turn.' },
-  limits: { next: ['Another', ' particle'], marks: 'place', hint: 'Each strip runs from the lowest value that is possible to the highest, with a lane for each component. Grey: where particles have been. Ticks: where some of them are, yours in orange. Dots, where the limits are far away: tenfold steps.' },
-  folds: { next: ['Drop a ring', ''], marks: 'none', hint: 'Nobody wrote this shader. For each function it holds a second one, which says how the result moves when the particle does.' },
-};
+const STAGES = [['update', 'What moved it'], ['vertex', 'What placed it'], ['fragment', 'What coloured it']] as const;
 const TROUBLE: Record<Trouble, string> = {
   offline: 'The code for this could not be fetched. Choose it again to retry.',
   unsupported: 'This browser cannot draw this: it needs WebGL2, and the folds need floating-point textures as well.',
   broken: 'The graphics driver refused this map; another value may do.',
 };
-const STAGES = [['update', 'What moved it'], ['vertex', 'What placed it'], ['fragment', 'What coloured it']] as const;
-
-/** A pixel that was asked about, and the part of its making that is on show. */
-type Asking = { report: PixelReport; gpu: Uint8Array | null; event: PixelEvent | null; stage: PixelStage };
+/** If more than this share of the particles leave at every step, they last for twenty steps on average, and ink takes longer to come. */
+const SCATTERED = 1 / 20;
+const NO_TWIN = 'This browser cannot run the shader outside the GPU: it has no WebAssembly SIMD. The source above is still what the field runs.';
+const FORGOTTEN = 'This frame is the oldest that is kept: where its particles came from is no longer known.';
 
 /** The map's first subject is the potential, whose contours the particles follow: the flow is its curl. */
 const firstMapped = (trace: Trace) =>
@@ -78,267 +60,114 @@ const firstMapped = (trace: Trace) =>
 /** Where the source's `main` begins: the part worth seeing first. */
 const mainLine = (lines: Piece[][]) => lines.findIndex((line) => line.some((piece) => piece.kind === 'call' && piece.text === 'main'));
 
-export default function TraceLab({ sources }: LabProps) {
-  const stageRef = useRef<HTMLDivElement>(null);
-  const canvasHostRef = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<HTMLCanvasElement>(null);
-  const foldsRef = useRef<HTMLCanvasElement>(null);
-  const ringRef = useRef<SVGPathElement>(null);
-  const overlayRef = useRef<HTMLCanvasElement>(null);
+/** The site's own field, with every number that one of its particles or pixels came from. */
+export default function TraceLab({ sources }: { sources: Record<Language, string> }) {
+  const layers: Layers = { stageRef: useRef(null), mapRef: useRef(null), foldsRef: useRef(null), hostRef: useRef(null), overlayRef: useRef(null), ringRef: useRef(null) };
+  const { stageRef } = layers;
   const listingRef = useRef<HTMLOListElement>(null);
-  const sessionRef = useRef<Session | null>(null);
-
-  const [language, setLanguage] = useState<Language>('wgsl');
-  const [playing, setPlaying] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [status, setStatus] = useState<SessionStatus | null>(null);
-  const [trace, setTrace] = useState<Trace | null>(null);
-  const [agreement, setAgreement] = useState<{ score: Agreement; steps: number } | null>(null);
-  const [landing, setLanding] = useState<Landing | null>(null);
-  /** Statements run so far, or null for all of them. */
-  const [playhead, setPlayhead] = useState<number | null>(null);
-  /** Source offset of the statement asked about: it outlives any one trace. */
-  const [asked, setAsked] = useState<number | null>(null);
   const [subject, setSubject] = useState<Subject>('particle');
-  /** The flow in force, if it is not the site's own, and whether it is being written. */
-  const [law, setLaw] = useState<Law | null>(null);
+  /** Statements run so far, or null for all of them, and where the statement asked about begins: that outlives any one trace. */
+  const [playhead, setPlayhead] = useState<number | null>(null);
+  const [asked, setAsked] = useState<{ at: number } | null>(null);
   /** What is written under the picture: another flow, or a condition to stop at. */
   const [open, setOpen] = useState<'flow' | 'stop' | null>(null);
-  /** The editor begins anew when something is written into it from outside. */
-  const [writings, setWritings] = useState(0);
   const [condition, setCondition] = useState('');
-  const [outlook, setOutlook] = useState<WatchReport | null>(null);
-  const [drafts] = useState<Drafts>({});
-  const [pixel, setPixel] = useState<Asking | null>(null);
-  /** Whether the field ran when a pixel stopped it, and nobody has said otherwise since. */
-  const resumeRef = useRef(false);
-  /** Where the arrow keys have got to, and when. */
-  const cursorRef = useRef({ x: 0.5, y: 0.5, at: -Infinity });
-  /** Asks about the same pixel once more: its ink is another one now. */
-  const againRef = useRef(() => {});
   useFocusKept(stageRef);
-  const map = useValueMap(mapRef);
-  const { mapped, aim: aimMap, show: showMap, setTheme: setMapTheme, resize: resizeMap } = map;
-  const folds = useFolds(foldsRef, ringRef);
-  const { show: showFolds, setTheme: setFoldsTheme, resize: resizeFolds, setFlow: setFoldsFlow } = folds;
-  const [horizon, setHorizon] = useState<Horizon>('86400');
-  const [aspect, setAspect] = useState(0);
-  /** The row of the limits that is read out, by its place among them. */
-  const [row, setRow] = useState<number | null>(null);
-  const written = (law?.source ?? sources)[language];
-  const limits = useLimits(useMemo(() => (subject === 'limits' && aspect ? { source: written, language, seconds: Number(horizon) || null, setting: { aspect: [aspect, aspect] as const, dt: [STEP, STEP] as const, pointer: [0, 1] as const } } : null), [subject, aspect, written, language, horizon]));
-  const { show: showLimits, read: readLimits, sight, answer: proven } = limits;
 
-  useEffect(() => {
-    const host = canvasHostRef.current!;
-    const overlay = overlayRef.current!;
-    let disposed = false;
-    const teardown: Array<() => void> = [];
-
-    const start = async () => {
-      const wanted = new URLSearchParams(window.location.search).get('field');
-      const freshCanvas = () => {
-        const canvas = document.createElement('canvas');
-        host.replaceChildren(canvas);
-        return canvas;
-      };
-      const renderer = wanted === 'cpu' || wanted === 'wasm' ? null : await createRenderer(freshCanvas(), PARTICLES, (wanted as FieldApi | null) ?? undefined).catch(() => null);
-      if (disposed) return renderer?.dispose();
-      renderer?.setCount(PARTICLES);
-      const first: Language = renderer?.api === 'webgl2' ? 'glsl' : 'wgsl'; // The one this GPU is running.
-      setLanguage(first);
-
-      const session = await createSession(renderer, freshCanvas, overlay, first, {
-        onStatus: setStatus,
-        onTrace: setTrace,
-        onAgreement: (score, steps) => setAgreement(score && { score, steps }),
-        onLanding: setLanding,
-        onWatch(report) {
-          setOutlook(report);
-          if (!report.stopped) return;
-          resumeRef.current = false;
-          setPlaying(false);
-        },
-        onReading: readLimits,
-        onRepaint: () => againRef.current(),
-        onMoment(moment) {
-          showMap(moment);
-          showFolds(moment);
-          showLimits(moment);
-          setAspect(moment.input.aspect);
-        },
-      }).catch((error: unknown) => {
-        renderer?.dispose();
-        throw error;
-      });
-      if (disposed) return session.dispose();
-      sessionRef.current = session;
-
-      const resize = () => {
-        const size = [host.clientWidth, host.clientHeight, Math.min(2, window.devicePixelRatio || 1)] as const;
-        session.resize(...size);
-        resizeMap(...size);
-        resizeFolds(...size);
-        // The picture was cleared, and with it whatever was known of a pixel.
-        setPixel(null);
-        setSubject((now) => (now === 'pixel' ? 'particle' : now));
-      };
-      const resizer = new ResizeObserver(resize);
-      resizer.observe(host);
-      resize();
-
-      const unfollow = followTheme((theme) => {
-        const style = getComputedStyle(overlay);
-        setMapTheme(theme);
-        setFoldsTheme(theme);
-        session.setTheme(theme, {
-          font: `500 12px ${style.fontFamily}`,
-          paper: parseColor(style.getPropertyValue('--bg-raised')) ?? [1, 1, 1],
-        });
-      });
-
-      // Under reduced motion the page opens on one finished frame; playing it is the visitor's call.
-      const still = matchMedia(REDUCED).matches || motionPaused.get();
-      if (still) session.warm();
-      else session.step();
-      session.pick();
-      const linked = hasFlow() && (await import('@/lib/trace/law')).fromHash(window.location.hash);
-      if (disposed) return;
-      if (linked) {
-        drafts[linked.language] = linked.body;
-        setLanguage(linked.language);
-        void session.setLanguage(linked.language);
-        setOpen('flow');
-      }
-      setPlaying(!still);
-      teardown.push(motionPaused.subscribe(() => setPlaying(!motionPaused.get())), () => {
-        resizer.disconnect();
-        unfollow();
-        session.dispose();
-        sessionRef.current = null;
-      });
-    };
-
-    start().catch(() => !disposed && setFailed(true));
-    return () => {
-      disposed = true;
-      teardown.forEach((run) => run());
-      host.replaceChildren();
-    };
-  }, [showMap, setMapTheme, resizeMap, showFolds, setFoldsTheme, resizeFolds, showLimits, readLimits, drafts]);
-
-  useEffect(() => {
-    const stage = stageRef.current;
-    if (!playing || !stage) return;
-    const observer = new IntersectionObserver((entries) => sessionRef.current?.setRunning(entries.at(-1)!.isIntersecting));
-    observer.observe(stage);
-    return () => {
-      observer.disconnect();
-      sessionRef.current?.setRunning(false);
-    };
-  }, [playing]);
-
-  const pixelTrace = useMemo(() => (pixel?.event ? pixel.report.trace(pixel.event, pixel.stage) : null), [pixel?.report, pixel?.event, pixel?.stage]);
-  const latest = pixel?.event ? pixelTrace : trace;
-  // Under the folds stands what draws them: the derivative that the compiler wrote.
-  const derivative = useDerivative(subject === 'folds', language, law?.shader[language]);
-  const source = derivative ?? ((latest?.shader.language === language && latest.shader.source) || written);
-  const lines = useMemo(() => typeset(source), [source]);
-  const starts = useMemo(() => lineStarts(source), [source]);
-  const trouble = map.trouble ?? folds.trouble;
-  /** Of the oldest frame that is kept, nobody knows what it came from. */
-  const forgotten = !!pixel?.event && !pixelTrace;
-  // Between a change of language and its first trace, the old trace belongs to other text.
-  const shown = subject !== 'folds' && latest?.shader.language === language ? latest : null;
-  const steps = shown?.steps.length ?? 0;
-  const position = Math.min(playhead ?? steps, steps);
-  const notes = useMemo(() => shown && annotate(shown, starts, position), [shown, starts, position]);
-  const current = shown && playhead !== null && position ? shown.steps[position - 1] : null;
-
-  const answer = useMemo(() => (shown && asked !== null ? explain(shown, starts, asked, position) : null), [shown, asked, position, starts]);
-
-  const lineOf = useCallback((at: number) => lineAt(starts, at), [starts]);
-  const rows = subject === 'limits' && written === source ? proven?.proof.rows : undefined;
-  const waiting = rows ? null : notes;
-  const strips = useMemo(() => {
-    if (subject !== 'limits') return undefined;
-    // Where they will stand, room is kept while the proof is made.
-    if (!rows) return waiting ? new Map([...waiting.keys()].map((line) => [line, [<span key="room" className="strip" />] as React.ReactNode[]])) : undefined;
-    const map = new Map<number, React.ReactNode[]>();
-    rows.forEach((each, at) => {
-      const line = lineOf(each.end);
-      map.set(line, [...(map.get(line) ?? []), <Strip key={at} row={each} at={at} sight={sight} chosen={row === at} line={line + 1} onChoose={setRow} />]);
-    });
-    return map;
-  }, [subject, rows, waiting, row, sight, lineOf]);
-  const lostAt = subject === 'limits' && proven?.loss && 'particle' in proven.loss ? proven.loss.particle : null;
-  const chosenRow = rows && row !== null ? rows[row] : undefined;
-
-  const scrollTo = useCallback((...where: [line: number, share: number, always?: boolean]) => scrollToLine(listingRef.current, ...where), []);
-
-  // A module of two shaders opens at the one that ran.
-  const opening = pixelTrace && shown ? lineAt(starts, shown.shader.entry.start) : mainLine(lines);
-  useEffect(() => scrollTo(opening, 0.02), [lines, opening, scrollTo]);
-  useEffect(() => {
-    if (shown && current !== null) scrollTo(lineAt(starts, shown.nodes[current].end), 0.4);
-  }, [shown, current, starts, scrollTo]);
-
-  const ask = useCallback((event: number) => {
-    if (!latest) return;
-    if (subject === 'map') {
-      bringIntoView(stageRef.current!, listingRef.current);
-      return void aimMap(latest, event, lineAt(starts, latest.nodes[event].end) + 1);
-    }
-    resumeRef.current = false;
-    setPlaying(false);
-    setAsked(latest.nodes[event].start);
-    scrollTo(lineAt(starts, latest.nodes[event].end), 0.4, false);
-  }, [latest, starts, scrollTo, subject, aimMap]);
-
-  /** The visitor's own word on whether the field runs. */
-  const run = (on: boolean) => {
-    resumeRef.current = false;
-    setPlaying(on);
-    if (!on) sessionRef.current?.setRunning(false);
-  };
-
+  const map = useValueMap(layers.mapRef);
+  const folds = useFolds(layers.foldsRef, layers.ringRef);
+  const field = useSession(layers, {
+    onMoment: (moment) => [map, folds, strips].forEach(({ show }) => show(moment)),
+    onTheme: (theme) => [map, folds].forEach(({ setTheme }) => setTheme(theme)),
+    onResize(...size) {
+      [map, folds].forEach(({ resize }) => resize(...size));
+      pixels.forget();
+      setSubject((now) => (now === 'pixel' ? 'particle' : now));
+    },
+    onReading: (...read) => strips.limits.read(...read),
+    onRepaint: () => pixel && pixels.inspect(pixel.report.place), // Its ink is another one now.
+    onLinked({ language, body }) {
+      flow.write(language, body);
+      setOpen('flow');
+    },
+  });
+  const { sessionRef, resumeRef, language, playing, setPlaying, status, run: play } = field;
   /** Back to the end of the run, with nothing asked. */
   const rewind = () => {
     setPlayhead(null);
     setAsked(null);
   };
-
-  /** Asks about a pixel. Its history is of one moment, so the field stops there. */
-  const inspect = (at: Parameters<Session['inspect']>[0]) => {
-    const session = sessionRef.current;
-    if (!session) return;
+  const pixels = usePixel(field, rewind);
+  const { pixel, inspect } = pixels;
+  const flow = useFlow(field, (law) => {
     rewind();
-    if (at) {
-      setPlaying(false);
-      session.setRunning(false);
-    }
-    const report = session.inspect(at);
-    if (!report) return void setPixel(null);
-    const [event = null] = report.events.filter(({ particle }) => particle !== null).sort((a, b) => b.share - a.share);
-    setPixel({ report, gpu: null, event, stage: 'fragment' });
-    void report.gpu.then((gpu) => setPixel((current) => (current?.report === report ? { ...current, gpu } : current)));
-    return report;
-  };
-  useEffect(() => {
-    againRef.current = () => pixel && inspect(pixel.report.place);
+    map.close(); // It opens again, at the new potential.
+    folds.setFlow(law.shader.glsl);
+    if (!playing && !pixel) sessionRef.current?.step();
   });
+  const { law } = flow;
 
-  const show = (part: Pick<Asking, 'event'> | Pick<Asking, 'stage'>) => {
-    rewind();
-    setPixel((current) => current && { ...current, ...part });
-  };
+  const written = (law?.source ?? sources)[language];
+  const latest = pixel?.event ? pixels.trace : field.trace;
+  // Under the folds stands what draws them: the derivative that the compiler wrote.
+  const derivative = useDerivative(subject === 'folds', language, law?.shader[language]);
+  const source = derivative ?? ((latest?.shader.language === language && latest.shader.source) || written);
+  const lines = useMemo(() => typeset(source), [source]);
+  const starts = useMemo(() => lineStarts(source), [source]);
+  const lineOf = useCallback((at: number) => lineAt(starts, at), [starts]);
+  // Between a change of language and its first trace, the old trace belongs to other text.
+  const run = useRun(subject !== 'folds' && latest?.shader.language === language ? latest : null, starts, { playhead, asked });
+  const { trace, current } = run;
+  const strips = useStrips(subject === 'limits', { written, source, language, notes: run.notes, lineOf });
+
+  const { mapped, aim } = map;
+  const trouble = map.trouble ?? folds.trouble;
+  const scattered = status !== null && status.leaving > SCATTERED && subject !== 'map' && subject !== 'folds';
+  const scrollTo = useCallback((...where: [line: number, share: number, always?: boolean]) => scrollToLine(listingRef.current, ...where), []);
+
+  // A module of two shaders opens at the one that ran.
+  const opening = pixels.trace && trace ? lineOf(trace.shader.entry.start) : mainLine(lines);
+  useEffect(() => scrollTo(opening, 0.02), [lines, opening, scrollTo]);
+  useEffect(() => {
+    if (trace && current !== null) scrollTo(lineOf(trace.nodes[current].end), 0.4);
+  }, [trace, current, lineOf, scrollTo]);
+
+  // A map opens at the potential, and again when the language changes under it.
+  useEffect(() => {
+    if (subject !== 'map' || mapped || pixel || !trace || map.trouble) return;
+    const first = firstMapped(trace);
+    const line = lineOf(trace.nodes[first].end);
+    void aim(trace, first, line + 1);
+    scrollTo(line, 0.4);
+  }, [subject, mapped, map.trouble, pixel, trace, lineOf, aim, scrollTo]);
+
+  const ready = !!status;
+  useEffect(() => {
+    if (ready) sessionRef.current?.setMarks(WORDS[subject].marks);
+  }, [subject, ready, sessionRef]);
+
+  useEffect(followFlowLinks, []);
+
+  const askRef = useLatest((event: number) => {
+    if (!latest) return;
+    const line = lineOf(latest.nodes[event].end);
+    if (subject === 'map') {
+      bringIntoView(stageRef.current!, listingRef.current);
+      return void aim(latest, event, line + 1);
+    }
+    resumeRef.current = false;
+    setPlaying(false);
+    setAsked({ at: latest.nodes[event].start });
+    scrollTo(line, 0.4, false);
+  });
+  const ask = useCallback((event: number) => askRef.current(event), [askRef]); // The listing is drawn anew if this changes.
 
   const choose = (next: Subject) => {
     if (next === subject && !trouble) return;
     if (next === 'pixel') resumeRef.current = playing;
     if (next !== 'particle' && open === 'stop') setOpen(null); // A lookout is for particles.
     setSubject(next);
-    setRow(null);
+    strips.choose(null);
     map.close();
     folds.close();
     if (next === 'folds') {
@@ -348,80 +177,46 @@ export default function TraceLab({ sources }: LabProps) {
     inspect(next === 'pixel' ? 'followed' : null);
     if (subject === 'pixel' && resumeRef.current) setPlaying(true);
   };
-
-  // A map opens at the potential, and again when the language changes under it.
-  useEffect(() => {
-    if (subject !== 'map' || mapped || pixel || !shown || map.trouble) return;
-    const first = firstMapped(shown);
-    const line = lineAt(starts, shown.nodes[first].end);
-    void aimMap(shown, first, line + 1);
-    scrollTo(line, 0.4);
-  }, [subject, mapped, map.trouble, pixel, shown, starts, aimMap, scrollTo]);
-
-  const ready = !!status;
-  useEffect(() => {
-    if (ready) sessionRef.current?.setMarks(WORDS[subject].marks);
-  }, [subject, ready]);
-
-  useEffect(followFlowLinks, []);
-
-  /** Puts a flow in force everywhere at once: the GPU, its twin, the map and the folds. */
-  const enact = async (next: Law) => {
-    const session = sessionRef.current;
-    if (!session || !(await session.enact(next))) return false;
-    setLaw(next);
-    rewind();
-    map.close(); // It opens again, at the new potential.
-    setFoldsFlow(next.shader.glsl);
-    if (!playing && !pixel) session.step();
-    return true;
+  const another = () => {
+    if (subject === 'pixel') inspect('any');
+    else if (subject === 'folds') void folds.drop();
+    else sessionRef.current?.pick();
   };
 
-  /** Writes a flow into the editor that has no value left of the middle. */
-  const breakIt = () => {
-    drafts[language] = '  return sqrt(p.x);';
-    setOpen('flow');
-    setWritings((times) => times + 1);
-  };
-
+  const { setOutlook } = field;
   const lookOut = useCallback((lookout: Lookout | null) => {
     setOutlook(null);
     sessionRef.current?.watch(lookout);
-  }, []);
+  }, [setOutlook, sessionRef]);
 
-  const place = (event: React.PointerEvent | React.MouseEvent) => {
-    const rect = stageRef.current!.getBoundingClientRect();
-    return { x: (event.clientX - rect.left) / rect.width, y: 1 - (event.clientY - rect.top) / rect.height };
-  };
-
-  /** What a click does at a place, by keyboard: the place moves on from the last. */
-  const steer = (event: React.KeyboardEvent) => {
-    const session = sessionRef.current;
-    const way = arrowOf(event, subject === 'pixel' ? 10 : 4);
-    if (!session || !way) return;
-    event.preventDefault();
-    const further = ({ x, y }: { x: number; y: number }, across: number, up: number) => ({ x: Math.max(0, Math.min(0.9999, x + way[0] * across)), y: Math.max(0, Math.min(0.9999, y + way[1] * up)) });
-    if (subject === 'pixel' && pixel) {
-      const { x, y, place: from } = pixel.report;
-      const { clientWidth, clientHeight } = stageRef.current!;
-      const pixels = Math.min(2, window.devicePixelRatio || 1);
-      // A pixel without ink answers with the nearest that has some. That may be the last one again: then on.
-      for (let far = 1 / pixels; far < 64; far *= 2) {
-        const next = inspect(further(from, far / clientWidth, far / clientHeight));
-        if (next && (next.x !== x || next.y !== y)) return;
-      }
-      return;
+  const panel = () => {
+    if (pixel) {
+      const follow = (particle: number) => {
+        choose('particle');
+        sessionRef.current?.pick(particle);
+      };
+      return <PixelPanel report={pixel.report} gpu={pixel.gpu} hasGpu={Boolean(status?.api)} chosen={pixel.event} onChoose={(event) => pixels.show({ event })} onFollow={follow} />;
     }
-    const now = performance.now();
-    // A particle has moved on by the time that somebody comes back to it.
-    const from = subject === 'folds' || now - cursorRef.current.at < 1500 ? cursorRef.current : session.place();
-    const next = further(from, 0.03, 0.03);
-    cursorRef.current = { ...next, at: now };
-    if (subject === 'folds') void folds.drop(next);
-    else session.pick(next);
+    if (subject === 'folds') return <FoldsPanel horizon={folds.horizon} reading={folds.reading} ring={folds.ring} onHorizon={folds.setHorizon} />;
+    if (subject === 'limits') {
+      const { limits, horizon, setHorizon } = strips;
+      /** Writes a flow into the editor that has no value left of the middle. */
+      const breakIt = () => {
+        flow.write(language, '  return sqrt(p.x);');
+        setOpen('flow');
+      };
+      return <LimitsPanel {...limits} particles={limits.count} hasGpu={Boolean(status?.api)} inSight={field.inSight} source={written} lineOf={lineOf} horizon={horizon} onHorizon={setHorizon} onBreak={law ? null : breakIt} />;
+    }
+    if (mapped) return <MapPanel mapped={mapped} reading={map.reading} first={map.first} onComponent={(component) => field.trace && map.draw(field.trace, { ...mapped, component })} />;
+    return <TraceFigures field={field} />;
   };
 
-  const engine = failed ? 'Not running here' : !status ? 'Starting' : status.api === 'webgpu' ? 'WebGPU' : status.api === 'webgl2' ? 'WebGL2' : 'CPU alone';
+  const engine = field.failed ? 'Not running here' : !status ? 'Starting' : status.api === 'webgpu' ? 'WebGPU' : status.api === 'webgl2' ? 'WebGL2' : 'CPU alone';
+  const chain = pixel?.event ? 'The pass that dims the picture'
+    : subject === 'folds' ? (derivative ? 'Written by the compiler' : 'The derivative is not here yet')
+    : subject === 'limits' ? 'Every run there could be'
+    : !pixel && trace && (current !== null ? callChain(trace, current) : `${trace.shader.entry.name}, at the end of the run`);
+  const hint = field.failed ? NO_TWIN : pixels.forgotten ? FORGOTTEN : subject === 'folds' && !derivative ? '' : null;
 
   return (
     <div className="trace grid">
@@ -434,118 +229,40 @@ export default function TraceLab({ sources }: LabProps) {
           </span>
           <Choices label="Ask about" options={SUBJECTS} value={subject} onChoose={choose} />
         </div>
-        <div
-          ref={stageRef}
-          className="trace__stage"
-          role="application"
-          aria-label={`The field. The arrow keys ${subject === 'folds' ? 'drop a ring further on' : subject === 'pixel' ? 'move the pixel that is asked about' : 'follow a particle further on'}.`}
-          tabIndex={0}
-          onKeyDown={steer}
-          onPointerMove={(event) => {
-            const { x, y } = place(event);
-            // Under the folds the pointer pulls at nothing: they are a forecast, and it would spoil it.
-            if (event.pointerType !== 'touch' && subject !== 'folds') sessionRef.current?.point(x, y, true);
-          }}
-          onPointerLeave={(event) => {
-            const { x, y } = place(event);
-            sessionRef.current?.point(x, y, false);
-          }}
-          data-subject={subject}
-          onClick={(event) => (subject === 'pixel' ? inspect(place(event)) : subject === 'folds' ? void folds.drop(place(event)) : sessionRef.current?.pick(place(event)))}
-        >
-          <canvas ref={mapRef} aria-hidden="true" />
-          <canvas ref={foldsRef} aria-hidden="true" />
-          <div ref={canvasHostRef} className="trace__gpu" aria-hidden="true" />
-          <canvas ref={overlayRef} aria-hidden="true" />
-          <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><path ref={ringRef} /></svg>
-          {lostAt && <span className="trace__lost t-meta" style={{ left: `${lostAt[0] * 100}%`, top: `${(1 - lostAt[1]) * 100}%` }}>lost here</span>}
-        </div>
+        <TraceStage {...{ layers, subject, field, folds }} asked={pixels} lostAt={strips.lostAt} describedBy={scattered ? 'trace-note' : undefined} />
+        <p className="trace__note t-meta" id="trace-note">
+          {scattered && `At every step ${Math.round(status.leaving * 100)}% of the particles leave, before their ink shows. `}
+          {status && !status.api && 'There is no GPU here to compare with; the picture is the CPU’s own. '}
+          {trouble && `${TROUBLE[trouble]} `}
+          {status?.api && status.particles < PARTICLES && `This processor keeps up with ${count(status.particles)} of the ${count(PARTICLES)} particles.${pixel ? ' Ink of the others is missing from what it draws.' : ''}`}
+        </p>
 
         <div className="trace__controls">
-          <button type="button" className="button button--solid" disabled={!status} onClick={() => { rewind(); if (subject === 'pixel') choose('particle'); run(!playing); }}>
+          <button type="button" className="button button--solid" disabled={!status} onClick={() => { rewind(); if (subject === 'pixel') choose('particle'); play(!playing); }}>
             <Icon name={playing ? 'pause' : 'play'} />
             {playing ? 'Pause' : 'Play'}
           </button>
-          <button type="button" className="button" disabled={!status} onClick={() => { run(false); sessionRef.current?.step(); if (subject === 'pixel') inspect(pixel?.report.place ?? 'followed'); }}>
-            One frame
-          </button>
-          <button type="button" className="button" disabled={!status} onClick={() => (subject === 'pixel' ? inspect('any') : subject === 'folds' ? void folds.drop() : sessionRef.current?.pick())}>
-            {WORDS[subject].next[0]}<span className="visually-hidden">{WORDS[subject].next[1]}</span>
-          </button>
-          {subject === 'particle' && (
-            <button type="button" className="button" disabled={!status} aria-expanded={open === 'stop'} onClick={() => setOpen(open === 'stop' ? null : 'stop')}>
-              Stop when
-            </button>
-          )}
-          <button type="button" className="button" disabled={!status} aria-expanded={open === 'flow'} onClick={() => setOpen(open === 'flow' ? null : 'flow')}>
-            Edit flow
-          </button>
+          <button type="button" className="button" disabled={!status} onClick={() => { play(false); sessionRef.current?.step(); if (subject === 'pixel') inspect(pixel?.report.place ?? 'followed'); }}>One frame</button>
+          <button type="button" className="button" disabled={!status} onClick={another}>{WORDS[subject].next[0]}<span className="visually-hidden">{WORDS[subject].next[1]}</span></button>
+          {subject === 'particle' && <button type="button" className="button" disabled={!status} aria-expanded={open === 'stop'} onClick={() => setOpen(open === 'stop' ? null : 'stop')}>Stop when</button>}
+          <button type="button" className="button" disabled={!status} aria-expanded={open === 'flow'} onClick={() => setOpen(open === 'flow' ? null : 'flow')}>Edit flow</button>
         </div>
-
-        {open === 'flow' && <LawEditor key={writings} language={language} law={law} drafts={drafts} onLaw={enact} />}
-        {open === 'stop' && <WatchPanel text={condition} onText={setCondition} language={language} law={law} playing={playing} report={outlook} onLookout={lookOut} />}
-
-        {pixel ? (
-          <PixelPanel
-            report={pixel.report}
-            gpu={pixel.gpu}
-            hasGpu={Boolean(status?.api)}
-            chosen={pixel.event}
-            onChoose={(event) => show({ event })}
-            onFollow={(particle) => {
-              choose('particle');
-              sessionRef.current?.pick(particle);
-            }}
-          />
-        ) : subject === 'folds' ? (
-          <FoldsPanel horizon={folds.horizon} reading={folds.reading} ring={folds.ring} onHorizon={folds.setHorizon} />
-        ) : subject === 'limits' ? (
-          <LimitsPanel {...limits} particles={limits.count} hasGpu={Boolean(status?.api)} source={written} lineOf={lineOf} horizon={horizon} onHorizon={setHorizon} onBreak={law ? null : breakIt} />
-        ) : mapped ? (
-          <MapPanel mapped={mapped} reading={map.reading} first={map.first} onComponent={(component) => trace && map.draw(trace, { ...mapped, component })} />
-        ) : <dl className="trace__proof">
-          <div>
-            <dt className="t-meta">Forecast missed by</dt>
-            <dd>{landing ? formatPixels(landing.distance) : '—'}</dd>
-          </div>
-          <div>
-            <dt className="t-meta">Half of the particles within</dt>
-            <dd>{agreement ? formatPixels(agreement.score.median) : '—'}</dd>
-          </div>
-          <div>
-            <dt className="t-meta">99% of particles within</dt>
-            <dd>{agreement ? formatPixels(agreement.score.p99) : '—'}</dd>
-          </div>
-          <div>
-            <dt className="t-meta">Frames since the same start</dt>
-            <dd>{agreement ? count(agreement.steps) : '—'}</dd>
-          </div>
-        </dl>}
-        <p className="trace__note t-meta">
-          {status && !status.api && 'There is no GPU here to compare with; the picture is the CPU’s own.'}
-          {trouble && TROUBLE[trouble]}
-          {status?.api && status.particles < PARTICLES && `This processor keeps up with ${count(status.particles)} of the ${count(PARTICLES)} particles.${pixel ? ' Ink of the others is missing from what it draws.' : ''}`}
-        </p>
+        {open === 'flow' && <LawEditor key={flow.writings} language={language} law={law} drafts={flow.drafts} onLaw={flow.enact} />}
+        {open === 'stop' && <WatchPanel text={condition} onText={setCondition} language={language} law={law} playing={playing} report={field.outlook} onLookout={lookOut} />}
+        {panel()}
       </div>
 
       <div className="trace__right">
         <div className="trace__head t-meta">
-          {pixel?.event && pixel.event.particle !== null ? (
-            <Choices label="Shader" options={STAGES} value={pixel.stage} onChoose={(stage) => show({ stage })} />
-          ) : (
-            <span className="trace__chain">
-              {pixel?.event && 'The pass that dims the picture'}
-              {subject === 'folds' && (derivative ? 'Written by the compiler' : 'The derivative is not here yet')}
-              {subject === 'limits' && 'Every run there could be'}
-              {!pixel && subject !== 'limits' && shown && (current !== null ? callChain(shown, current) : `${shown.shader.entry.name}, at the end of the run`)}
-            </span>
-          )}
+          {pixel?.event && pixel.event.particle !== null
+            ? <Choices label="Shader" options={STAGES} value={pixel.stage} onChoose={(stage) => pixels.show({ stage })} />
+            : <span className="trace__chain">{chain}</span>}
           <Choices
             label="Shader language"
             options={LANGUAGES}
             value={language}
             onChoose={(value) => {
-              setLanguage(value);
+              field.setLanguage(value);
               rewind();
               map.close();
               const at = pixel?.report.place;
@@ -558,57 +275,21 @@ export default function TraceLab({ sources }: LabProps) {
           ref={listingRef}
           name={language}
           lines={lines}
-          notes={subject === 'limits' ? null : notes}
-          strips={strips}
-          kept={answer?.kept}
-          mapped={chosenRow ? lineOf(chosenRow.end) : mapped ? mapped.line - 1 : undefined}
-          active={subject !== 'limits' && shown && current !== null ? lineAt(starts, shown.nodes[current].end) : null}
+          notes={subject === 'limits' ? null : run.notes}
+          strips={strips.strips}
+          kept={run.answer?.kept}
+          mapped={strips.chosen ? lineOf(strips.chosen.end) : mapped ? mapped.line - 1 : undefined}
+          active={subject !== 'limits' && current !== null ? run.lineOf(current) : null}
           verb={subject === 'map' ? 'Map' : 'Why'}
           onAsk={ask}
         />
-
-        <div className="trace__foot">
-          {subject === 'limits' ? (
-            <Scrubber
-              id="trace-row"
-              label="Strip"
-              value={(row ?? 0) + 1}
-              most={rows?.length ?? 1}
-              says={rows && `line ${lineOf(rows[row ?? 0].end) + 1}: ${describe(rows[row ?? 0])}`}
-              onMove={(next) => {
-                setRow(next - 1);
-                scrollTo(lineOf(rows![next - 1].end), 0.4, false);
-              }}
-            />
-          ) : subject !== 'folds' && (
-            <Scrubber
-              id="trace-step"
-              label="Statement"
-              value={position}
-              most={steps}
-              disabled={!shown}
-              says={shown && current !== null ? `line ${lineAt(starts, shown.nodes[current].end) + 1}, ${callChain(shown, current)}` : undefined}
-              onMove={(next) => {
-                run(false);
-                setPlayhead(next);
-              }}
-            />
-          )}
-          <div className="trace__why" role="status">
-            {answer ? (
-              <Because {...answer} />
-            ) : chosenRow ? (
-              <Within row={chosenRow} line={lineOf(chosenRow.end) + 1} seen={chosenRow.ranges.map((_, k) => seenOf(sight, row!, k))} />
-            ) : (
-              <p>{failed ? 'This browser cannot run the shader outside the GPU: it has no WebAssembly SIMD. The source above is still what the field runs.' : forgotten ? 'This frame is the oldest that is kept: where its particles came from is no longer known.' : (subject !== 'folds' || derivative) && WORDS[subject].hint}</p>
-            )}
-            {answer ? (
-              <button type="button" className="playground__reset t-meta" onClick={() => setAsked(null)}>Show all</button>
-            ) : subject !== 'folds' && subject !== 'limits' && (
-              <button type="button" className="playground__reset t-meta" disabled={!shown} onClick={() => shown && ask(current ?? shown.steps.findLast((step) => shown.values[step].length)!)}>{subject === 'map' ? 'Map this value' : 'Why this value?'}</button>
-            )}
-          </div>
-        </div>
+        <TraceWhy
+          {...{ subject, run, strips, lineOf, hint }}
+          onSeek={(next) => { play(false); setPlayhead(next); }}
+          onStrip={(row) => { strips.choose(row); scrollTo(lineOf(strips.rows![row].end), 0.4, false); }}
+          onAsk={ask}
+          onShowAll={() => setAsked(null)}
+        />
       </div>
     </div>
   );

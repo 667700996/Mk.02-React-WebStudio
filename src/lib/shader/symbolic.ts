@@ -1,10 +1,9 @@
 /**
  * # Symbolic run
  *
- * Runs a shader on names instead of numbers. Every input stays unknown, each operation becomes a
- * node of an expression graph (see `graph.ts`), and where the program would decide between two ways
- * it takes both and lets the undecided condition select. What comes out is the whole program as four
- * expressions in its inputs, true for every particle at once.
+ * Runs a shader on names instead of numbers. Every input stays unknown, each operation becomes a node of an expression graph (see
+ * `graph.ts`), and where the program would decide between two ways it takes both and lets the undecided condition select. What comes out
+ * is the whole program as four expressions in its inputs, true for every particle at once.
  */
 
 import type { Graph } from './graph.ts';

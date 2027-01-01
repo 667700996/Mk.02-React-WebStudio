@@ -1,9 +1,8 @@
 /**
  * # Field worker
  *
- * The entire simulation and render loop, off the main thread. The page transfers control of
- * its canvas here once; from then on, scrolling, typing and hydration on the main thread
- * cannot cost the field a frame — and the field cannot cost the page an interaction.
+ * The entire simulation and render loop, off the main thread. The page transfers control of its canvas here once; from then on,
+ * scrolling, typing and hydration on the main thread cannot cost the field a frame — and the field cannot cost the page an interaction.
  */
 
 import { runField, type FieldController } from './loop.ts';

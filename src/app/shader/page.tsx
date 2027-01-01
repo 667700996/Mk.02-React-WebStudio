@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import Icon from '@/components/Icon';
+import PrinciplesSection from '@/components/Principles';
 import SectionHead from '@/components/SectionHead';
 import ShaderLab from '@/components/trace/ShaderLab';
 import { canonical } from '@/lib/deployment';
-import { reveal } from '@/lib/reveal';
 
 export const metadata: Metadata = {
   title: 'Debug a shader',
@@ -57,10 +56,8 @@ export default function ShaderPage() {
       <header className="container trace-hero">
         <h1 className="t-h2">Debug a shader.</h1>
         <p className="t-body">
-          A GPU shows the colour of a pixel and never says how it came about. Paste a fragment shader, or change this
-          one, and choose a pixel: here is every line with the number it had there. Select one, and the picture turns
-          into that line. Choose “Edges”, and each sharp edge gets the number of the line that makes it. Choose “Drag”, pull at the picture, and the code changes to match. Choose “Zoom” and go on
-          where a GPU runs out of digits.{' '}
+          A GPU shows the colour of a pixel and never says how it came about. Paste a fragment shader and choose a
+          pixel: here is every line with the number it had there. Select one, and the picture turns into that line.{' '}
           <Link href="/trace" prefetch={false}>This site’s own shaders</Link> are taken apart in the same way.
         </p>
       </header>
@@ -79,32 +76,16 @@ export default function ShaderPage() {
               <code>iResolution</code>, <code>iTime</code>, <code>iMouse</code> and <code>iFrame</code>. Places are in pixels.
             </p>
             <p className="t-body">
-              Every loop has to be a <code>for</code> that says how often it runs at most. Not read are textures, arrays, structs, variables
-              that all functions share, assignments inside an expression, <code>discard</code>, <code>while</code> and derivatives such as{' '}
-              <code>dFdx</code>. The page then names the line and the reason.
+              Loops may be <code>for</code>, <code>while</code> or <code>do</code>, if the text says how often they run at most: 1,024
+              rounds. Matrices may have any shape, and whole numbers may be octal or hexadecimal. Not read are textures, arrays, structs,
+              variables that all functions share, assignments inside a value, <code>discard</code>, <code>switch</code> and derivatives such
+              as <code>dFdx</code>. The page then names the line and the reason.
             </p>
           </div>
         </div>
       </section>
 
-      <section className="section container" aria-labelledby="shader-how">
-        <div className="grid">
-          <SectionHead index="02" label="How it works" aside="No shader tool, no library" />
-          <h2 id="shader-how" className="visually-hidden">How it works</h2>
-          <ol className="grid colophon__principles trace-how">
-            {parts.map(({ title, body, href, link }, index) => (
-              <li key={href} {...reveal(index)}>
-                <span className="t-meta">{String(index + 1).padStart(2, '0')}</span>
-                <h3 className="t-h3">{title}</h3>
-                <p className="t-body">{body}</p>
-                <Link href={href} className="text-link">
-                  {link} <Icon name="arrow-right" />
-                </Link>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+      <PrinciplesSection of={parts} id="shader-how" index="02" label="How it works" aside="No shader tool, no library" className="trace-how" />
     </>
   );
 }

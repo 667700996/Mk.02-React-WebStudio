@@ -25,7 +25,7 @@ import { link, pause, uniformsOf } from './screen.ts';
 import type { StepInput } from './twin.ts';
 
 /** One step here covers three frames: fine enough for a flow this slow, and a third of the work. */
-export const STEP = 0.05;
+const STEP = 0.05;
 /** Pixels of the picture. Each runs the simulation and its derivative for every step ahead. */
 const PIXELS = 260_000;
 /** Steps in one go, at most. The GPU is given no more until it has done these, and fewer if they take it too long, ms. */

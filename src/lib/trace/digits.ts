@@ -1,10 +1,9 @@
 /**
  * # Where the digits go
  *
- * A float has about seven digits. One run of a pixel in 32 bits and one in 64, laid side by side,
- * show how many of them are right in every number on the way. From the colour the way leads back:
- * from each number to the least exact of those it was made of, until there is nothing before it.
- * A digit counts as lost where it was last there. So the losses add up to all that is missing.
+ * A float has about seven digits. One run of a pixel in 32 bits and one in 64, laid side by side, show how many of them are right in
+ * every number on the way. From the colour the way leads back: from each number to the least exact of those it was made of, until there
+ * is nothing before it. A digit counts as lost where it was last there. So the losses add up to all that is missing.
  */
 
 import type { Trace as Run } from '../shader/interpret.ts';

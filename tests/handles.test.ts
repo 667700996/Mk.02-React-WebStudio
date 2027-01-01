@@ -1,6 +1,6 @@
 /**
- * Pulling at a picture. The shaders here are such that everyone can work out by hand which number moves
- * what, and how far. And whatever the quick runner is given, it has to come to the interpreter's bits.
+ * Pulling at a picture. The shaders here are such that everyone can work out by hand which number moves what, and how far. And whatever
+ * the quick runner is given, it has to come to the interpreter's bits.
  */
 
 import assert from 'node:assert/strict';
@@ -145,6 +145,35 @@ test('a radius comes before the size of the plane, on whichever side it is held'
   }
 });
 
+test('the size of a shape comes before the nought that its distance is compared with', () => {
+  const plane = 'vec2 uv = (2.0 * gl_FragCoord.xy - u_resolution) / u_resolution.y;';
+  const shaped = (distance: string, rim: string) => `${HEAD}void main() { ${plane} float shape = ${distance}; colour = vec4(vec3(${rim}), 1.0); }`;
+  const disc = 'length(uv - vec2(-0.5, 0.0)) - 0.35';
+  const [rimmed, rounded] = ['shape < 0.0 ? 0.9 : 0.1', 'smoothstep(0.01, -0.01, shape)'];
+  // By a fifth of the unit further out, on the right and at the top, also if the hand is a little beside the soft rim.
+  const cases: Array<[source: string, places: [number, number][], first: string, pulled: number]> = [
+    [shaped(disc, rimmed), [[53, 45], [37, 61]], '0.35', 0.55],
+    [shaped(disc, 'step(0.0, -shape)'), [[53, 45]], '0.35', 0.55],
+    [shaped(disc, rounded), [[53, 45], [56, 45], [50, 45], [37, 61]], '0.35', 0.55],
+    [shaped('max(abs(uv.x) - 0.5, abs(uv.y) - 0.3)', rimmed), [[82, 45]], '0.5', 0.7],
+    // Where nothing but the plane stands behind it, the nought is what says where the edge is.
+    [shaped('uv.x', rimmed), [[60, 45]], '0.0', 0.2],
+  ];
+  for (const [source, places, first, pulled] of cases) {
+    for (const place of places) {
+      const { grip, handles } = hold(source, place);
+      assert.equal(textOf(source, handles[0].literal), first, `${source} at ${place}`);
+      const outwards = Math.sign(grip.across[0] + grip.across[1]) * 9;
+      const { arrived, literal } = pull(grip, source, handles[0], along(grip, outwards), 0.5);
+      assert.ok(arrived && Math.abs(literal.value - pulled) < 0.02, `${source} at ${place}: ${literal.value}`);
+    }
+  }
+  // It is still there to be chosen. And a number that is compared with as a size stays one.
+  assert.ok(hold(cases[0][0], [53, 45]).handles.some(({ literal }) => literal.value === 0));
+  const glow = shaped('length(uv)', 'smoothstep(0.0, 0.8, shape)');
+  assert.equal(textOf(glow, hold(glow, [78, 45]).handles[0].literal), '0.8');
+});
+
 test('the rim of something thin is followed, though what lies beyond looks like this side', () => {
   const thin = `${HEAD}void main() { float x = gl_FragCoord.x - 180.0 * (3.0 - 2.8); colour = vec4(x < 0.0 ? 0.4 : x < 2.0 ? 0.9 : 0.3); }`;
   const { handles } = hold(thin, [36, 40], { ...MOMENT, width: 1200 }); // Wide enough for the trial to go right through it.
@@ -276,7 +305,7 @@ function handOn(source: string) {
     studio: {
       picture: async () => ({ moment: MOMENT, colours: pictureOf(text) }),
       loosen: async (literal) => void asked.push(spell(literal.value, literal)),
-      turn: (fragment, literal) => void turned.push(`${textOf(fragment.source, literal)} of ${numbersIn(fragment.source).length}`),
+      turn: (fragment, literal, ...[, , other]) => void turned.push(`${other ? 'now ' : ''}${textOf(fragment.source, literal)} of ${numbersIn(fragment.source).length}`),
       revise: async (fragment) => void revised.push(fragment.source),
     },
     open: (onReply: (reply: Reply) => void) => {
@@ -338,6 +367,44 @@ test('the hand sends the newest place only, and what comes back is in force at o
   assert.deepEqual([on.grasp, on.revised.at(-1), on.left], [null, text, [[DISC, text]]]);
   on.hand.putBack(DISC);
   assert.equal(on.text, DISC);
+});
+
+test('a number that cannot follow all the way gives its place to one that can', async () => {
+  const ring = `${HEAD}void main() {
+  vec2 p = (gl_FragCoord.xy - 0.5 * u_resolution) / 28.0;
+  float off = abs(length(p) - 1.0) - 0.17;
+  colour = vec4(off < 0.0 ? 1.0 : 0.1);
+}`;
+  const sizes = (text: string) => /length\(p\) - (\S+)\) - (\S+);/.exec(text)!.slice(1).map(Number);
+  const on = handOn(ring);
+  await on.hand.take(ring, 92.7 / 120, 45.5 / 90, 120);
+  on.hand.release();
+  on.work();
+  assert.equal(numbersIn(ring)[on.grasp!.chosen!].value, 0.17);
+  on.hand.nudge(-3, 0);
+  on.work();
+  assert.ok(sizes(on.text)[0] === 1 && sizes(on.text)[1] < 0.1, on.text);
+  // Twice as far as the ring is wide on this side. Its radius goes there, and the width is what it was.
+  on.hand.nudge(-9, 0);
+  on.work();
+  const [radius, width] = sizes(on.text);
+  assert.deepEqual([on.grasp!.pulled!.arrived, width, numbersIn(ring)[on.grasp!.chosen!].value], [true, 0.17, 1]);
+  assert.ok(Math.abs(28 * (radius + width) - (28 * 1.17 - 12)) < 1, on.text);
+  assert.match(on.turned.at(-1)!, /^now 0\.\d+ of /);
+  // It goes on with that one, back and forth.
+  on.hand.nudge(4, 0);
+  on.work();
+  assert.ok(sizes(on.text)[1] === 0.17 && sizes(on.text)[0] > radius, on.text);
+  assert.doesNotMatch(on.turned.at(-1)!, /now/);
+  // But a number that was asked for by name is the one that is turned.
+  on.hand.putBack();
+  await on.hand.take(ring, 92.7 / 120, 45.5 / 90, 120);
+  on.hand.release();
+  on.work();
+  on.hand.choose(on.grasp!.chosen!);
+  on.hand.nudge(-12, 0);
+  on.work();
+  assert.deepEqual([on.grasp!.pulled!.arrived, sizes(on.text)[0]], [false, 1]);
 });
 
 test('it can be put back, and an answer to an earlier hold is not heard', async () => {

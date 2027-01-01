@@ -1,6 +1,6 @@
 /**
- * Random programs in GLSL that go where numbers break: they overflow, lose their last places, wrap
- * around, cut space into cells, leave functions early and ask about variables that have changed.
+ * Random programs in GLSL that go where numbers break: they overflow, lose their last places, wrap around, cut space into cells, leave
+ * functions early and ask about variables that have changed.
  */
 import type { Random } from './property.ts';
 

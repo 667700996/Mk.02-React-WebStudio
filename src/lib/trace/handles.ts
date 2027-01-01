@@ -16,8 +16,8 @@
  */
 
 import { compileFragment, invocationFor, type Moment } from '../shader/fragment.ts';
-import type { Trace } from '../shader/interpret.ts';
-import type { Fragment } from '../shader/ir.ts';
+import type { Trace, TraceNode } from '../shader/interpret.ts';
+import { isComparison, type Fragment } from '../shader/ir.ts';
 import { quicken, type Quick, type Watched } from '../shader/quick.ts';
 import { findPairs, LEAST, runAt, tryEdge, type Edge, type Pair, type Place } from './edges.ts';
 import { numbersIn, withNumber, type Literal } from './numbers.ts';
@@ -78,6 +78,12 @@ const CLOSE = 16;
 /** How far a moved edge is looked for, and the way by which handles are compared: shares of the picture's width. */
 const FAR = 1 / 8;
 const TRIAL = 1 / 100;
+/** Two thresholds closer than this share of the picture's width are the two sides of one soft rim. */
+const RIM = 1 / 32;
+/** What a number that is a mere convention counts as changing: this share of all that comes from the place of the pixel. */
+const HOLLOW = 1 / 2;
+/** Up to so many times the least change of the picture is as good as the least. */
+const ALIKE = 2;
 /** A handle keeps its word if it moves the edge by this share of the way that was foretold, at least, and by that much more at most. */
 const KEPT = 0.6;
 /** Handles that are compared, and the grid on which that is done. */
@@ -182,14 +188,16 @@ function nearestPair(colours: Float32Array, { width, height }: Moment, [x, y]: P
 }
 
 /** Takes hold of what is at a place of a picture: the nearest edge, or else the shade itself. Null where all is alike. */
-export function takeHold(source: string, moment: Moment, colours: Float32Array, place: Place, reach: number): Grip | null {
-  const pair = nearestPair(colours, moment, place, reach);
+export function takeHold(source: string, moment: Moment, colours: Float32Array, hand: Place, reach: number): Grip | null {
+  const pair = nearestPair(colours, moment, hand, reach);
   const edge = pair && tryEdge(compileFragment(source), moment, pair);
   if (edge && (edge.kind === 'found' || edge.kind === 'unknown')) {
     const teller = tellerOf({ source, moment }, edge);
     const across = acrossAt(versionOf({ source, moment, ...teller }, source)!, teller.tell, edge.place);
     if (across) return { source, moment, place: edge.place, across, sharp: true, ...teller };
   }
+  // A soft rim is held where it is steepest: beside it, its shade would be that of all the rest.
+  const place = edge?.kind === 'steady' ? edge.place : hand;
   const at = versionOf({ source, moment, watched: null }, source)!;
   const [left, right, below, above] = ([[-1, 0], [1, 0], [0, -1], [0, 1]] as const).map((way) => at(add(place, way, 1)).colour);
   const slopes = left.map((v, k): Place => [(right[k] - v) / 2, (above[k] - below[k]) / 2]);
@@ -202,9 +210,8 @@ export function takeHold(source: string, moment: Moment, colours: Float32Array, 
 }
 
 /**
- * How far across an edge has moved from a place, or null if it is not to be found any more. It is looked
- * for on both sides at once, and only the same way round: beyond it may be something else that looks
- * like this side of it.
+ * How far across an edge has moved from a place, or null if it is not to be found any more. It is looked for on both sides at once, and
+ * only the same way round: beyond it may be something else that looks like this side of it.
  */
 function movedBy(tell: (way: number) => number, most: number): number | null {
   if (tell(-MOVED) < 0 && tell(MOVED) >= 0) return 0;
@@ -258,9 +265,34 @@ function upsetBy(before: Trace<Fragment>, after: Trace<Fragment>): number {
   return 1 - same / most;
 }
 
+const decides = (node: TraceNode) => (node.op === 'binary' && isComparison(node.operator)) || (node.op === 'builtin' && (node.name === 'step' || node.name === 'smoothstep'));
+
 /**
- * The best of them, those first that leave the rest alone: the rest of the picture, and the rest of what
- * is computed here. A radius comes before the size of the whole plane, though both may move the edge.
+ * A threshold may be a convention and no size: the nought that a distance is compared with, or one of two that lie close around it. It is
+ * told by the first decision that the number has a part in: it changes what is compared with, and not what is compared, which comes from
+ * the place of the pixel. Then this gives the share of all that is computed here which what is compared rests on. It is 0 otherwise.
+ */
+function behindConvention({ nodes, values, inputs }: Trace<Fragment>, after: Trace<Fragment>, speed: number, width: number): number {
+  const changed = (event: number) => values[event].some((v, k) => !Object.is(v, after.values[event]?.[k]));
+  const first = nodes.findIndex((node, event) => decides(node) && inputs[event].some(changed));
+  if (first < 0) return 0;
+  const placed: boolean[] = [];
+  for (let event = 0; event < first; event++) {
+    const node = nodes[event];
+    placed.push((node.op === 'read' && node.variable.space === 'input') || inputs[event].some((from) => placed[from]));
+  }
+  const compared = inputs[first].filter((from) => placed[from]);
+  const [low, high = low] = inputs[first].filter((from) => !placed[from]).map((from) => values[from]);
+  if (!low || compared.some(changed) || low.some((v, k) => v * high[k] > 0 || Math.abs(high[k] - v) * Math.abs(speed) > RIM * width)) return 0;
+  const behind = new Set(compared);
+  for (const event of behind) for (const from of inputs[event]) if (placed[from]) behind.add(from);
+  return behind.size / nodes.length;
+}
+
+/**
+ * The best of them, those first that leave the rest alone: the rest of the picture, and the rest of what is computed here. A radius comes
+ * before the size of the whole plane, though both may move the edge. A threshold upsets the least of all, for it comes last. If it is a
+ * mere convention, that is no merit: a number behind the distance says more.
  */
 export function compareHandles(grip: Grip, text: string, movers: Handle[], colours: Float32Array): Handle[] {
   const { moment } = grip;
@@ -276,7 +308,7 @@ export function compareHandles(grip: Grip, text: string, movers: Handle[], colou
   // The less a number has to change for the same way, the more of a handle it is.
   const effort = ({ speed, literal: { value } }: Handle) => 1 / Math.abs(speed) / Math.max(Math.abs(value), 0.1);
   const trial = TRIAL * moment.width;
-  return [...movers]
+  const tried = [...movers]
     .sort((a, b) => effort(a) - effort(b))
     .slice(0, MOST)
     .flatMap((handle) => {
@@ -286,9 +318,12 @@ export function compareHandles(grip: Grip, text: string, movers: Handle[], colou
       // What moved it at first may let go of it, or throw it far away.
       if (!version || !way || (!handle.literal.whole && Math.abs(way / trial - 1) > KEPT)) return [];
       const change = picture(version).reduce((sum, colour, i) => sum + Math.max(...colour.map((v, k) => Math.abs(v - before[i][k]))), 0) / places.length;
-      return [{ ...handle, disturbs: change * upsetBy(run, traceOf(source)) }];
-    })
-    .sort((a, b) => a.disturbs - b.disturbs);
+      const after = traceOf(source);
+      const behind = behindConvention(run, after, handle.speed, moment.width);
+      return [{ handle, change, upset: upsetBy(run, after) + HOLLOW * behind, hollow: behind > 0 }];
+    });
+  const least = Math.min(...tried.map(({ change, hollow }) => (hollow && !tried.every((one) => one.hollow) ? Infinity : change)));
+  return tried.map(({ handle, change, upset }) => ({ ...handle, disturbs: Math.max(change, ALIKE * least) * upset })).sort((a, b) => a.disturbs - b.disturbs);
 }
 
 /** Moves a number until what is held lies at a place, or within `slack` pixels of it, if that makes the number shorter. */
@@ -358,8 +393,8 @@ function pullAtOnce(grip: Grip, text: string, { index, speed }: Pick<Handle, 'in
 }
 
 /**
- * The same, and in two halves if it cannot be done at once: a quick hand may have come over a thin line
- * and out on its other side. If the hand asks too much, it goes as far as it can.
+ * The same, and in two halves if it cannot be done at once: a quick hand may have come over a thin line and out on its other side. If the
+ * hand asks too much, it goes as far as it can.
  */
 export function pull(grip: Grip, text: string, handle: Pick<Handle, 'index' | 'speed'>, to: Place, slack: number, halves = HALVES): Pulled {
   const whole = pullAtOnce(grip, text, handle, to, slack);

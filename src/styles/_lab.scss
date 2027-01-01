@@ -1,0 +1,110 @@
+// What the pages with a machine in them share: a stage for its picture, and numbers beside it.
+@use 'mixins' as *;
+
+// A finger needs more room than the eye.
+:is(.silicon, .decide, .exact) .choices button { @media (pointer: coarse) { height: 40px; padding-inline: 12px; } }
+
+// On a phone the questions to begin with stand in one row that goes on beyond the page, so that the picture is on the first screen.
+:is(.silicon__intro, .decide-ask, .exact__ask) > .choices {
+  @include down($bp-sm) {
+    width: 100vw;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    button { flex: none; }
+  }
+}
+
+// A picture in space. It stands on the page itself, without a frame.
+.stage-view {
+  position: relative;
+  height: clamp(340px, 66vh, 760px);
+  @include down($bp-sm) { height: auto; aspect-ratio: 1; }
+
+  // The mask and the edge would swallow the ring of the canvas itself.
+  canvas:focus-visible { outline: none; }
+  &:has(> canvas:focus-visible) { outline: 2px solid var(--fg); outline-offset: 3px; border-radius: 2px; }
+
+  canvas {
+    display: block;
+    // Light that reaches the edge fades there instead of being cut.
+    mask: linear-gradient(transparent, #000 6% 94%, transparent) intersect, linear-gradient(90deg, transparent, #000 6% 94%, transparent);
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: pan-y;
+
+    &:active { cursor: grabbing; }
+  }
+
+  // Follows its dot, and stands above it.
+  &__name {
+    position: absolute;
+    top: 0;
+    left: 0;
+    padding: var(--s-1) var(--s-2);
+    border-radius: var(--radius-s);
+    background: var(--bg-raised);
+    box-shadow: 0 0 0 1px var(--line);
+    color: var(--fg);
+    transform: translate(-50%, calc(-100% - 14px));
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  &__none {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    color: var(--fg-2);
+    text-align: center;
+  }
+
+  &__zoom {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    gap: var(--s-1);
+
+    button {
+      display: grid;
+      place-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-s);
+      background: var(--bg-overlay);
+      box-shadow: inset 0 0 0 1px var(--line);
+      color: var(--fg-2);
+
+      @include hover { &:hover { color: var(--fg); } }
+    }
+  }
+}
+
+// Three numbers in a row, each with its name above and a word below.
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 var(--col-gap);
+
+  // Each number stands beside the others, however long the name above it is.
+  > div { display: grid; grid-row: span 2; grid-template-rows: subgrid; padding-block: var(--s-3) var(--s-4); border-top: 1px solid var(--line); }
+  dd {
+    display: grid;
+    align-content: start;
+    gap: var(--s-1);
+    margin-top: var(--s-1);
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+
+    .t-meta { letter-spacing: 0; font-weight: 400; }
+  }
+  sup { font-size: 0.6em; line-height: 0; }
+}

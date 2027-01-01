@@ -40,10 +40,10 @@ export function EdgeTags({ inquiry, chosen, only, lineOf }: Shown) {
 /** `upper left`, `middle`: a third of the picture. */
 const whereabouts = (x: number, y: number) => [['upper', 'middle', 'lower'][Math.floor(y * 3)], ['left', '', 'right'][Math.floor(x * 3)]].filter(Boolean).join(' ');
 
-type EdgesProps = Shown & { source: string; playing: boolean; onOnly: (line: number | null) => void };
+type EdgesProps = Shown & { source: string; playing: boolean; isMissed: boolean; onOnly: (line: number | null) => void };
 
 /** Which lines make how many edges, and the reason for the chosen one. */
-export default function Edges({ inquiry, chosen, only, lineOf, source, playing, onOnly }: EdgesProps) {
+export default function Edges({ inquiry, chosen, only, lineOf, source, playing, isMissed, onOnly }: EdgesProps) {
   const tally = new Map<number, number>();
   for (const edge of inquiry?.edges ?? []) for (const line of linesOf(edge, lineOf)) tally.set(line, (tally.get(line) ?? 0) + 1);
   const most = [...tally].sort(([a, p], [b, q]) => q - p || a - b);
@@ -75,6 +75,7 @@ export default function Edges({ inquiry, chosen, only, lineOf, source, playing, 
             <>
               <strong>{!tally.size ? 'No line was found to make an edge.' : tally.size === 1 ? 'One line makes all the edges that were explained.' : `${tally.size} lines make all the edges that were explained.`}</strong>{' '}
               {open > 0 && `${open} could not be. `}
+              {isMissed ? 'Where you pointed, no two pixels differ by more than 5 shades of 256. ' : ''}
               {tally.size ? 'Choose a line, or an edge in the picture.' : open ? 'Choose one in the picture for the reason.' : 'Wherever the colour changes fast, it changes steadily.'}
             </>
           )}

@@ -1,12 +1,11 @@
 /**
  * # The quick runner
  *
- * The interpreter forgets nothing, and that is what makes it slow. Whoever only wants the colour of a
- * pixel, a few thousand times with another number in the text each time, runs the shader here. The
- * tree becomes one function inside another: what an operation is gets decided once, not each time.
+ * The interpreter forgets nothing, and that is what makes it slow. Whoever only wants the colour of a pixel, a few thousand times with
+ * another number in the text each time, runs the shader here. The tree becomes one function inside another: what an operation is gets
+ * decided once, not each time.
  *
- * It keeps a single expression in view if it is asked to, and gives the interpreter's bits. A test
- * holds the two against each other.
+ * It keeps a single expression in view if it is asked to, and gives the interpreter's bits. A test holds the two against each other.
  */
 
 import { cast, componentwise, operate, type Invocation } from './interpret.ts';
@@ -116,6 +115,7 @@ export function quicken(shader: Fragment, watched?: Watched): Quick {
         return !b ? () => run(a()) : !c ? () => run(a(), b()) : () => run(a(), b(), c());
       }
       case 'select': { const [condition, yes, no] = [expr.condition, expr.yes, expr.no].map(one); return () => (condition() ? yes() : no()); }
+      case 'comma': { const [before, last] = [expr.parts.slice(0, -1).map(many), one(expr.parts.at(-1)!)]; return () => { before.forEach((part) => part()); return last(); }; }
       case 'call': { const [run, cell] = [call(expr), resultOf(expr.callee)]; return () => { run(); return cell.one; }; }
       case 'library': { const [run, args] = [expr.run, expr.args.map(many)]; return () => run(...args.map((arg) => arg()))[0]; }
       default: throw new TypeError(`A visitor's shader has no ${expr.op} of one number`);
@@ -175,6 +175,7 @@ export function quicken(shader: Fragment, watched?: Watched): Quick {
         return () => parts.flatMap((part) => part());
       }
       case 'select': { const [condition, yes, no] = [one(expr.condition), many(expr.yes), many(expr.no)]; return () => (condition() ? yes() : no()); }
+      case 'comma': { const parts = expr.parts.map(many); return () => parts.reduce<Values>((_, part) => part(), []); }
       case 'call': { const [run, cell] = [call(expr), resultOf(expr.callee)]; return () => { run(); return cell.many; }; }
       case 'library': {
         const [run, [a, b, ...more]] = [expr.run, expr.args.map(many)];
@@ -267,9 +268,12 @@ export function quicken(shader: Fragment, watched?: Watched): Quick {
       case 'leave': { const how = statement.how === 'break' ? LEFT : WENT_ON; return () => how; }
       case 'do': { const run = call(statement.call as Extract<Expr, { op: 'call' }>); return () => run() && 0; }
       case 'loop': {
-        const [first, condition, next, body] = [stepOf(statement.first, result), one(statement.condition), stepOf(statement.next, result), block(statement.body, result)];
+        const [first, next, body] = [statement.first, statement.next, statement.body].map((part) => block(part, result));
+        const [condition, { late }] = [one(statement.condition), statement];
         return () => {
-          for (first(); condition(); next()) {
+          first();
+          for (let unasked = late; unasked || condition(); next()) {
+            unasked = false;
             const how = body();
             if (how === RETURNED) return how;
             if (how === LEFT) break;

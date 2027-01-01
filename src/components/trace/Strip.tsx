@@ -23,10 +23,9 @@ export function describe({ ranges, scalar }: Row): string {
 type StripProps = { row: Row; at: number; sight: Sight; chosen: boolean; line: number; onChoose: (row: number) => void };
 
 /**
- * The limits of one statement as a strip from the lowest possible value to the highest, a lane for
- * each component. Darker: where particles have been. Ticks: where some of them are, the followed one
- * in the accent colour. Where the limits are far away, the strip is drawn on a scale of powers, and
- * lines mark them.
+ * The limits of one statement as a strip from the lowest possible value to the highest, a lane for each component. Darker: where
+ * particles have been. Ticks: where some of them are, the followed one in the accent colour. Where the limits are far away, the strip is
+ * drawn on a scale of powers, and lines mark them.
  */
 export default function Strip({ row, at, sight, chosen, line, onChoose }: StripProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);

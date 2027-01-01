@@ -4,7 +4,8 @@ import { easePointer } from '../src/lib/field/pointer.ts';
 import { ShaderError } from '../src/lib/shader/lexer.ts';
 import { load } from '../src/lib/shader/wasm.ts';
 import { enact, EXAMPLES as FLOWS } from '../src/lib/trace/law.ts';
-import { createSession, PARTICLES, type Session, type SessionStatus, type WatchReport } from '../src/lib/trace/session.ts';
+import { createSession, PARTICLES, type Session, type SessionStatus } from '../src/lib/trace/session.ts';
+import type { WatchReport } from '../src/lib/trace/search.ts';
 import { createTwin, uniformsFor, type StepInput } from '../src/lib/trace/twin.ts';
 import { createLookout, EXAMPLES, holdsFor, HORIZON, LONGEST, signed, watchFor, type Sighting } from '../src/lib/trace/watch.ts';
 import { mulberry32 } from './support/property.ts';
@@ -20,7 +21,7 @@ test('a condition is one line of the shader, in either language, and is refused 
   assert.ok(watchFor('potential(p, 0.0) > 0.1', 'glsl', enact(FLOWS[0].body, 'wgsl').source.glsl).shader.source.includes('sway'));
 
   const refused: Array<[string, RegExp]> = [
-    ['', /^1:1 /], ['age', /^1:1 .*number/], ['age > ', /^1:\d+ /], ['age > 0.5; let x = 1.0', /^1:10 /], ['age > 0.5 // x', /^1:11 /],
+    ['', /^1:1 /], ['age', /^1:1 .*number/], ['age > ', /^1:6 Something is missing at the end, after >$/], ['length(p', /^1:9 A \) is missing at the end$/], ['velocity.x > 0.1 &&', /^1:20 .*at the end, after &&$/], ['age > 0.5; let x = 1.0', /^1:10 /], ['age > 0.5 // x', /^1:11 /],
     ['nothing > 0.5', /^1:1 /], ['age > 0.5 && speed > 1.0', /^1:14 /], ['age = 0.5', /^1:5 /], ['velocity > vec2f(0.1)', /^1:1 /], ['age > 0.5)', /^1:10 /],
     ['age > 0.5 }', /^1:11 /], ['age > ½', /^1:7 /], ['age > 0.5\n&& true', /^1:10 /], ['   speed > 1.0', /^1:4 /], ['age++ > 0.5', /^1:4 .*only compares/], ['age += 0.5', /^1:5 .*only compares/], ['age = 0.5', /only compares/], ['unit', /number/], ['velocity > vec2f(0.1)', /each component/],
     [`age > 0.${'0'.repeat(LONGEST)}`, /^1:201 .*long/],
@@ -209,7 +210,7 @@ test('a lookout starts again when the pointer moves, the size changes or the twi
 
   // A pointer that rests in the picture gathers strength, and that is known beforehand, too.
   made.point(0.3, 0.3, true);
-  made.watch(await createLookout(watchFor('sim.pointer.z > 0.999 && index == 6u', 'wgsl'), PARTICLES));
+  made.watch(await createLookout(watchFor('sim.pointer.z > 0.2999 && index == 6u', 'wgsl'), PARTICLES));
   made.setRunning(false);
   const gathered = reports.at(-1)!.next;
   assert.ok(gathered);

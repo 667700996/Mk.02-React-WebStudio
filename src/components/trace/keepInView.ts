@@ -1,8 +1,8 @@
 import { useEffect, useRef, type RefObject } from 'react';
 
 /**
- * Some buttons go once they have done their work, or are switched off. Whoever pressed one with a
- * key would then stand nowhere, so they are taken to the picture, which listens to keys too.
+ * Some buttons go once they have done their work, or are switched off. Whoever pressed one with a key would then stand nowhere, so they
+ * are taken to the picture, which listens to keys too.
  */
 export function useFocusKept(stageRef: RefObject<HTMLElement | null>) {
   const heldRef = useRef<Element | null>(null);

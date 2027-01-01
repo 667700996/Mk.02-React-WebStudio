@@ -1,11 +1,10 @@
 /**
  * # Twin
  *
- * The particle field a second time, on the CPU, compiled from the very strings the GPU is given.
- * Fed the same uniforms in the same order it stays about a thousandth of a pixel from the GPU, in
- * the median; a last bit rounded differently grows slowly, until the particle dies and starts
- * afresh. Because it is only memory and arithmetic, the twin can do what the GPU cannot: be read
- * at any moment, or run ahead of time.
+ * The particle field a second time, on the CPU, compiled from the very strings the GPU is given. Fed the same uniforms in the same order
+ * it stays about a thousandth of a pixel from the GPU, in the median; a last bit rounded differently grows slowly, until the particle
+ * dies and starts afresh. Because it is only memory and arithmetic, the twin can do what the GPU cannot: be read at any moment, or run
+ * ahead of time.
  */
 
 import type { FrameInput } from '../field/backend.ts';

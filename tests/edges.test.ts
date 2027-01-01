@@ -1,6 +1,6 @@
 /**
- * What makes an edge. The shaders here are written so that the answer is known beforehand: which
- * decision it is, where it falls, and what else flips at the same place without a part in it.
+ * What makes an edge. The shaders here are written so that the answer is known beforehand: which decision it is, where it falls, and what
+ * else flips at the same place without a part in it.
  */
 
 import assert from 'node:assert/strict';

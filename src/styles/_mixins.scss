@@ -1,0 +1,28 @@
+// Breakpoints and small habits. Nothing here writes a rule by itself, so any style sheet may use it.
+$bp-sm: 640px;
+$bp-md: 900px;
+$bp-lg: 1200px;
+
+@mixin up($bp) {
+  @media (min-width: $bp) { @content; }
+}
+
+@mixin down($bp) {
+  @media (max-width: ($bp - 0.02px)) { @content; }
+}
+
+@mixin motion {
+  @media (prefers-reduced-motion: no-preference) { @content; }
+}
+
+/// A link among words, told from them by a line and not by colour alone.
+@mixin inline-link {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+@mixin hover {
+  @media (hover: hover) and (pointer: fine) { @content; }
+}

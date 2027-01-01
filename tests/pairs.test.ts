@@ -1,6 +1,6 @@
 /**
- * Numbers in pairs of floats. The arithmetic is GLSL, so the site's own compiler runs it, with the
- * rounding of a GPU, and ordinary JavaScript numbers say what should have come out.
+ * Numbers in pairs of floats. The arithmetic is GLSL, so the site's own compiler runs it, with the rounding of a GPU, and ordinary
+ * JavaScript numbers say what should have come out.
  */
 
 import assert from 'node:assert/strict';

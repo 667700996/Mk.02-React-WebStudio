@@ -1,43 +1,32 @@
 /**
  * # Somebody else's shader
  *
- * The GLSL front end reads what this site's particles are written in, and no more. This one reads a
- * fragment shader that a visitor brings: with loops, matrices, macros, `?:`, parameters that are
- * handed back, and the rest of the built-in functions. The result goes to the interpreter, which
- * then explains any pixel of it.
+ * The GLSL front end reads what this site's particles are written in, and no more. This one reads a fragment shader that a visitor
+ * brings: with loops, matrices, macros, `?:`, parameters that are handed back, and the rest of the built-in functions. The result goes to
+ * the interpreter, which then explains any pixel of it.
  *
- * One rule stands: every loop must say how often it runs at most, so that a page never runs a shader
- * without an end. From that follows the most work that a pixel can be, and there is a limit to it.
+ * One rule stands: it must be plain beforehand how often a loop runs at most (see `rounds.ts`), so that a page never runs a shader without
+ * an end. From that follows the most work that a pixel can be, and there is a limit to it.
  */
 
-import type { Scope, Wider } from './expressions.ts';
-import { cast, assignedBy, operate } from './interpret.ts';
-import {
-  describeType, isComparison, sameType, type,
-  type Expr, type Fragment, type Func, type Operator, type Scalar, type Span, type Statement, type Type, type Variable, type WiderExpr, type WiderStatement,
-} from './ir.ts';
-import { ShaderError } from './lexer.ts';
-import { LIBRARY, times, type Values } from './library.ts';
+import { describeType, sameType, type, type Expr, type Fragment, type Func, type Statement, type Type, type Variable, type WiderStatement } from './ir.ts';
+import { DEEPEST, ShaderError, TOO_DEEP } from './lexer.ts';
+import type { Values } from './library.ts';
 import { preprocess } from './preprocess.ts';
 import { RESERVED_GLSL } from './reserved.ts';
+import { constantOf, countRounds } from './rounds.ts';
 import { createFrontend, type Frontend } from './statements.ts';
+import { createWider, NO_PICTURE, typeNamed } from './wider.ts';
 
-/** Rounds that a loop may have, and operations that a pixel may cost if every loop runs to its end. */
-const MOST_ROUNDS = 1024;
+/** Operations that a pixel may cost if every loop runs to its end. */
 const MOST_WORK = 400_000;
 /** A page has to typeset it, and a link may bring anything. */
 const MOST_LINES = 1200;
 const MOST_TEXT = 40_000;
 
-const TYPES: Record<string, Type> = {
-  float: type('f32'), int: type('i32'), uint: type('u32'), bool: type('bool'),
-  ...Object.fromEntries(([['vec', 'f32'], ['ivec', 'i32'], ['uvec', 'u32'], ['bvec', 'bool']] as const).flatMap(([name, scalar]) => [2, 3, 4].map((size) => [name + size, type(scalar, size)]))),
-  ...Object.fromEntries([2, 3, 4].flatMap((n) => [`mat${n}`, `mat${n}x${n}`].map((name) => [name, { ...type('f32', n * n), columns: n }]))),
-};
 const PRECISION = /^(?:highp|mediump|lowp)$/;
 /** Words that a later GLSL took: names are free to use them in this one. */
 const RESERVED: ReadonlySet<string> = new Set([...RESERVED_GLSL].filter((word) => !/^(?:buffer|shared|precise)$/.test(word)));
-const typeNamed: Scope['typeNamed'] = (name) => (Object.hasOwn(TYPES, name) ? TYPES[name] : undefined);
 
 /** What the page can tell a shader, under the names in use. Places are in pixels, y up. */
 const GIVEN: Array<[names: RegExp, what: Given]> = [
@@ -49,11 +38,29 @@ export const givenBy = (name: string) => GIVEN.find(([names]) => names.test(name
 /** Shadertoy's shaders use these without a word. */
 const TOY = [['iResolution', type('f32', 3)], ['iTime', type('f32')], ['iMouse', type('f32', 4)], ['iFrame', type('i32')]] as const;
 
-/** Functions that ask about more than one pixel, or about a picture. */
-const ELSEWHERE = new Map([
-  ...['dFdx', 'dFdy', 'fwidth'].map((name) => [name, 'compares a pixel with its neighbours, and one pixel is followed here'] as const),
-  ...['texture', 'texelFetch', 'textureLod', 'textureSize', 'texture2D'].map((name) => [name, 'reads a picture, and there is none here'] as const),
-]);
+const FROM_PLACE = 'All that this shader is handed is the place of its pixel. For a place from 0 to 1 write gl_FragCoord.xy / u_resolution.xy';
+
+/** Goes through everything that can be called: nothing may call itself or go too deep, and whatever was promised has to be there. */
+function checkCalls(functions: Iterable<Func>, constants: Statement[], promised: ReadonlySet<Func>, fail: (message: string, at: number) => never) {
+  const [open, done] = [new Set<Func>(), new Set<Func>()];
+  const seek = (part: unknown, depth: number): void => {
+    if (typeof part !== 'object' || part === null) return;
+    const node = part as { op?: string; start: number; callee: Func };
+    if (node.op && depth > DEEPEST) fail(TOO_DEEP, node.start);
+    if (node.op === 'call') follow(node.callee);
+    for (const [key, value] of Object.entries(part)) if (!/^(?:variable|type|callee|counter|back)$/.test(key)) seek(value, node.op ? depth + 1 : depth);
+  };
+  const follow = (func: Func) => {
+    if (done.has(func)) return;
+    if (promised.has(func)) fail(`${func.name} is promised here and used, but never written`, func.start);
+    if (open.has(func)) fail(`${func.name} calls itself on some way, and GLSL has no recursion`, func.start);
+    open.add(func);
+    seek(func.body, 0);
+    done.add(func);
+  };
+  seek(constants, 0);
+  for (const func of functions) if (!promised.has(func)) follow(func);
+}
 
 /** Operations in a part of the tree, with every loop run to its end and every call written out. */
 function workOf(root: unknown): number {
@@ -78,117 +85,19 @@ export function compileFragment(source: string, trusted = false): Fragment {
   /** The value of each constant that can be known by reading. */
   const settled = new Map<Variable, Values>();
   let loops = 0;
+  /** The functions of the language that were written out for a call. */
+  const natives: Func[] = [];
+  const settledAs = (expr: Expr) => constantOf(expr, (variable) => settled.get(variable));
 
-  function constantOf(expr: Expr): Values | null {
-    const node = expr as Expr | WiderExpr;
-    switch (node.op) {
-      case 'const': return node.value;
-      case 'read': return settled.get(node.variable) ?? null;
-      case 'negate': return constantOf(node.of)?.map((v) => (node.type.scalar === 'f32' ? -v : -v | 0)) ?? null;
-      case 'convert': return constantOf(node.of)?.map((v) => cast(v, node.type.scalar, node.of.type.scalar)) ?? null;
-      case 'swizzle': { const of = constantOf(node.of); return of && node.indices.map((i) => of[i]); }
-      case 'binary': case 'library': {
-        const args = (node.op === 'binary' ? [node.left, node.right] : node.args).map(constantOf);
-        if (!args.every((arg) => arg !== null)) return null;
-        return node.op === 'library' ? node.run(...args) : args[0].map((a, i) => operate(node.operator, a, args[1][i], node.left.type.scalar));
-      }
-      default: return null;
-    }
-  }
-
-  const library = (name: string, args: Expr[], gives: Type, each: boolean, run: (...args: Values[]) => number[], span: Span): Expr =>
-    ({ ...span, op: 'library', name, args, each, run, type: gives }) satisfies WiderExpr as unknown as Expr;
-
-  const wider: Wider = {
-    names: new Set([...Object.keys(LIBRARY), ...ELSEWHERE.keys()]),
-
-    construct(target, args, span) {
-      const [first] = args;
-      if (args.length !== 1 || !first) return null;
-      if (target.columns && sameType(target, first.type)) return first;
-      if (target.columns && first.type.size === 1) return library('mat', [wider.construct(type('f32'), args, span) ?? first], target, false, ([v]) => Array.from({ length: target.size }, (_, i) => (i % (target.columns! + 1) ? 0 : v)), span);
-      if (target.columns && first.type.columns) {
-        // The corner that both have; the rest is as in the matrix that changes nothing.
-        const [n, m] = [target.columns, first.type.columns];
-        return library('mat', args, target, false, (v) => Array.from({ length: n * n }, (_, i) => { const [row, column] = [i % n, Math.floor(i / n)]; return row < m && column < m ? v[column * m + row] : row === column ? 1 : 0; }), span);
-      }
-      if (target.scalar === 'bool' && first.type.scalar !== 'bool' && first.type.size === target.size) return library('bool', args, target, true, (v) => v.map((x) => (x === 0 ? 0 : 1)), span);
-      // A longer vector is cut to size.
-      if (!first.type.columns && first.type.size > target.size) return { ...span, op: 'swizzle', of: cut(first, target.scalar), indices: Array.from({ length: target.size }, (_, i) => i), type: target };
-      return null;
-    },
-
-    call(name, args, span) {
-      const why = ELSEWHERE.get(name);
-      if (why) return front.cursor.fail(`${name} ${why}`, span.start);
-      const forms = Object.hasOwn(LIBRARY, name) ? LIBRARY[name] : [];
-      const types = args.map((arg) => arg.type);
-      for (const form of forms) {
-        const gives = form.gives(types);
-        if (gives) return library(name, args, gives, form.each, form.run, span);
-      }
-      // Some have forms among the site's own, too: `abs`, `min` and `max` of floats.
-      if (!forms.length || /^(abs|min|max)$/.test(name)) return null;
-      return front.cursor.fail(`${name} does not take (${types.map(describeType).join(', ')})`, span.start);
-    },
-
-    operate(operator, left, right, span) {
-      const [a, b] = [left.type, right.type];
-      if (a.columns || b.columns) {
-        const n = (a.columns ?? b.columns)!;
-        const each = (compute: (x: number, y: number) => number) => (x: Values, y: Values) => (x.length > 1 ? x : y).map((_, i) => compute(x[x.length > 1 ? i : 0], y[y.length > 1 ? i : 0]));
-        const alike = sameType(a, b) || a.size === 1 || b.size === 1;
-        if (a.scalar === 'f32' && b.scalar === 'f32' && alike && /^[-+*/]$/.test(operator) && !(operator === '*' && a.size === b.size)) {
-          return library(operator, [left, right], a.columns ? a : b, false, each((x, y) => operate(operator as Operator, x, y, 'f32')), span);
-        }
-        const inner = (type: Type) => type.columns === n || (!type.columns && type.scalar === 'f32' && type.size === n);
-        if (operator === '*' && inner(a) && inner(b)) return library('×', [left, right], !a.columns ? a : b, false, (x, y) => times(x, y, n, !a.columns), span);
-        return front.cursor.fail(`${describeType(a)} ${operator} ${describeType(b)} has no meaning`, left.start);
-      }
-      if ((operator === '/' || operator === '%') && a.scalar !== 'f32' && a.scalar === b.scalar && a.scalar !== 'bool' && (a.size === b.size || a.size === 1 || b.size === 1)) {
-        const compute = (x: number, y: number) => (y ? (operator === '/' ? Math.trunc(x / y) : x % y) + 0 : 0);
-        return library(operator, [left, right], a.size >= b.size ? a : b, true, (x, y) => (x.length > y.length ? x : y).map((_, i) => compute(x[x.length > 1 ? i : 0], y[y.length > 1 ? i : 0])), span);
-      }
-      if (operator === '%') return front.cursor.fail(`% is for whole numbers. Use mod for ${describeType(a)}`, left.start);
-      if ((operator === '==' || operator === '!=') && sameType(a, b) && (a.size > 1 || a.scalar === 'bool')) {
-        return library(operator, [left, right], type('bool'), false, (x, y) => [x.every((v, i) => v === y[i]) === (operator === '==') ? 1 : 0], span);
-      }
-      return null;
-    },
-
-    turn(operator, of, span) {
-      const { scalar } = of.type;
-      if (operator === '~') return /^[iu]32$/.test(scalar) ? library('~', [of], of.type, true, (v) => v.map((x) => (scalar === 'u32' ? ~x >>> 0 : ~x)), span) : front.cursor.fail('~ is for whole numbers', span.start);
-      return scalar === 'u32' ? library('-', [of], of.type, true, (v) => v.map((x) => -x >>> 0), span) : null;
-    },
-
-    replace(target, value) {
-      const picked = target as Expr | WiderExpr;
-      if (picked.op !== 'library' || picked.name !== '[]') return null;
-      const [of] = picked.args;
-      const width = target.type.size;
-      const count = of.type.size / width;
-      const next = library('[] =', [...picked.args, value], of.type, false, (v, [i], [...part]) => { const from = Math.min(Math.max(i, 0), count - 1) * width; return v.map((x, k) => part[k - from] ?? x); }, value);
-      return wider.replace(of, next) ?? { target: of, value: next };
-    },
-
-    pick(of, index, span) {
-      if (index.type.size !== 1 || !/^[iu]32$/.test(index.type.scalar)) front.cursor.fail('An index is one whole number', index.start);
-      const { size, columns: n, scalar } = of.type;
-      if (size === 1) front.cursor.fail(`${describeType(of.type)} has no parts`, of.start);
-      const [count, width] = n ? [n, n] : [size, 1];
-      const at = constantOf(index)?.[0];
-      if (at === undefined) return library('[]', [of, index], type(scalar, width), false, (v, [i]) => v.slice(Math.min(Math.max(i, 0), count - 1) * width).slice(0, width), span);
-      if (at < 0 || at >= count) front.cursor.fail(`${describeType(of.type)} has ${count} parts, counted from 0`, index.start);
-      return { ...span, op: 'swizzle', of, indices: Array.from({ length: width }, (_, i) => at * width + i), type: type(scalar, width) };
-    },
-  };
-
-  /** Converts without a change of size. */
-  const cut = (expr: Expr, scalar: Scalar): Expr => (expr.type.scalar === scalar ? expr : { start: expr.start, end: expr.end, op: 'convert', of: expr, type: { ...expr.type, scalar } });
+  const wider = createWider({
+    fail: (message, at) => front.cursor.fail(message, at),
+    constantOf: settledAs,
+    output: () => connected.find(({ space }) => space === 'output')?.name,
+    made: (func) => natives.push(func),
+  });
 
   /** `float a = 1.0, b;` The type has been read. Without a value a variable is there and does nothing yet. */
-  function declare({ cursor, define, local, expression, settle }: Frontend, declared: Type, constant: boolean, start: number, close = ';'): Statement[] {
+  function declare({ cursor, define, local, given, settle }: Frontend, declared: Type, constant: boolean, start: number): Statement[] {
     const made: Statement[] = [];
     do {
       const own = made.length ? cursor.token.start : start;
@@ -196,90 +105,85 @@ export function compileFragment(source: string, trusted = false): Fragment {
       if (cursor.is('[')) cursor.fail('Arrays are not followed here');
       const variable = local(name, declared, constant);
       if (cursor.accept('=')) {
-        const value = settle(expression(), declared.scalar);
+        const value = settle(given(), declared.scalar);
         if (!sameType(declared, value.type)) cursor.fail(`${name} is ${describeType(declared)}, its value ${describeType(value.type)}`, value.start);
-        const known = constant && constantOf(value);
+        const known = constant && settledAs(value);
         if (known) settled.set(variable, known);
-        made.push({ start: own, end: cursor.last, op: 'set', variable, indices: null, value });
+        made.push({ start: own, end: cursor.last, op: 'set', variable, indices: null, value, how: 'born' });
       } else if (constant) cursor.fail(`${name} is constant and needs a value`);
       define(name, variable);
     } while (cursor.accept(','));
-    if (close === ';') cursor.expect(close);
+    cursor.expect(';');
     // All of them end with the line, so that something can be put after it.
     return made.map((each) => ({ ...each, end: cursor.last }));
   }
 
-  /** `i++`, `--i`, `i += 2`: whatever changes a variable. */
-  function change(front: Frontend, close: string): Statement {
+  /** What is done for its effect: a change or a call, or several with commas between them. */
+  function actions(front: Frontend): Statement[] {
     const { cursor } = front;
-    const step = (text: string) => text === '++' || text === '--';
-    const { start, text } = cursor.token;
-    const before = step(text) && cursor.next().text;
-    if (!before && !(cursor.token.kind === 'name' && step(cursor.after.text))) return front.assignment(close);
-    const at = cursor.token;
-    const name = cursor.name();
-    const sign = before || cursor.next().text;
-    const variable = front.scopes.findLast((scope) => scope.has(name))?.get(name);
-    if (!variable || 'struct' in variable) return cursor.fail(`Nothing called ${name} is known here`, at.start);
-    if (variable.constant) cursor.fail(`${name} cannot be changed`, at.start);
-    if (variable.type.scalar === 'bool' || variable.type.columns) cursor.fail(`${describeType(variable.type)} cannot be counted`, at.start);
-    if (close === ';') cursor.expect(close);
-    const span = { start, end: cursor.last };
-    const { scalar, size } = variable.type;
-    const one: Expr = { ...span, op: 'const', type: variable.type, value: Array<number>(size).fill(scalar === 'f32' || sign === '++' ? 1 : scalar === 'u32' ? 2 ** 32 - 1 : -1) };
-    const value: Expr = { ...span, op: 'binary', operator: scalar === 'f32' && sign === '--' ? '-' : '+', left: { ...span, op: 'read', variable, type: variable.type }, right: one, type: variable.type };
-    return { ...span, op: 'set', variable, indices: null, value };
+    const made: Array<Statement | WiderStatement> = [];
+    do {
+      const { start, kind } = cursor.token;
+      if (kind !== 'name' || cursor.after.text !== '(') {
+        const each = front.assignment('');
+        // One macro may stand for several of them, and then none has a place of its own.
+        made.push(start < (made.at(-1)?.end ?? 0) && each.op === 'set' ? { ...each, how: 'unseen' } : each);
+        continue;
+      }
+      const call = front.expression();
+      if (call.op !== 'call') cursor.fail('This does nothing', start);
+      made.push({ start, end: cursor.last, op: 'do', call });
+    } while (cursor.accept(','));
+    return made as Statement[];
   }
 
-  /** How often a loop runs at most, from its first line alone. */
-  function roundsOf(first: Statement, condition: Expr, next: Statement, fail: (message: string) => never): number {
-    if (first.op !== 'set' || next.op !== 'set' || next.variable !== first.variable || next.value.op !== 'binary') return fail('A loop has to change its own counter by a fixed step');
-    const { variable: counter, value: { operator, right, left } } = next;
-    const [from, step] = [constantOf(first.value), constantOf(right)];
-    if (!from || !step || left.op !== 'read' || left.variable !== counter) return fail('A loop has to start and to step by numbers that are known beforehand');
-    /** The parts that all have to hold, as far as they weigh the counter against a constant. */
-    const bounds: Array<(at: number) => number> = [];
-    const collect = (expr: Expr): void => {
-      if (expr.op !== 'binary') return;
-      if (expr.operator === '&&') return [expr.left, expr.right].forEach(collect);
-      const { scalar } = expr.left.type;
-      const [a, b] = [constantOf(expr.left), constantOf(expr.right)];
-      const isCounter = (side: Expr) => side.op === 'read' && side.variable === counter;
-      if (isComparison(expr.operator) && (isCounter(expr.left) ? b : isCounter(expr.right) && a)) bounds.push((at) => operate(expr.operator, a?.[0] ?? at, b?.[0] ?? at, scalar));
-    };
-    collect(condition);
-    let rounds = 0;
-    for (let at = from[0]; bounds.length && bounds.every((holds) => holds(at)); at = operate(operator, at, step[0], counter.type.scalar)) if (++rounds > MOST_ROUNDS) break;
-    if (!bounds.length || rounds > MOST_ROUNDS) return fail(`A loop has to say how often it runs at most: a constant, up to ${MOST_ROUNDS}`);
-    return rounds;
+  const declares = ({ cursor: { token, after } }: Frontend) => token.kind === 'name' && (token.text === 'const' || PRECISION.test(token.text) || (typeNamed(token.text) !== undefined && after.text !== '('));
+  function declaration(front: Frontend): Statement[] {
+    const { start } = front.cursor.token;
+    const constant = front.cursor.accept('const');
+    return declare(front, takeType(), constant, start);
+  }
+  /** Statements that end with a semicolon, which is a part of the only one. */
+  function ended({ cursor }: Frontend, made: Statement[]): Statement[] {
+    cursor.expect(';');
+    return made.length === 1 ? [{ ...made[0], end: cursor.last }] : made;
   }
 
+  /** `for`, `while` and `do`: the same with more or less of a head. How often it runs is found out when all is read. */
   function loop(front: Frontend, returns: Type | null): Statement[] {
     const { cursor, scopes } = front;
-    const { start } = cursor.token;
-    const fail = (message: string) => cursor.fail(message, start);
-    cursor.next();
-    cursor.expect('(');
+    let { start } = cursor.token;
+    const { text: word } = cursor.next();
+    const made: Extract<WiderStatement, { op: 'loop' }> = { start, end: start, op: 'loop', first: [], condition: { start, end: start, op: 'const', type: type('bool'), value: [1] }, next: [], body: [], late: word === 'do', rounds: 0, counter: null };
+    const ask = (close: string) => {
+      made.condition = front.sequence();
+      if (!sameType(made.condition.type, type('bool'))) cursor.fail('A condition must be a bool', made.condition.start);
+      cursor.expect(close);
+    };
+    const round = () => {
+      loops += 1;
+      made.body = cursor.is('{') ? front.block(returns) : front.enclosed(returns);
+      loops -= 1;
+    };
     scopes.push(new Map());
-    const from = cursor.token.start;
-    const declared = typeNamed(cursor.token.text);
-    if (!declared || declared.size !== 1 || declared.scalar === 'bool') return fail('A loop counts with a variable of its own here, as in for (int i = 0; i < 8; i++)');
-    cursor.next();
-    const [first, ...more] = declare(front, declared, false, from);
-    if (!first || more.length || first.op !== 'set') return fail('A loop has one counter here, with a first value');
-    const condition = front.expression();
-    if (!sameType(condition.type, type('bool'))) cursor.fail('A condition must be a bool', condition.start);
-    cursor.expect(';');
-    const next = change(front, ')');
-    cursor.expect(')');
-    const end = cursor.last;
-    const rounds = roundsOf(first, condition, next, fail);
-    loops += 1;
-    const body = cursor.is('{') ? front.block(returns) : front.enclosed(returns);
-    loops -= 1;
+    if (made.late) {
+      round();
+      ({ start } = cursor.token); // It is asked down here, so here is its line.
+      cursor.expect('while');
+    }
+    cursor.expect('(');
+    if (word === 'for') {
+      if (!cursor.accept(';')) made.first = declares(front) ? declaration(front) : ended(front, actions(front));
+      if (cursor.is(';')) made.condition = { ...made.condition, start: cursor.next().start, end: cursor.last - 1 };
+      else ask(';');
+      if (!cursor.is(')')) made.next = actions(front);
+      cursor.expect(')');
+    } else ask(')');
+    if (made.late) cursor.expect(';');
+    Object.assign(made, { start, end: cursor.last });
+    if (!made.late) round();
     scopes.pop();
-    if (body.flatMap(assignedBy).includes(first.variable)) fail('A loop may not change its counter on the way');
-    return [{ start, end, op: 'loop', first, counter: first.variable, condition, next, body, rounds } satisfies WiderStatement as unknown as Statement];
+    return [made as unknown as Statement];
   }
 
   const front = createFrontend(source, {
@@ -295,14 +199,10 @@ export function compileFragment(source: string, trusted = false): Fragment {
     statement(front, returns) {
       const { cursor } = front;
       const { start, text, kind } = cursor.token;
-      if (kind === 'name' && (cursor.is('const') || PRECISION.test(text) || (typeNamed(text) && cursor.after.text !== '('))) {
-        const constant = cursor.accept('const');
-        return declare(front, takeType(), constant, start);
-      }
+      if (declares(front)) return declaration(front);
       if (cursor.is('{')) return front.block(returns);
       if (cursor.accept(';')) return [];
-      if (cursor.is('for')) return loop(front, returns);
-      if (cursor.is('while') || cursor.is('do')) cursor.fail('Only for says beforehand how often it runs, so it is the only loop here');
+      if (kind === 'name' && /^(?:for|while|do)$/.test(text)) return loop(front, returns);
       if (cursor.is('discard')) cursor.fail('Every pixel has a colour here, so none can be discarded');
       if (cursor.is('switch')) cursor.fail('switch is not followed here; if does the same');
       if (cursor.is('break') || cursor.is('continue')) {
@@ -312,13 +212,7 @@ export function compileFragment(source: string, trusted = false): Fragment {
         return [{ start, end: cursor.last, op: 'leave', how: text as 'break' | 'continue' } satisfies WiderStatement as unknown as Statement];
       }
       if (cursor.is('if') || cursor.is('return')) return null;
-      if (kind === 'name' && cursor.after.text === '(') {
-        const call = front.expression();
-        if (call.op !== 'call') cursor.fail('This does nothing', start);
-        cursor.expect(';');
-        return [{ start, end: cursor.last, op: 'do', call } satisfies WiderStatement as unknown as Statement];
-      }
-      return [change(front, ';')];
+      return ended(front, actions(front));
     },
   });
   const { cursor, define, defineFunction, local } = front;
@@ -362,13 +256,13 @@ export function compileFragment(source: string, trusted = false): Fragment {
     }
     if (cursor.accept('layout')) while (!cursor.accept(')')) if (cursor.next().kind === 'end') cursor.fail('Expected )');
     if (cursor.accept('uniform')) {
-      const declared = /^sampler/.test(cursor.token.text) ? cursor.fail('There is no picture here to read from') : takeType();
+      const declared = /^sampler/.test(cursor.token.text) ? cursor.fail(`A sampler reads a picture, and ${NO_PICTURE}`) : takeType();
       do give(cursor.token.text, declared, cursor.token.start);
       while (cursor.next() && cursor.accept(','));
       cursor.expect(';');
       continue;
     }
-    if (cursor.is('in') || cursor.is('varying')) cursor.fail('Nothing is handed to this shader but the place of its pixel, in gl_FragCoord');
+    if (/^(?:in|varying|attribute)$/.test(cursor.token.text)) cursor.fail(FROM_PLACE);
     if (cursor.accept('out')) {
       const declared = takeType();
       if (!sameType(declared, type('f32', 4)) || connected.length > 1) cursor.fail('A shader gives one vec4 here, its colour', start);
@@ -394,13 +288,18 @@ export function compileFragment(source: string, trusted = false): Fragment {
         cursor.accept('const');
         const handed = cursor.accept('in') ? undefined : cursor.accept('out') ? 'out' : cursor.accept('inout') ? 'inout' : undefined;
         const declared = takeType();
-        params.push({ ...local(cursor.name(), declared, false), ...(handed && { handed }) });
+        // Whoever does not use a parameter need not name it.
+        const called = cursor.is(',') || cursor.is(')') ? '' : cursor.name();
+        params.push({ ...local(called, declared, false), ...(handed && { handed }) });
         if (cursor.is('[')) cursor.fail('Arrays are not followed here');
       } while (cursor.accept(','));
       cursor.expect(')');
     }
-    if (cursor.is(';')) cursor.fail(`Put ${name} itself before its first use; a promise of it is not followed here`, at);
     const entry = name === (toy ? 'mainImage' : 'main');
+    if (cursor.accept(';')) {
+      if (!entry) front.promise(name, params, returns, start);
+      continue;
+    }
     if (entry && toy) {
       if (params.length !== 2 || params[0].handed !== 'out' || !sameType(params[0].type, type('f32', 4)) || !sameType(params[1].type, type('f32', 2))) cursor.fail('Expected mainImage(out vec4 colour, in vec2 place)', at);
       params.splice(0, 2, connect(params[0].name, params[0].type, 'output', 'target'), connect(params[1].name, params[1].type, 'input', 'corner'));
@@ -408,7 +307,9 @@ export function compileFragment(source: string, trusted = false): Fragment {
     defineFunction(name, params, returns, start, entry);
   }
 
-  const functions: Func[] = [...front.functions.values()].flat();
+  const functions = [...front.functions.values()].flat().filter((func) => !front.promised.has(func)).concat(natives);
+  checkCalls([...front.functions.values()].flat(), constants, front.promised, cursor.fail);
+  for (const func of functions) countRounds(func.body, settled, cursor.fail);
   const entry = front.functions.get(toy ? 'mainImage' : 'main')?.[0] ?? cursor.fail('There is no main function yet', 0);
   if (!connected.some(({ space }) => space === 'output')) cursor.fail('Nothing is given out yet. Write out vec4 colour; above, and set it in main', entry.start);
   const work = workOf([constants, entry]);

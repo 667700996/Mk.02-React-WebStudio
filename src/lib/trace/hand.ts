@@ -1,9 +1,9 @@
 /**
  * # The hand
  *
- * Between whoever pulls at the picture and the thread that knows what gives way. It takes hold of one
- * place at a time, sends one step after the other, and always the newest: where the hand was meanwhile
- * does not matter any more. What comes back is a text, and goes to the GPU and to the listing at once.
+ * Between whoever pulls at the picture and the thread that knows what gives way. It takes hold of one place at a time, sends one step
+ * after the other, and always the newest: where the hand was meanwhile does not matter any more. What comes back is a text, and goes to
+ * the GPU and to the listing at once.
  */
 
 import { compileFragment } from '../shader/fragment.ts';
@@ -66,6 +66,8 @@ export function createHand({ studio, open = openHands, onChange, onText, onRest,
   /** Where the hand went while it was still being looked for what is there. */
   let moved: Place | null = null;
   let busy = false;
+  /** Whether a number was chosen by name. It then stays, however far it goes. */
+  let named = false;
   let resting = true;
 
   const change = (next: Partial<Grasp> | null) => onChange((grasp = next && { ...grasp!, ...next }));
@@ -84,7 +86,7 @@ export function createHand({ studio, open = openHands, onChange, onText, onRest,
     }
     busy = true;
     resting = false;
-    hands!.send({ kind: 'pull', nth, text: grasp!.text, handle: { index: handle.index, speed: handle.speed }, to: wanted, slack: SLACK * dense });
+    hands!.send({ kind: 'pull', nth, text: grasp!.text, handle: { index: handle.index, speed: handle.speed }, free: !named, to: wanted, slack: SLACK * dense });
     wanted = null;
   }
 
@@ -105,14 +107,15 @@ export function createHand({ studio, open = openHands, onChange, onText, onRest,
       next();
     } else {
       busy = false;
-      const { pulled } = reply;
+      const { pulled, index } = reply;
+      const other = index !== grasp.chosen;
       change({ pulled: { off: pulled.off / dense, arrived: pulled.arrived } });
       if (pulled.source !== grasp.text) {
         const fragment = compileFragment(pulled.source);
         const numbers = numbersIn(pulled.source);
-        change({ text: pulled.source, handles: grasp.handles!.map((one) => ({ ...one, literal: numbers[one.index], speed: one.index === grasp!.chosen ? pulled.speed : one.speed })) });
+        change({ text: pulled.source, chosen: index, handles: grasp.handles!.map((one) => ({ ...one, literal: numbers[one.index], speed: one.index === index ? pulled.speed : one.speed })) });
         onText(fragment);
-        studio.turn(fragment, pulled.literal, ...placed(pulled.place));
+        studio.turn(fragment, pulled.literal, ...placed(pulled.place), other);
       }
       at = pulled.place;
       change({ place: placed(at), angle: looks(pulled.across) });
@@ -123,7 +126,7 @@ export function createHand({ studio, open = openHands, onChange, onText, onRest,
   /** Forgets what is held, and leaves the picture alone. */
   function forget() {
     nth += 1;
-    [busy, resting, wanted, grabbed, moved] = [false, true, null, null, null];
+    [busy, named, resting, wanted, grabbed, moved] = [false, false, true, null, null, null];
     if (grasp) change(null);
   }
 
@@ -155,7 +158,6 @@ export function createHand({ studio, open = openHands, onChange, onText, onRest,
     grab(x: number, y: number) {
       grabbed = { hand: [x, y], at };
     },
-    /** Pulls it to where the hand is. */
     move(x: number, y: number) {
       if (!grabbed || grasp?.phase === 'nothing') return;
       const { hand: [a, b], at: [p, q] } = grabbed;
@@ -175,8 +177,8 @@ export function createHand({ studio, open = openHands, onChange, onText, onRest,
       grabbed = null;
       next();
     },
-    /** Turns another number from now on. */
     choose(index: number) {
+      named = true;
       change({ chosen: index, pulled: null });
       void studio.loosen(literalOf(index));
     },

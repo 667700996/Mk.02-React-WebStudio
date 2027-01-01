@@ -38,9 +38,8 @@ function apart(a: readonly number[], b: readonly number[]) {
 }
 
 /**
- * The simulation's WGSL, free to be changed. Each change is held against the GLSL right here. First
- * by proof, for all particles at once; and where that fails, on random ones until one moves
- * differently, which is then made as simple as it gets.
+ * The simulation's WGSL, free to be changed. Each change is held against the GLSL right here. First by proof, for all particles at once;
+ * and where that fails, on random ones until one moves differently, which is then made as simple as it gets.
  */
 export default function BreakIt({ source }: { source: string }) {
   const [text, setText] = useState(source);

@@ -1,12 +1,12 @@
 /**
  * # The studio
  *
- * Keeps the moment of a visitor's shader: its time, its pointer and the one pixel that is followed.
- * Each moment goes to the GPU for the whole picture, and to the interpreter for that pixel. Both
- * get the same numbers, down to the size of the picture, so what they say can be compared.
+ * Keeps the moment of a visitor's shader: its time, its pointer and the one pixel that is followed. Each moment goes to the GPU for the
+ * whole picture, and to the interpreter for that pixel. Both get the same numbers, down to the size of the picture, so what they say can
+ * be compared.
  *
- * A picture that stands still can also be asked for its edges. While they are shown the pointer does
- * not reach the shader: what it changes would be gone before anyone could choose an edge.
+ * A picture that stands still can also be asked for its edges. While they are shown the pointer does not reach the shader: what it
+ * changes would be gone before anyone could choose an edge.
  */
 
 import type { FieldTheme } from '../field/protocol.ts';
@@ -27,7 +27,8 @@ export type Finding = {
   trace: Trace<Fragment>;
   pixel: [x: number, y: number];
   size: [width: number, height: number];
-  time: number;
+  /** When it was, for a picture of that size. */
+  moment: Moment;
   /** Under the loupe: the same run in 64 bits, and what the GPU makes of the pixel in 48. */
   exact?: { trace: Trace<Fragment>; wide: Heard };
 };
@@ -51,8 +52,8 @@ export type Studio = {
   picture(): Promise<{ moment: Moment; colours: Float32Array } | null>;
   /** Lets a number of the shader loose. */
   loosen(literal: Literal): Promise<void>;
-  /** Puts in force a text that differs in that number only, and follows the pixel at a place of it. */
-  turn(fragment: Fragment, literal: Literal, x: number, y: number): void;
+  /** Puts in force a text that differs in that number only, and follows the pixel at a place of it. `other`: it is another number than the one that is loose. */
+  turn(fragment: Fragment, literal: Literal, x: number, y: number, other?: boolean): void;
   /** Puts in force a text that differs a little: whatever is on the picture stays there. */
   revise(fragment: Fragment): Promise<void>;
   /** Takes up the loupe over a part, or lays it down. Rejects if this shader has no form in 48 bits, or the driver will not have it. */
@@ -172,7 +173,7 @@ export function createStudio(canvas: HTMLCanvasElement, { onFinding, onHeard, on
     const pixel: [number, number] = [Math.min(width - 1, Math.floor(place.x * width)), Math.min(height - 1, Math.floor(place.y * height))];
     const through = (exact: boolean) => interpret(fragment!, loupe ? invocationThrough(fragment!, now(), loupe.part, pixel, exact) : invocationFor(fragment!, now(), ...pixel)).trace;
     const exact = loupe ? { trace: unrounded(() => through(true)), wide: bench!.read(given(), ...pixel, view(), true) } : undefined;
-    onFinding({ trace: through(false), pixel, size: [width, height], time: moment.time, exact });
+    onFinding({ trace: through(false), pixel, size: [width, height], moment: now(), exact });
     const heard = bench!.read(given(), ...pixel, view());
     bench!.mark(heard && look.node && (look.ask === 'times' || look.size === 1) ? heard[0] : null);
     onHeard(heard, look);
@@ -249,10 +250,10 @@ export function createStudio(canvas: HTMLCanvasElement, { onFinding, onHeard, on
       }
     },
     loosen: bench.loosen,
-    turn(next, literal, x, y) {
+    turn(next, literal, x, y, other = false) {
       fragment = next;
       Object.assign(place, { x, y });
-      void bench.turn(next, literal).then(refresh, () => {});
+      void (other ? bench.loosen(literal, next) : bench.turn(next, literal)).then(refresh, () => {});
     },
     async revise(next) {
       if (!(await bench.take(next, true)) || disposed) return;

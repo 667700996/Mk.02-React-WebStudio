@@ -33,7 +33,7 @@
   }
 
   &__title {
-    margin-top: clamp(72px, 14vh, 168px);
+    margin-top: clamp(64px, 11vh, 144px);
     margin-left: -0.05em;
   }
 
@@ -78,21 +78,19 @@
 
   @include motion {
     &__spec,
-    &__body,
-    &__rail {
+    &__body {
       animation: fade-up 1.2s var(--ease-out) both;
     }
 
     &__spec { animation-delay: 0ms; }
     &__body { animation-delay: 220ms; }
-    &__rail { animation-delay: 360ms; }
   }
 
   // Absolutely placed, so neither the readout's arrival nor the pause control shifts layout.
   &__field {
     position: absolute;
     right: var(--gutter);
-    margin-top: calc(clamp(var(--s-9), 14vh, 176px) - var(--s-6));
+    margin-top: calc(clamp(var(--s-8), 11vh, 144px) - var(--s-6));
     display: flex;
     align-items: center;
     gap: var(--s-4);
@@ -131,23 +129,6 @@
     @include down($bp-md) { display: none; }
   }
 
-  &__rail {
-    margin-top: clamp(var(--s-9), 14vh, 176px);
-    row-gap: var(--s-5);
-
-    li {
-      grid-column: span 2;
-      display: flex;
-      align-items: baseline;
-      gap: var(--s-3);
-      padding-top: var(--s-3);
-      border-top: 1px solid var(--line-strong);
-      font-size: 0.9375rem;
-      font-weight: 500;
-      letter-spacing: -0.01em;
-    }
-  }
-
   @include up($bp-md) {
     &__intro { grid-column: 1 / span 6; }
 
@@ -157,12 +138,151 @@
       align-self: end;
     }
 
-    &__rail li { grid-column: span 3; }
   }
 
   @include up($bp-lg) {
     &__intro { grid-column: 1 / span 5; }
   }
+}
+
+// ── The line the field runs on ──────────────────────────────
+.flow-line {
+  margin-top: clamp(var(--s-8), 11vh, 144px);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line-strong);
+
+  @include motion { animation: fade-up 1.2s var(--ease-out) 360ms both; }
+
+  &__code {
+    font: 400 clamp(0.75rem, 1.62vw, 1.4375rem)/2 var(--font-mono);
+    letter-spacing: -0.02em;
+    color: var(--fg-3);
+  }
+
+  &__number {
+    // A block of its own, because what `touch-action` says counts only for those.
+    display: inline-block;
+    min-width: calc(var(--digits) * (1ch - 0.02em));
+    margin-inline: 2px;
+    line-height: 1.5;
+    text-align: right;
+    color: var(--fg);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-decoration: underline 2px var(--accent);
+    text-underline-offset: 0.3em;
+    cursor: ew-resize;
+    user-select: none;
+    -webkit-user-select: none;
+    // A finger that moves up or down still scrolls the page.
+    touch-action: pan-y;
+    transition: background-color var(--dur-1) var(--ease-standard);
+
+    @include hover { &:hover { background: var(--accent-soft); } }
+    &:active { background: var(--accent-soft); }
+    // A finger needs more room than these small letters have.
+    @media (pointer: coarse) { padding-block: 9px; margin-block: -9px; }
+    &:focus-visible { outline-offset: 0; }
+  }
+
+  &__says {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s-1) var(--s-5);
+    min-height: 24px;
+    margin-top: var(--s-3);
+    color: var(--fg-2);
+
+    a, button {
+      color: inherit;
+      text-decoration: underline var(--line-strong);
+      text-underline-offset: 4px;
+
+      @include hover { &:hover { color: var(--fg); } }
+    }
+
+    // Room for the longest of its sentences, so that nothing below moves.
+    @include down($bp-md) { min-height: 104px; align-content: flex-start; }
+  }
+}
+
+// ── Labs ────────────────────────────────────────────────────
+.labs {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: var(--s-8) var(--col-gap);
+  margin-top: clamp(var(--s-7), 6vw, var(--s-9));
+
+  &__title { grid-column: 1 / -1; }
+
+  &__intro {
+    grid-column: 1 / -1;
+    max-width: 44ch;
+    margin-top: var(--s-5);
+  }
+
+  @include up($bp-md) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+
+    > li { grid-column: span 2; }
+    > li:nth-child(-n + 2) { grid-column: span 3; }
+
+    &__title { grid-column: 1 / span 7; }
+
+    &__intro {
+      grid-column: 8 / -1;
+      align-self: end;
+      margin-top: 0;
+    }
+  }
+}
+
+.lab-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+
+  .t-h3 {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+    margin-top: var(--s-2);
+  }
+
+  .icon { font-size: 0.75em; transition: transform var(--dur-3) var(--ease-out); }
+
+  &__about {
+    max-width: 52ch;
+    color: var(--fg-2);
+    transition: color var(--dur-2) var(--ease-standard);
+  }
+
+  @include hover {
+    &:hover .icon { transform: translateX(3px); }
+    &:hover .lab-card__about { color: var(--fg); }
+    &:hover .lab-still { border-color: var(--line-strong); }
+  }
+}
+
+.lab-still {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  background: var(--bg-raised);
+  transition: border-color var(--dur-2) var(--ease-standard);
+
+  [data-as] { fill: none; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+  [data-as='ink'] { stroke: var(--fg); }
+  [data-as='faint'] { stroke: var(--fg-3); stroke-opacity: 0.45; }
+  [data-as='accent'] { stroke: var(--accent); stroke-width: 2.5; }
+  [data-filled] { stroke: none; }
+  [data-as='ink'][data-filled] { fill: var(--fg); }
+  [data-as='accent'][data-filled] { fill: var(--accent); }
+  [data-as='stain'] { fill: var(--accent); fill-opacity: 0.16; stroke: none; }
+
+  text { fill: var(--fg-2); font: 15px var(--font-mono); text-anchor: middle; }
 }
 
 // ── Field ───────────────────────────────────────────────────
@@ -179,7 +299,7 @@
   pointer-events: none;
   // Dissolve toward the fold and away from the reading column.
   mask-image:
-    linear-gradient(to bottom, #000 0%, #000 52%, transparent 96%),
+    linear-gradient(to bottom, transparent calc(var(--nav-h) + 8px), #000 calc(var(--nav-h) + 168px), #000 56%, transparent 88%),
     radial-gradient(120% 90% at 78% 38%, #000 30%, rgb(0 0 0 / 0.45) 75%);
   mask-composite: intersect;
 

@@ -10,6 +10,7 @@ import { motionPaused, useMotionPaused } from '@/lib/motion';
 import { toggleOverlay } from '@/lib/overlays';
 import { portfolioProjects } from '@/lib/portfolioProjects';
 import { singleKeysOff, useSingleKeysOff } from '@/lib/shortcuts';
+import { labs } from '@/lib/labs';
 import { siteConfig } from '@/lib/siteConfig';
 import { sourceModules } from '@/lib/sourceIndex';
 import { setTheme } from '@/lib/theme';
@@ -69,8 +70,7 @@ export default function Commands({ posts, listId, query, keys, eager, onFound, o
       { id: 'about', group: 'Navigate', label: 'About', icon: 'arrow-right', hint: '/about', run: go('/about') },
       ...(posts.length ? [{ id: 'blog', group: 'Navigate', label: 'Insights', icon: 'arrow-right', hint: '/blog', run: go('/blog') } satisfies Command] : []),
       { id: 'contact', group: 'Navigate', label: 'Contact', icon: 'arrow-right', hint: '/contact', run: go('/contact') },
-      { id: 'trace', group: 'Navigate', label: 'Trace — debug the shader', icon: 'arrow-right', hint: '/trace', keywords: 'gpu webgpu webgl wgsl glsl debugger particle field wasm', run: go('/trace') },
-      { id: 'shader', group: 'Navigate', label: 'Debug a shader — bring your own', icon: 'arrow-right', hint: '/shader', keywords: 'glsl shadertoy fragment debugger pixel loop webgl paste own code', run: go('/shader') },
+      ...labs.map(({ href, name, about, keywords }) => ({ id: href, group: 'Labs', label: name, icon: 'arrow-right', hint: href, keywords: `${about} ${keywords}`, run: go(href) }) satisfies Command),
       { id: 'colophon', group: 'Navigate', label: 'Colophon — how this site is built', icon: 'arrow-right', hint: '/colophon', keywords: 'design system tokens stack', run: go('/colophon') },
       ...portfolioProjects.map<Command>((project) => ({
         id: `work-${project.slug}`,

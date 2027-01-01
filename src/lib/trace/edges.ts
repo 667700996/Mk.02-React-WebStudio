@@ -34,15 +34,14 @@ export type Cause = Turn & { type: Type; here: readonly number[] | null; there: 
 export type Edge = {
   /** Where it is, to a fraction of a pixel, and pixels between the two sides that were compared at last. */
   place: Place;
-  /** The nearest place on the other side. */
   beyond: Place;
   apart: number;
   /** How far the colour changes from pixel to pixel, and between the two sides. */
   leap: number;
   left: number;
   /**
-   * `steady`: it only changes fast. `unseen`: the GPU's picture leaps, and the interpreter's does not.
-   * `unknown`: flipping decisions did not lead to the other side.
+   * `steady`: it only changes fast. `unseen`: the GPU's picture leaps, and the interpreter's does not. `unknown`: flipping decisions did
+   * not lead to the other side.
    */
   kind: 'found' | 'steady' | 'unseen' | 'unknown';
   causes: Cause[];
@@ -52,6 +51,8 @@ export type Edge = {
 
 /** The least difference that counts as an edge. Of 256 shades it is 26. */
 export const LEAST = 0.1;
+/** The same where somebody points at an edge: 5 shades, about the least that the eye makes out. */
+export const FAINT = 0.02;
 /** What is left of a leap when it was none, and what may be left when it has been explained. */
 const SHRUNK = 1 / 8;
 const CLOSE = 1 / 32;
@@ -62,7 +63,7 @@ const MOST_FLIPS = 24;
 const clamped = (v: number) => (v > 0 ? Math.min(v, 1) : 0);
 
 /** The strongest leap in each field of a grid, so that they are spread over the picture, and none too near a stronger one. Rows go up. */
-export function findPairs(colours: Float32Array, width: number, height: number, across: number, down: number): Pair[] {
+export function findPairs(colours: Float32Array, width: number, height: number, across: number, down: number, least = LEAST): Pair[] {
   const best: Array<{ at: number; step: number; leap: number } | undefined> = Array(across * down);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -71,7 +72,7 @@ export function findPairs(colours: Float32Array, width: number, height: number, 
       for (const step of [x + 1 < width ? 1 : 0, y + 1 < height ? width : 0]) {
         let leap = 0;
         for (let k = 0; k < 3; k++) leap = Math.max(leap, Math.abs(clamped(colours[at * 4 + k]) - clamped(colours[(at + step) * 4 + k])));
-        if (leap >= LEAST && leap > (best[cell]?.leap ?? 0)) best[cell] = { at, step, leap };
+        if (leap >= least && leap > (best[cell]?.leap ?? 0)) best[cell] = { at, step, leap };
       }
     }
   }
@@ -92,7 +93,7 @@ export function findNear(colours: Float32Array, width: number, height: number, [
   if (wide < 1 || high < 1) return null;
   const part = new Float32Array(wide * high * 4);
   for (let row = 0; row < high; row++) part.set(colours.subarray(((low + row) * width + left) * 4, ((low + row) * width + left + wide) * 4), row * wide * 4);
-  const [found] = findPairs(part, wide, high, 1, 1);
+  const [found] = findPairs(part, wide, high, 1, 1, FAINT);
   const move = ([a, b]: Place): Place => [a + left, b + low];
   return found ? { ...found, from: move(found.from), to: move(found.to) } : null;
 }
@@ -139,7 +140,7 @@ function parts(here: Side['trace'], there: Side['trace'], event: number): boolea
       if (node.name === 'mod') return round((i) => Math.abs(input(here, 1)[i] ?? input(here, 1)[0]));
       if (node.name === 'tan') return reversed() && round(() => 2);
       if (node.name === 'normalize' || node.name === 'faceforward') return reversed();
-      return /^(?:sign|ceil|trunc|round|roundEven|isnan|isinf)$/.test(node.name) || (node.name === 'atan' && round(() => 2 * Math.PI));
+      return /^(?:sign|ceil|trunc|round|roundEven|isnan|isinf|pack.+)$/.test(node.name) || (node.name === 'atan' && round(() => 2 * Math.PI));
     default: return false;
   }
 }
@@ -159,7 +160,6 @@ function flipping(flips: Iterable<Flip>): Turned {
   return turned;
 }
 
-/** Tries one edge. */
 export function tryEdge(fragment: Fragment, moment: Moment, { from, to, leap }: Pair): Edge {
   let [here, there] = [from, to].map((place) => runAt(fragment, moment, place));
   // The pair comes from the GPU's picture. Where the interpreter comes to other colours it can say nothing about it.

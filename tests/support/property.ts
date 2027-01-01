@@ -15,8 +15,8 @@ const envNumber = (name: string) => {
 };
 
 /**
- * Checks `property` against `runs` generated cases. The property either returns
- * false or throws to fail; the error names the seed and the offending input.
+ * Checks `property` against `runs` generated cases. The property either returns false or throws to fail; the error names the seed and the
+ * offending input.
  */
 export function forAll<T>(generator: Gen<T>, property: (value: T) => boolean | void, { runs = 200, seed = 0x5eed } = {}) {
   const baseSeed = envNumber('PROPERTY_SEED') ?? seed;

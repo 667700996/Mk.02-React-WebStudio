@@ -1,9 +1,8 @@
 /**
  * # Shader lexer
  *
- * GLSL and WGSL spell almost everything the same way, so one lexer serves both. Every token
- * keeps its offsets into the source: they are what later ties a number computed at run time
- * back to the characters that computed it, and what the trace page is typeset from.
+ * GLSL and WGSL spell almost everything the same way, so one lexer serves both. Every token keeps its offsets into the source: they are
+ * what later ties a number computed at run time back to the characters that computed it, and what the trace page is typeset from.
  */
 
 export type TokenKind = 'name' | 'number' | 'symbol' | 'comment' | 'directive' | 'end';
@@ -33,8 +32,9 @@ const rules: ReadonlyArray<readonly [TokenKind | 'space', RegExp]> = [
   ['comment', /\/\/(?:\\\r?\n|[^\n])*|\/\*[^]*?\*\//y],
   ['directive', /#(?:\\\r?\n|[^\n])*/y],
   ['number', /(?:0[xX][0-9a-fA-F]+|(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?)[iufUF]?/y],
-  ['name', /[A-Za-z_]\w*/y],
-  ['symbol', /\+\+|--|<<=|>>=|->|&&|\|\||[=!<>+\-*/%&|^]=|<<|>>|[-+*/%&|^~!<>=(){}[\].,;:?@]/y],
+  // The one type of WGSL that has no short name.
+  ['name', /vec[234]<bool>|[A-Za-z_]\w*/y],
+  ['symbol', /\+\+|--|<<=|>>=|->|&&|\|\||\^\^|[=!<>+\-*/%&|^]=|<<|>>|[-+*/%&|^~!<>=(){}[\].,;:?@]/y],
 ];
 
 export function tokenize(source: string): Token[] {
@@ -57,6 +57,21 @@ export function tokenize(source: string): Token[] {
   return tokens;
 }
 
+/** A whole number as GLSL spells it: `0x1F` counts by sixteens, `037` by eights, `31` by tens. NaN for anything else. */
+export const wholeOf = (digits: string) => (/^0[0-7]+$/.test(digits) ? parseInt(digits, 8) : /^(?:0x[\da-f]+|0|[1-9]\d*)$/i.test(digits) ? Number(digits) : NaN);
+
+/** Parts within parts within parts: every engine has to go as deep as the text does, so there is an end to it. */
+export const DEEPEST = 400;
+export const TOO_DEEP = `More than ${DEEPEST} parts stand within each other here. Give some of them a line of their own`;
+
+/** What to say when a text that stands inside another ends too soon. The compiler then complains of `next`, which its writer never wrote. */
+export function missingAtEnd(said: string, next: string, text: string): string | null {
+  const [, wanted, found] = /^Expected (.+), found (.+)$/.exec(said) ?? [];
+  const last = tokenize(text).findLast(({ kind }) => kind !== 'comment' && kind !== 'end');
+  if (found !== next || !last) return null;
+  return /^\W+$/.test(wanted) ? `A ${wanted} is missing at the end` : `Something is missing at the end, after ${last.text}`;
+}
+
 /** Comments and directives that mean something this compiler would miss by skipping them. */
 function checkSkipped({ kind, text, start }: Token, source: string) {
   if (kind === 'directive' && !/^#version 300 es\s*$/.test(text)) throw new ShaderError('#version is the only directive supported', source, start);
@@ -72,6 +87,7 @@ export function createCursor(source: string, read?: Token[], speak = (words: str
     return token.kind !== 'comment' && token.kind !== 'directive';
   });
   let index = 0;
+  let depth = 0;
 
   const cursor = {
     get token() {
@@ -103,6 +119,13 @@ export function createCursor(source: string, read?: Token[], speak = (words: str
     name() {
       if (tokens[index].kind !== 'name') cursor.fail(`Expected a name, found ${tokens[index].text}`);
       return tokens[index++].text;
+    },
+    /** Reads a part that may hold others like itself. */
+    within<T>(read: () => T): T {
+      if (++depth > DEEPEST) cursor.fail(TOO_DEEP);
+      const result = read();
+      depth -= 1;
+      return result;
     },
     fail(message: string, offset = tokens[index].start): never {
       throw new ShaderError(speak(message), source, offset);

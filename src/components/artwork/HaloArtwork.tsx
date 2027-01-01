@@ -20,6 +20,20 @@ const orbits = [
 // Kepler-flavoured: outer orbits move slower.
 const angularVelocity = (rx: number) => 460 / Math.pow(rx, 1.5);
 
+/** The orbit that is read out. If the planet were the Earth, drawn to scale, this is how high and how fast it would be. */
+const READ = 1;
+const EARTH = { radius: 6371, pull: 398_600 }; // km, km³/s²
+const distance = (orbits[READ].rx / PLANET_R) * EARTH.radius;
+const altitude = Math.round(distance - EARTH.radius).toLocaleString('en-US');
+const speed = Math.sqrt(EARTH.pull / distance).toFixed(2);
+
+/** The label stands on the side away from the planet: left or right, below while the satellite passes in front, and above when it goes behind. */
+function labelAt({ x, y }: { x: number; y: number }) {
+  const side = Math.max(-1, Math.min(1, (x - CX) / 90));
+  const turn = (y > CY ? 26 : -22) * (1 - side * side);
+  return `translate(${(side * 74).toFixed(1)} ${(4 + turn).toFixed(1)})`;
+}
+
 const BASE_TILT = -12;
 const BASE_INCLINATION = 0.3;
 
@@ -79,8 +93,9 @@ export default function HaloArtwork({ params = haloDefaults }: { params?: HaloPa
       node.setAttribute('transform', `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)})`);
       node.style.opacity = p.hidden ? '0' : '1';
 
-      if (index === 1 && readoutRef.current) {
+      if (index === READ && readoutRef.current) {
         const deg = (((angle * 180) / Math.PI) % 360 + 360) % 360;
+        readoutRef.current.setAttribute('transform', labelAt(p));
         readoutRef.current.textContent = `OBJ-07 · ${deg.toFixed(1).padStart(5, '0')}°`;
       }
     });
@@ -148,12 +163,11 @@ export default function HaloArtwork({ params = haloDefaults }: { params?: HaloPa
             transform={`translate(${initial[index].x} ${initial[index].y})`}
             className="art__satellite"
           >
-            {index === 1 ? (
+            {index === READ ? (
               <>
                 <circle r="11" className="art__target" />
                 <circle r="4" className="art__dot art__dot--accent" />
-                <path d="M8 -8 L34 -34 H54" className="art__leader" />
-                <text ref={readoutRef} x="58" y="-30" className="art__readout">
+                <text ref={readoutRef} transform={labelAt(initial[index])} className="art__readout">
                   OBJ-07 · 137.5°
                 </text>
               </>
@@ -164,9 +178,9 @@ export default function HaloArtwork({ params = haloDefaults }: { params?: HaloPa
         ))}
       </svg>
 
-      <span className="art__label art__label--tl">ORBIT / 37.492</span>
-      <span className="art__label art__label--bl">ALT 408 KM</span>
-      <span className="art__label art__label--br">VEL 7.66 KM/S</span>
+      <span className="art__label art__label--tl">ORBIT / {(orbits[READ].rx / PLANET_R).toFixed(2)} RADII</span>
+      <span className="art__label art__label--bl">ALT {altitude} KM</span>
+      <span className="art__label art__label--br">VEL {speed} KM/S</span>
     </div>
   );
 }

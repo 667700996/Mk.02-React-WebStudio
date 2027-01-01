@@ -43,7 +43,6 @@
   &__dot { fill: var(--fg); }
   &__dot--accent { fill: var(--accent); }
   &__target { fill: none; stroke: var(--accent); stroke-width: 1; }
-  &__leader { fill: none; stroke: var(--fg-3); stroke-width: 1; }
   &__satellite { transition: opacity var(--dur-2) linear; }
 
   &__readout,
@@ -56,12 +55,14 @@
   }
 
   &__column { fill: var(--fg-3); }
+  // The orbits stop short of the words.
+  &__readout { text-anchor: middle; stroke: var(--bg-sunken); stroke-width: 6px; paint-order: stroke; }
 
   // The drawing shrinks with its frame, and its words must not.
   @container (max-width: 480px) {
     &__column, &__node-label { font-size: 20px; }
     &__column { text-anchor: middle; }
-    &__readout, &__leader { display: none; } // Too long for the room there.
+    &__readout { display: none; } // Too long for the room there.
   }
 }
 

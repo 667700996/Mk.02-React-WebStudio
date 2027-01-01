@@ -103,6 +103,39 @@ function setup(options: { init?: Partial<FieldInit>; renderer?: FieldRenderer | 
   return { controller, messages, clock, calls: fake.calls, notify: fake.notify };
 }
 
+test('a flow that is asked for while the field runs is put in force, unless the GPU refuses it or another overtakes it', async () => {
+  const { renderer, calls } = fakeRenderer();
+  const waiting: { name: string; done: () => void; fail: () => void }[] = [];
+  const enacted: string[] = [];
+  renderer.prepare = ({ wgsl: name }) => new Promise((done, fail) => waiting.push({ name, done: () => done(() => void enacted.push(name)), fail: () => fail(new Error('no')) }));
+  const { controller, messages, clock } = setup({ renderer });
+  await flush();
+  controller.handle({ type: 'visible', visible: true });
+  clock.run(3);
+  const ask = (turn: number, name: string) => controller.handle({ type: 'flow', turn, simulation: { wgsl: name, glsl: name } });
+  const answers = () => messages.filter((message) => message.type === 'flow').map(({ turn, taken }) => [turn, taken]);
+
+  ask(1, 'first');
+  ask(2, 'second');
+  waiting[1].done();
+  await flush();
+  waiting[0].done();
+  await flush();
+  assert.deepEqual([enacted, answers()], [['second'], [[2, true]]], 'the first came too late');
+  ask(3, 'third');
+  waiting[2].fail();
+  await flush();
+  assert.deepEqual([enacted, answers()], [['second'], [[2, true], [3, false]]]);
+  clock.run(3);
+  assert.equal(calls.frames.length, 6, 'not a frame was lost over it');
+
+  ask(4, 'fourth');
+  controller.handle({ type: 'dispose' });
+  waiting[3].done();
+  await flush();
+  assert.deepEqual([enacted.length, answers().length], [1, 2], 'nothing reaches a renderer that is gone');
+});
+
 test('messages sent before the backend exists are queued and replayed in order', async () => {
   const { controller, messages, clock, calls } = setup();
   controller.handle({ type: 'resize', size: { width: 800, height: 400, dpr: 1 } });
@@ -286,7 +319,8 @@ test('the pointer enters in GL space and its influence eases in rather than jump
   assert.ok(first.strength > 0 && first.strength < 0.1);
 
   clock.run(120);
-  assert.ok(calls.frames.at(-1)!.pointer.strength > 0.99);
+  const { strength } = calls.frames.at(-1)!.pointer;
+  assert.ok(strength > 0.29 && strength <= 0.31, 'and at rest it stays gentle');
 
   controller.handle({ type: 'pointer', x: 0.5, y: 0.5, inside: false });
   clock.run(120);

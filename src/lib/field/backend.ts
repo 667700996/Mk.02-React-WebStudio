@@ -1,9 +1,8 @@
 /**
  * # Field backend
  *
- * The contract every renderer meets. The loop, the governor and the page speak only to this
- * interface, so what lies underneath — WebGPU compute, WebGL2 transform feedback, or no GPU at
- * all — is a detail chosen at runtime, not a fork in the code.
+ * The contract every renderer meets. The loop, the governor and the page speak only to this interface, so what lies underneath — WebGPU
+ * compute, WebGL2 transform feedback, or no GPU at all — is a detail chosen at runtime, not a fork in the code.
  */
 
 /** `wasm` is no API of the GPU's but this site's own stand-in for one: see `software.ts`. */
@@ -79,9 +78,8 @@ export const byte = (value: number) => Math.floor(Math.fround(Math.fround(Math.f
 export const pointSize = (height: number) => Math.max(1, Math.round(height / 900));
 
 /**
- * Rounds a requested drawing-buffer size and scales it down, aspect intact, until both sides
- * fit the device's limit. A 100vw canvas at 2× on an ultrawide panel can exceed 8,192 pixels;
- * older GPUs cap textures at 4,096.
+ * Rounds a requested drawing-buffer size and scales it down, aspect intact, until both sides fit the device's limit. A 100vw canvas at 2×
+ * on an ultrawide panel can exceed 8,192 pixels; older GPUs cap textures at 4,096.
  */
 export function fitWithin(width: number, height: number, limit: number): [number, number] {
   const scale = Math.min(1, limit / Math.max(width, height, 1));

@@ -156,6 +156,7 @@ export function rangesOf(shader: Shader, { uniforms, state }: Premises): Ranges 
         const both = add(way, between(-slack, slack));
         return c[i].low < 0 || c[i].high > 1 ? both : narrowed(both, down(Math.min(x.low, b[i].low) - slack), up(Math.max(x.high, b[i].high) + slack));
       });
+      case 'select': return a.map((no, i) => (c[i].high === 0 ? no : c[i].low === 1 ? b[i] : either(no, b[i])));
       case 'smoothstep': return a.map((low, i) => {
         const t = extreme(extreme(divide(add(c[i], low, -1), add(b[i], low, -1)), exactly(0), true), exactly(1), false);
         // Rounding can lift it a little above 1.
@@ -350,6 +351,10 @@ function binary(operator: Operator, a: Reach, b: Reach, scalar: Scalar): Reach {
   if (isComparison(operator)) return compare(operator, a, b);
   if (operator === '&&') return truth(a.high === 1 && b.high === 1, a.low === 0 || b.low === 0);
   if (operator === '||') return truth(a.high === 1 || b.high === 1, a.low === 0 && b.low === 0);
+  if (operator === '^^') {
+    const differ = (a.high === 1 && b.low === 0) || (a.low === 0 && b.high === 1);
+    return truth(differ, (a.high === 1 && b.high === 1) || (a.low === 0 && b.low === 0));
+  }
   if (scalar !== 'f32') return whole(operator, a, b, scalar);
   switch (operator) {
     case '+': return add(a, b);

@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 type ChoicesProps<T extends string> = {
   label: string;
   options: ReadonlyArray<readonly [value: T, label: string]>;
@@ -7,8 +9,17 @@ type ChoicesProps<T extends string> = {
 
 /** One of a few, as a radio group: a single tab stop, with the arrow keys moving inside it. */
 export default function Choices<T extends string>({ label, options, value, onChoose }: ChoicesProps<T>) {
+  const rowRef = useRef<HTMLDivElement>(null);
+  // Where they stand in one row that is wider than the page, the one that is chosen stays in sight. Nothing else is moved.
+  useEffect(() => {
+    const row = rowRef.current!;
+    const chosen = row.querySelector<HTMLElement>('[aria-checked="true"]');
+    if (!chosen || row.scrollWidth <= row.clientWidth) return;
+    const left = chosen.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft;
+    row.scrollLeft = left - (row.clientWidth - chosen.offsetWidth) / 2;
+  }, [value]);
   return (
-    <div className="choices" role="radiogroup" aria-label={label}>
+    <div className="choices" role="radiogroup" aria-label={label} ref={rowRef}>
       {options.map(([option, text], index) => (
         <button
           key={option}

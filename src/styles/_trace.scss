@@ -72,9 +72,10 @@
     path { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
   }
   &__engine { font-variant-numeric: tabular-nums; white-space: nowrap; }
-  // Its room is kept, so that nothing moves when there is something to say.
+  // Under the picture, where it covers no mark. Its room is kept, so that nothing moves when there is something to say.
   &__note {
     min-height: 2lh;
+    margin-block: calc(-1 * var(--s-2));
     color: var(--fg-2);
 
     @include up($bp-md) { min-height: 1lh; }
@@ -91,7 +92,6 @@
       .button { padding-inline: 12px; font-size: 0.8125rem; }
       .button:first-child { min-width: 5.5rem; }
     }
-    .button:disabled { opacity: 0.35; cursor: default; }
   }
 
   &__proof {
@@ -129,7 +129,8 @@
     &__left &__head { flex-wrap: wrap; gap: var(--s-3); }
     &__engine { flex-basis: 100%; }
   }
-  @media (min-width: 1361px) and (max-width: 1720px) { .shader &__left &__head { flex-wrap: wrap; gap: var(--s-3); } .shader &__engine { flex-basis: 100%; } } // Six views do not fit beside it.
+  // The listing still begins where the picture does: its head has one line less.
+  @media (min-width: $bp-lg) and (max-width: 1359.98px) { &__right &__head { padding-top: calc(1lh + var(--s-3)); } }
   // Five questions leave no room for it on one line with them.
   @media (min-width: 1361px) and (max-width: 1560px) { &__whom { display: none; } }
 
@@ -145,8 +146,8 @@
   .choices { flex: none; flex-wrap: nowrap; }
   // A finger needs more room than the eye.
   @media (pointer: coarse) {
-    .choices button { position: relative; }
-    .choices button::after { content: ''; position: absolute; inset: -8px 0; }
+    .choices button { height: 2.75rem; padding-inline: 10px; }
+    .playground__reset { min-height: 2.75rem; }
   }
 
   &__foot {
@@ -304,7 +305,14 @@
   canvas { flex: none; }
   &[aria-pressed='true'] { color: var(--fg); font-weight: 600; }
   // One under the other, so that the strips stand in a column.
-  @include up($bp-md) { display: flex; justify-content: flex-end; width: 100%; + .strip { margin-left: 0; } }
+  @include up($bp-md) {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+    + .strip { margin-left: 0; }
+    // What is always the same has no strip. Its words stand where the others do, and not among the strips.
+    &:not(:has(canvas)) { padding-right: calc(112px + var(--s-2)); }
+  }
 }
 
 // ── The same bits on every device ───────────────────────────
@@ -794,8 +802,12 @@
   &__proof dd { font-size: 1rem; min-height: 1lh; overflow-wrap: anywhere; }
   &__proof.trace__proof > div:first-child dd { text-decoration: none; }
 
-  // On a phone the six pictures need two rows.
-  .trace__left .choices { flex: 0 1 auto; flex-wrap: wrap; row-gap: var(--s-4); }
+  // Six pictures leave no room for the line beside them, however wide the window.
+  .trace__left .trace__head { flex-wrap: wrap; gap: var(--s-3); }
+  .trace__engine { flex-basis: 100%; }
+  @include up($bp-lg) { .trace__right .trace__head { padding-top: calc(1lh + var(--s-3)); } }
+  // On a phone they stand in two rows of three.
+  @include down(430px) { .trace__left .choices { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); } }
   &__text { height: clamp(320px, 58vh, 620px); resize: none; }
   // One slider under the other, from the same place on.
   @include up($bp-md) { .trace__scrub { grid-template-columns: 5.5rem minmax(96px, 1fr) 6.5rem; } }

@@ -279,11 +279,11 @@ ul {
   }
 
   @include hover {
-    &:hover {
+    &:not(:disabled):hover {
       box-shadow: inset 0 0 0 1px var(--fg);
     }
 
-    &--solid:hover {
+    &--solid:not(:disabled):hover {
       --button-bg: color-mix(in srgb, var(--fg) 86%, var(--bg));
       box-shadow: none;
     }
@@ -295,6 +295,12 @@ ul {
 
   &:active {
     transform: scale(0.98);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+    transform: none;
   }
 }
 

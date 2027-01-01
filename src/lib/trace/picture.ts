@@ -1,14 +1,12 @@
 /**
  * # Picture
  *
- * Why is this pixel that colour? The field's picture is never drawn afresh: each frame dims the one
- * before and lays the particles on top. So a pixel is the sum of what has crossed it, and its
- * explanation is a history. This module plays that history again for a small window of pixels, with
- * the site's own drawing shaders, and keeps every step.
+ * Why is this pixel that colour? The field's picture is never drawn afresh: each frame dims the one before and lays the particles on top.
+ * So a pixel is the sum of what has crossed it, and its explanation is a history. This module plays that history again for a small window
+ * of pixels, with the site's own drawing shaders, and keeps every step.
  *
- * Between those shaders sits the part of a GPU that nobody programs: which pixels a point covers,
- * how a colour is laid over another, how a fraction becomes a byte. It is written out here in full,
- * and held to the pictures that real GPUs drew.
+ * Between those shaders sits the part of a GPU that nobody programs: which pixels a point covers, how a colour is laid over another, how
+ * a fraction becomes a byte. It is written out here in full, and held to the pictures that real GPUs drew.
  */
 
 import { byte, look, pointSize, type FieldApi, type FieldColors } from '../field/backend.ts';
@@ -58,16 +56,14 @@ export type Replay = {
 };
 
 /**
- * Frames to play again. A full byte dimmed sixty times a second is empty after 52 of them. New ink
- * can keep an older trace alive a while longer, but on this canvas not past 96: starting earlier
- * changed no pixel.
+ * Frames to play again. A full byte dimmed sixty times a second is empty after 52 of them. New ink can keep an older trace alive a while
+ * longer, but on this canvas not past 96: starting earlier changed no pixel.
  */
 export const MEMORY = 96;
 
 /**
- * Corners are rounded to a grid within the pixel before a GPU decides what they cover. Hardware
- * has 256 steps, the software renderer SwiftShader 16. No API says which: WebGL's `SUBPIXEL_BITS`
- * answers 4 for an Apple GPU, whose pictures show 8.
+ * Corners are rounded to a grid within the pixel before a GPU decides what they cover. Hardware has 256 steps, the software renderer
+ * SwiftShader 16. No API says which: WebGL's `SUBPIXEL_BITS` answers 4 for an Apple GPU, whose pictures show 8.
  */
 export type Raster = { api: FieldApi; steps: number };
 
@@ -186,8 +182,8 @@ function dim(language: Language, frame: DrawnFrame): (before: Rgba) => Rgba {
 }
 
 /**
- * Draws the window again, frame by frame, from a blank canvas. `frames` are the latest ones in
- * order: at least `MEMORY` of them, or all there have been since the canvas was last cleared.
+ * Draws the window again, frame by frame, from a blank canvas. `frames` are the latest ones in order: at least `MEMORY` of them, or all
+ * there have been since the canvas was last cleared.
  */
 export function replay(frames: DrawnFrame[], window: PixelWindow, asked: { x: number; y: number }, language: Language, raster: Raster, start: Rgba = BLANK): Replay {
   const pixels: Rgba[] = Array(window.width * window.height).fill(start);

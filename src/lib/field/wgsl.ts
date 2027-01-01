@@ -127,7 +127,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   let pointer = (sim.pointer.xy - 0.5) * scale * 2.0;
   let d = p - pointer;
   let falloff = exp(-dot(d, d) / 0.045) * sim.pointer.z;
-  velocity += vec2f(-d.y, d.x) * falloff * 2.4 + d * falloff * 0.6 + sim.velocity.xy * falloff * 0.35;
+  velocity += vec2f(-d.y, d.x) * falloff * 2.4 - d * falloff * 0.6 + sim.velocity.xy * falloff * 0.35;
 
   p += velocity * sim.dt;
   var unit = p / (scale * 2.0) + 0.5;
@@ -149,8 +149,8 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
 export const LOOK_UNIFORM_SIZE = 64;
 
 /**
- * WebGPU has no point size: every point is one pixel. So each particle is drawn as an instanced
- * quad — four vertices from a triangle strip, no vertex buffer — sized in device pixels.
+ * WebGPU has no point size: every point is one pixel. So each particle is drawn as an instanced quad — four vertices from a triangle
+ * strip, no vertex buffer — sized in device pixels.
  */
 export const points = /* wgsl */ `
 struct Look {

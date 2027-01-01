@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { count } from '@/lib/trace/annotate';
 import type { Law } from '@/lib/trace/law';
-import { PARTICLES, sayFrames, type WatchReport } from '@/lib/trace/session';
+import { sayFrames } from '@/lib/trace/clock';
+import type { WatchReport } from '@/lib/trace/search';
+import { PARTICLES } from '@/lib/trace/session';
 import type { Language } from '@/lib/trace/twin';
 import { createLookout, EXAMPLES, HORIZON, LONGEST, watchFor, type Lookout } from '@/lib/trace/watch';
 
@@ -42,7 +44,7 @@ function Outlook({ report, playing }: { report: WatchReport; playing: boolean })
   }
   return (
     <p>
-      <span role="status">{next ? <><strong>Particle {count(next.index)}, at frame {count(next.frame)}.</strong> The ring is where. {playing ? 'The field will stop there.' : 'Play, and the field will stop there.'}</>
+      <span role="status">{next ? <><strong>Particle {count(next.index)}, at frame {count(next.frame)}.</strong> The ring in the picture marks the place where it will be then. {playing ? 'The field will stop there.' : 'Play, and the field will stop there.'}</>
         : ahead < HORIZON ? <><strong>Looking ahead.</strong> Nothing yet.</>
         : <><strong>Not in the next {HORIZON / 60} seconds.</strong> The lookout goes on.</>}</span>
       {holding > 0 && (holding === asked ? ' It is true of all of them already. The field stops when it becomes true.' : ` It is true of ${count(holding)} now, marked in the picture.`)}

@@ -1,14 +1,12 @@
 /**
  * # Twice the digits
  *
- * Look closer and closer into a picture, and one day it falls into blocks. The shader is not at
- * fault: neighbouring pixels have got places that 24 bits cannot tell apart. No GPU of the web has
- * longer numbers. So this writes the visitor's shader anew, with a pair of floats wherever it says
- * float (see `pairs.ts`), and the same GPU then computes it with 48 bits.
+ * Look closer and closer into a picture, and one day it falls into blocks. The shader is not at fault: neighbouring pixels have got
+ * places that 24 bits cannot tell apart. No GPU of the web has longer numbers. So this writes the visitor's shader anew, with a pair of
+ * floats wherever it says float (see `pairs.ts`), and the same GPU then computes it with 48 bits.
  *
- * Every vector is taken apart and every step gets a line of its own. That is long, but simple: what
- * comes out uses hardly anything of the language. So this site's own compiler can read it as well,
- * and a test runs it there and holds it against the same shader in 64 bits.
+ * Every vector is taken apart and every step gets a line of its own. That is long, but simple: what comes out uses hardly anything of the
+ * language. So this site's own compiler can read it as well, and a test runs it there and holds it against the same shader in 64 bits.
  */
 
 import { interpret, type Invocation } from './interpret.ts';
@@ -33,10 +31,9 @@ const handsBack = (part: unknown): boolean =>
   typeof part === 'object' && part !== null && ((part as { op?: string; back?: unknown[] }).back?.some(Boolean) || Object.entries(part).some(([key, value]) => !/^(?:variable|type|callee)$/.test(key) && handsBack(value)));
 
 /**
- * The shader in pairs: its functions, and `void wide_main(out vec2 …)`, which gives the four parts of
- * the colour. It counts on `uint w_nil`, which is 0, and on `vec2 w_across()` and `vec2 w_up()`, the
- * place of the pixel. `any`: some pixel, to find out what the constants come to. `more`: other text
- * that needs the arithmetic.
+ * The shader in pairs: its functions, and `void wide_main(out vec2 …)`, which gives the four parts of the colour. It counts on `uint
+ * w_nil`, which is 0, and on `vec2 w_across()` and `vec2 w_up()`, the place of the pixel. `any`: some pixel, to find out what the
+ * constants come to. `more`: other text that needs the arithmetic.
  */
 export function widen(shader: Fragment, any: Invocation, more = ''): string {
   const colour = shader.interface.find(({ space }) => space === 'output')!;
@@ -145,6 +142,7 @@ export function widen(shader: Fragment, any: Invocation, more = ''): string {
       case 'not': return evaluate(expr.of).map((atom) => `(!${atom})`);
       case 'convert': return evaluate(expr.of).map((atom) => convert(atom, scalar, expr.of.type.scalar));
       case 'construct': return all(expr.parts).flat();
+      case 'comma': return expr.parts.map(evaluate).at(-1)!;
       case 'select': { const [condition] = evaluate(expr.condition); return either(condition, given, () => evaluate(expr.yes), () => evaluate(expr.no)); }
       case 'binary': {
         const { operator, left, right } = expr;
@@ -158,6 +156,7 @@ export function widen(shader: Fragment, any: Invocation, more = ''): string {
         if (expr.name === 'any') return [`(${args[0].join(' || ')})`];
         if (expr.name === 'dot') return [dot(args[0], args[1])];
         if (expr.name === 'length') return [run('sqrt', dot(args[0], args[0]))];
+        if (expr.name === 'select') return parts(expr.type).map((i) => keep('f32', `${args[2][i]} ? ${args[1][i]} : ${args[0][i]}`));
         return parts(expr.type).map((i) => run(expr.name, ...args.map((arg) => arg[i])));
       }
       case 'call': return call(expr);
@@ -169,10 +168,11 @@ export function widen(shader: Fragment, any: Invocation, more = ''): string {
   /** The functions of `library.ts`, by the same formulas. */
   function library(name: string, args: Atom[][], types: Type[], gives: Type, each: boolean): Atom[] {
     const [a, b, c] = args;
-    const [{ scalar, columns }] = types;
+    const [{ scalar, size, columns }] = types;
     const float = scalar === 'f32';
     const at = (arg: Atom[], i: number) => arg[arg.length > 1 ? i : 0];
-    const n = columns ?? types[1]?.columns ?? 0;
+    const n = columns ?? size;
+    const rows = a.length / n;
     const minor = (m: Atom[], width: number, column: number, row: number) => m.filter((_, i) => i % width !== row && Math.floor(i / width) !== column);
     const determinant = (m: Atom[]): Atom => {
       const width = Math.sqrt(m.length);
@@ -197,16 +197,22 @@ export function widen(shader: Fragment, any: Invocation, more = ''): string {
         const by = div(ONE, determinant(a));
         return a.map((_, i) => { const [row, column] = [i % n, Math.floor(i / n)]; const part = mul(determinant(minor(a, n, row, column)), by); return (row + column) % 2 ? minus(part) : part; });
       }
-      case 'transpose': return a.map((_, i) => a[(i % n) * n + Math.floor(i / n)]);
-      case '×': {
-        // A row times a matrix, a matrix times a matrix or a column: each number is a row times a column.
-        const row = !columns;
-        return parts(gives).map((i) => dot(parts({ scalar, size: n }).map((k) => a[row ? k : (i % n) + k * n]), parts({ scalar, size: n }).map((k) => b[(row ? i * n : i - (i % n)) + k])));
-      }
+      case 'transpose': return a.map((_, i) => a[(i % n) * rows + Math.floor(i / n)]);
+      // Each number is a row times a column.
+      case '×': return parts(gives).map((i) => dot(Array.from({ length: n }, (_, k) => a[(i % rows) + k * rows]), b.slice(Math.floor(i / rows) * n).slice(0, n)));
       case 'mat': {
-        const from = columns ?? 0;
-        return parts(gives).map((i) => { const [row, column] = [i % gives.columns!, Math.floor(i / gives.columns!)]; return from && row < from && column < from ? a[column * from + row] : row !== column ? ZERO.f32 : from ? ONE : a[0]; });
+        const high = gives.size / gives.columns!;
+        return parts(gives).map((i) => { const [row, column] = [i % high, Math.floor(i / high)]; return columns && row < rows && column < columns ? a[column * rows + row] : row !== column ? ZERO.f32 : columns ? ONE : a[0]; });
       }
+      case 'packUnorm2x16': case 'packSnorm2x16': {
+        const [low, most] = name === 'packUnorm2x16' ? [0, 65535] : [-1, 32767];
+        const [first, second] = a.map((v) => `uint(${convert(run('round', mul(run('clamp', v, pairOf(low), ONE), pairOf(most))), 'i32', 'f32')})`);
+        return [keep('u32', `(${first} & 65535u) | (${second} << 16)`)];
+      }
+      case 'packHalf2x16': return [keep('u32', `${name}(vec2(${a[0]}.x, ${a[1]}.x))`)];
+      case 'unpackUnorm2x16': return [`(${a[0]} & 65535u)`, `(${a[0]} >> 16)`].map((half) => div(convert(half, 'f32', 'u32'), pairOf(65535)));
+      case 'unpackSnorm2x16': return [`(int(${a[0]} << 16) >> 16)`, `(int(${a[0]}) >> 16)`].map((half) => run('max', div(convert(half, 'f32', 'i32'), pairOf(32767)), pairOf(-1)));
+      case 'unpackHalf2x16': return ['x', 'y'].map((half) => keep('f32', `vec2(${name}(${a[0]}).${half}, 0.0)`));
       case 'all': return [`(${a.join(' && ')})`];
       case 'bool': return a.map((v) => convert(v, 'bool', scalar));
       case 'not': return a.map((v) => `(!${v})`);
@@ -284,12 +290,16 @@ export function widen(shader: Fragment, any: Invocation, more = ''): string {
       case 'leave': return say(`${each.how};`);
       case 'do': return void evaluate(each.call);
       case 'loop': {
-        // The counter goes on at the top, where `continue` comes by, too.
-        statement(each.first);
+        // What is done between two rounds stands at the top, where `continue` comes by, too.
+        each.first.forEach(statement);
+        const ask = () => say(`if (!${evaluate(each.condition)[0]}) break;`);
         const round = `n${made++}`;
         return within(`for (int ${round} = 0; ${round} <= ${each.rounds}; ${round}++) {`, () => {
-          within(`if (${round} > 0) {`, () => statement(each.next));
-          say(`if (!${evaluate(each.condition)[0]}) break;`);
+          within(`if (${round} > 0) {`, () => {
+            each.next.forEach(statement);
+            if (each.late) ask();
+          });
+          if (!each.late) ask();
           each.body.forEach(statement);
         });
       }

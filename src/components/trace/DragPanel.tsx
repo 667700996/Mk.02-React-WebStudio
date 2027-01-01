@@ -1,26 +1,19 @@
-import type { Grasp } from '@/lib/trace/hand';
+import type { Pulling } from '@/components/trace/useHand';
 import type { Handle } from '@/lib/trace/handles';
 import type { Piece } from '@/lib/trace/listing';
 import { numbersIn, spell, type Literal } from '@/lib/trace/numbers';
 
 type DragPanelProps = {
-  grasp: Grasp | null;
-  /** The numbers in the text. */
-  numbers: number;
+  hand: Pulling;
   lineOf: (at: number) => number;
   /** The line that changes, for screens on which the listing is out of sight. */
   changing: Piece[] | undefined;
-  /** Whether there is a text to go back to. */
-  back: boolean;
-  onChoose: (index: number) => void;
-  onPutBack: () => void;
-  onLetGo: () => void;
 };
 
 const spelt = (literal: Literal) => spell(literal.value, literal);
 
 /** The numbers that move what is held, and what became of the one that was turned. */
-export default function DragPanel({ grasp, numbers, lineOf, changing, back, onChoose, onPutBack, onLetGo }: DragPanelProps) {
+export default function DragPanel({ hand: { handRef, grasp, numbers, back, putBack }, lineOf, changing }: DragPanelProps) {
   const { handles, chosen, pulled, phase, sharp } = grasp ?? {};
   const handle = handles?.find(({ index }) => index === chosen);
   const line = handle && lineOf(handle.literal.start);
@@ -35,7 +28,7 @@ export default function DragPanel({ grasp, numbers, lineOf, changing, back, onCh
         <span className="t-meta" id="drag-numbers">Numbers that move it</span>
         <div className="law__buttons" role="group" aria-labelledby="drag-numbers">
           {handles?.map((one) => (
-            <button key={one.index} type="button" className="playground__reset t-meta" aria-pressed={one.index === chosen} aria-label={`${spelt(one.literal)}, line ${lineOf(one.literal.start)}${placeOf(one)}`} onClick={() => onChoose(one.index)}>
+            <button key={one.index} type="button" className="playground__reset t-meta" aria-pressed={one.index === chosen} aria-label={`${spelt(one.literal)}, line ${lineOf(one.literal.start)}${placeOf(one)}`} onClick={() => handRef.current?.choose(one.index)}>
               {spelt(one.literal)}<span className="drag__line"> line {lineOf(one.literal.start)}{placeOf(one)}</span>
             </button>
           ))}
@@ -51,14 +44,14 @@ export default function DragPanel({ grasp, numbers, lineOf, changing, back, onCh
           : phase === 'nothing' ? <><strong>Nothing to hold.</strong> The colour hardly changes around here. Take an edge.</>
           : !handles ? `Each of the ${numbers} numbers is turned a little, to see whether this moves.`
           : !handle ? <><strong>Nothing moves it.</strong> None of the {numbers} numbers in the text moves {what} steadily.</>
-          : !pulled ? <><strong>Pull, and <code>{spelt(handle.literal)}</code> on line {line} follows.</strong> {handles.length > 1 ? `Of the numbers that move ${what}, the first leaves the rest of the shader most alone.` : `It is the only number that moves ${what} steadily.`}</>
+          : !pulled ? <><strong>Pull, and <code>{spelt(handle.literal)}</code> on line {line} follows.</strong> {handles.length > 1 ? `Of the numbers that move ${what}, those that change the rest of the shader least come first, and a threshold at nought after them.` : `It is the only number that moves ${what} steadily.`}</>
           : !pulled.arrived ? <><strong>No further.</strong> No value for line {line} was found that brings it to your hand. Try another number, or put it back.</>
           : before === spelt(handle.literal) ? <><strong>Line {line} is as it was.</strong> With <code>{before}</code> it lies under your hand.</>
           : <><strong>Line {line}: <code>{before}</code> is now <code>{spelt(handle.literal)}</code>.</strong> {pulled.off > 0.5 ? `Of all whole numbers it brings ${what} closest to your hand.` : `It is the shortest number that brings ${what} to within half a pixel of your hand.`}</>}
       </p>
       <div className="law__buttons">
-        <button type="button" className="playground__reset t-meta" disabled={!back} onClick={onPutBack}>Put it back</button>
-        <button type="button" className="playground__reset t-meta" disabled={!grasp} onClick={onLetGo}>Let go</button>
+        <button type="button" className="playground__reset t-meta" disabled={!back} onClick={putBack}>Put it back</button>
+        <button type="button" className="playground__reset t-meta" disabled={!grasp} onClick={() => handRef.current?.letGo()}>Let go</button>
       </div>
     </div>
   );

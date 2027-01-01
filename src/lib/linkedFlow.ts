@@ -12,7 +12,7 @@ export function writeAddress(hash: string) {
 }
 
 /**
- * Tells when the address of the open page comes to carry another flow or shader, or none any more: by a
+ * Tells when the address of the open page comes to carry another flow, shader, question, chip or plot, or none any more: by a
  * pasted link, a way back, or a link to the page itself. None of these loads anything. A hash that
  * names a part of the page changes nothing.
  */
@@ -21,7 +21,7 @@ export function followAddress(tell: (hash: string) => void): () => void {
   const { pathname } = window.location;
   const look = () => {
     const { hash } = window.location;
-    if (window.location.pathname !== pathname || hash === known || !/^(#(flow|shader)=.*)?$/.test(hash)) return;
+    if (window.location.pathname !== pathname || hash === known || !/^(#(flow|shader|ask|chip|plot)=.*)?$/.test(hash)) return;
     known = hash;
     tell(hash);
   };

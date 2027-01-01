@@ -1,15 +1,14 @@
 /**
  * # Numbers in pairs
  *
- * A GPU computes with 24 bits and has nothing longer. But two such numbers can stand for one: the
- * first is as close as 24 bits come, the second is what is missing. Together they hold 48. This is
- * the arithmetic for such pairs, in GLSL, after Dekker (1971), Knuth and the QD library.
+ * A GPU computes with 24 bits and has nothing longer. But two such numbers can stand for one: the first is as close as 24 bits come, the
+ * second is what is missing. Together they hold 48. This is the arithmetic for such pairs, in GLSL, after Dekker (1971), Knuth and the QD
+ * library.
  *
- * All of it rests on one trick. The error of a sum of two floats is a float itself, and a few more
- * sums and differences find it: `(a - (s - b)) + …`. In school that is zero, and compilers know
- * school. Apple's takes it out and leaves nothing of the second half. So every result here goes
- * through `keep`, which flips the bits that are set in a number from outside. None is ever set, but
- * nobody can know that beforehand.
+ * All of it rests on one trick. The error of a sum of two floats is a float itself, and a few more sums and differences find it: `(a - (s
+ * - b)) + …`. In school that is zero, and compilers know school. Apple's takes it out and leaves nothing of the second half. So every
+ * result here goes through `keep`, which flips the bits that are set in a number from outside. None is ever set, but nobody can know that
+ * beforehand.
  */
 
 /** One number as a pair, spelt in GLSL. */

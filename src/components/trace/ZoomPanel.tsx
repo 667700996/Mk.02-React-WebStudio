@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import Scrubber from '@/components/trace/Scrubber';
-import { type Losses } from '@/lib/trace/digits';
-import { CLOSEST, placesIn, type Part } from '@/lib/trace/loupe';
+import type { Zooming } from '@/components/trace/useZoom';
+import { MOST } from '@/lib/trace/digits';
+import { CLOSEST, placesIn } from '@/lib/trace/loupe';
 
 /** Steps of the slider for each time that the picture grows to twice its size. */
 const STEPS = 2;
@@ -12,35 +13,27 @@ const NAMED = 5;
 export const times = (scale: number) => `× ${scale > 0.01 ? Number((1 / scale).toPrecision(3)) : Math.round(1 / scale).toLocaleString('en-US')}`;
 
 type ZoomPanelProps = {
-  /** Null until the shader is ready in 48 bits. */
-  part: Part | null;
-  /** Why it never will be. */
-  refused: string | null;
+  zoom: Zooming;
+  lineOf: (at: number) => number;
   /** Pixels of the picture from left to right. */
   width: number;
-  losses: Losses | null;
-  /** The colour in 32 bits is right all the same. */
-  harmless: boolean;
-  split: number;
-  /** The last look for something to go closer to found nothing. */
-  smooth: boolean;
-  lineOf: (at: number) => number;
-  onShow: (part: Part) => void;
-  onSplit: (share: number) => void;
-  onDive: () => void;
-  onBack: () => void;
+  /** The colour of the pixel in 32 bits, on the GPU. */
+  heard: number[] | null | undefined;
   onLine: (at: number) => void;
 };
 
 /** How close one is, what 32 bits can still tell apart there, and which lines lose the digits. */
-export default function ZoomPanel({ part, refused, width, losses, harmless, split, smooth, lineOf, onShow, onSplit, onDive, onBack, onLine }: ZoomPanelProps) {
+export default function ZoomPanel({ zoom, lineOf, width, heard, onLine }: ZoomPanelProps) {
+  const { part, refused, losses, split, smooth, show } = zoom;
+  /** It lost digits, and the colour is right all the same. */
+  const harmless = (zoom.right(heard) ?? 0) > MOST - 1;
   const depth = part ? Math.round(-Math.log2(part.scale) * STEPS) : 0;
   const few = useMemo(() => (part ? placesIn(part, width) : 0), [part, width]);
   const said = losses?.losses.slice(0, NAMED) ?? [];
   return (
     <div className="edges zoom">
-      <Scrubber id="zoom-depth" label="Closer" value={depth + 1} most={DEEPEST + 1} disabled={!part} shown={times(part?.scale ?? 1)} says={times(part?.scale ?? 1)} onMove={(value) => part && onShow({ ...part, scale: 2 ** (-(value - 1) / STEPS) })} />
-      <Scrubber id="zoom-split" label="32 | 48 bits" value={Math.round(split * 100) + 1} most={101} disabled={!part} shown={`${Math.round(split * 100)}%`} says={`${Math.round(split * 100)}% of the picture in 32 bits`} onMove={(value) => onSplit((value - 1) / 100)} />
+      <Scrubber id="zoom-depth" label="Closer" value={depth + 1} most={DEEPEST + 1} disabled={!part} shown={times(part?.scale ?? 1)} says={times(part?.scale ?? 1)} onMove={(value) => part && show({ ...part, scale: 2 ** (-(value - 1) / STEPS) })} />
+      <Scrubber id="zoom-split" label="32 | 48 bits" value={Math.round(split * 100) + 1} most={101} disabled={!part} shown={`${Math.round(split * 100)}%`} says={`${Math.round(split * 100)}% of the picture in 32 bits`} onMove={(value) => zoom.setSplit((value - 1) / 100)} />
       <p className="edges__verdict" aria-live="polite">
         {refused ? <><strong>No closer than this.</strong> {refused}</>
           : !part ? 'Your shader is written anew, with two floats wherever it says float.'
@@ -62,9 +55,9 @@ export default function ZoomPanel({ part, refused, width, losses, harmless, spli
         )}
       </div>
       <div className="law__buttons">
-        <button type="button" className="playground__reset t-meta" disabled={!part || part.scale <= CLOSEST} onClick={onDive}>Closer to the detail</button>
-        <button type="button" className="playground__reset t-meta" disabled={!part || part.scale === 1} onClick={onBack}>Back</button>
-        <button type="button" className="playground__reset t-meta" disabled={!part || part.scale === 1} onClick={() => onShow({ x: 0.5, y: 0.5, scale: 1 })}>Whole picture</button>
+        <button type="button" className="playground__reset t-meta" disabled={!part || part.scale <= CLOSEST} onClick={zoom.dive}>Closer to the detail</button>
+        <button type="button" className="playground__reset t-meta" disabled={!part || part.scale === 1} onClick={zoom.back}>Back</button>
+        <button type="button" className="playground__reset t-meta" disabled={!part || part.scale === 1} onClick={() => show({ x: 0.5, y: 0.5, scale: 1 })}>Whole picture</button>
       </div>
     </div>
   );

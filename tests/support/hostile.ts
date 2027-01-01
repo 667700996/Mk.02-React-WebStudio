@@ -1,7 +1,6 @@
 /**
- * A GPU that uses every freedom the WGSL specification leaves it: results are rounded up or down as it
- * likes, what is below 2⁻¹²⁶ counts as 0 or not, and where a number overflows or is none, anything comes
- * out. The interpreter becomes one while `hostile` runs.
+ * A GPU that uses every freedom the WGSL specification leaves it: results are rounded up or down as it likes, what is below 2⁻¹²⁶ counts
+ * as 0 or not, and where a number overflows or is none, anything comes out. The interpreter becomes one while `hostile` runs.
  *
  * It takes the place of `Math.fround`, so this has to be imported before anything that rounds.
  */

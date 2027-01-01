@@ -1,16 +1,14 @@
 /**
  * # Probe
  *
- * Makes a new shader out of an old one: the same program, cut off at one statement, whose result is
- * the number that statement gave. A statement in a helper runs several times over, once for each way
- * the program comes to it, so the cut follows the calls: a copy of `main` that ends in the middle of
- * a copy of `curl` that ends in a copy of `snoise`. Whatever is not on the way stays as it was.
+ * Makes a new shader out of an old one: the same program, cut off at one statement, whose result is the number that statement gave. A
+ * statement in a helper runs several times over, once for each way the program comes to it, so the cut follows the calls: a copy of
+ * `main` that ends in the middle of a copy of `curl` that ends in a copy of `snoise`. Whatever is not on the way stays as it was.
  *
- * The result has two parts. The first is the number, as a float. The second is 1 if the program got
- * there at all, and 0 if an `if`, an early `return`, or an `&&` that knew its answer led it past.
+ * The result has two parts. The first is the number, as a float. The second is 1 if the program got there at all, and 0 if an `if`, an
+ * early `return`, or an `&&` that knew its answer led it past.
  *
- * The probe stands in for one particle wherever it runs, so that particle's number, on which its
- * rebirth depends, becomes a uniform.
+ * The probe stands in for one particle wherever it runs, so that particle's number, on which its rebirth depends, becomes a uniform.
  */
 
 import type { Trace } from './interpret.ts';

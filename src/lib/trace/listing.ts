@@ -1,8 +1,8 @@
 /**
  * # Listing
  *
- * Typesets a shader with the compiler's own lexer: what the reader sees coloured is what the
- * parser was given, token by token, with nothing lost in between.
+ * Typesets a shader with the compiler's own lexer: what the reader sees coloured is what the parser was given, token by token, with
+ * nothing lost in between.
  */
 
 import { tokenize } from '../shader/lexer.ts';
@@ -12,7 +12,7 @@ export type Piece = { text: string; kind: 'held' | 'space' | 'comment' | 'direct
 
 const KEYWORDS = new Set(
   ('if else return const let var fn struct uniform in out layout precision highp mediump lowp void ' +
-    'for break continue inout ivec2 ivec3 ivec4 uvec2 uvec3 uvec4 bvec3 bvec4 mat2 mat3 mat4 ' +
+    'for while do break continue inout ivec2 ivec3 ivec4 uvec2 uvec3 uvec4 bvec3 bvec4 mat2 mat3 mat4 mat2x2 mat2x3 mat2x4 mat3x2 mat3x3 mat3x4 mat4x2 mat4x3 mat4x4 ' +
     'float int uint bool vec2 vec3 vec4 bvec2 f32 u32 i32 vec2f vec3f vec4f vec3u array storage read_write').split(' '),
 );
 

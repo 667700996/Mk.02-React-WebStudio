@@ -1,9 +1,8 @@
 /**
  * # Field protocol
  *
- * The page and the renderer speak only in these messages, whether a worker boundary
- * separates them or not. Each side is a discriminated union, so a handler that forgets a
- * case fails to type-check rather than failing silently at runtime.
+ * The page and the renderer speak only in these messages, whether a worker boundary separates them or not. Each side is a discriminated
+ * union, so a handler that forgets a case fails to type-check rather than failing silently at runtime.
  */
 
 import type { FieldApi, Simulation } from './backend.ts';
@@ -34,6 +33,8 @@ export type ToField =
   | { type: 'theme'; theme: FieldTheme }
   | { type: 'motion'; reduced: boolean }
   | { type: 'visible'; visible: boolean }
+  /** Another flow from now on, in both languages. Of two that overlap, only the one with the higher turn counts. */
+  | { type: 'flow'; turn: number; simulation: Simulation }
   | { type: 'dispose' };
 
 export type FieldThread = 'worker' | 'main';
@@ -57,6 +58,8 @@ export type FieldStats = {
 };
 
 export type FromField =
+  /** Whether the flow of this turn is in force. One that was overtaken gets no answer. */
+  | { type: 'flow'; turn: number; taken: boolean }
   /** `guest`: the flow that came with the link is in force. */
   | { type: 'ready'; api: FieldApi; gpuTimer: boolean; capacity: number; guest?: boolean }
   | { type: 'stats'; stats: FieldStats }

@@ -5,6 +5,7 @@ import SpringPlot from '@/components/colophon/SpringPlot';
 import TokenSwatches from '@/components/colophon/TokenSwatches';
 import TypeSpecimen from '@/components/colophon/TypeSpecimen';
 import LiveVitals from '@/components/LiveVitals';
+import PrinciplesSection from '@/components/Principles';
 import SectionHead from '@/components/SectionHead';
 import { canonical } from '@/lib/deployment';
 import pkg from '../../../package.json';
@@ -56,17 +57,17 @@ export const metadata: Metadata = {
 };
 
 const principles = [
-  ['One signal colour', 'A neutral scale carries the hierarchy. Orange is reserved for state: live, selected, invalid.'],
-  ['Server by default', 'Pages render on the server. JavaScript ships only where something must respond.'],
-  ['Motion has a budget', 'Loops run only while visible, write straight to the DOM, and stop for reduced motion.'],
-  ['Nothing hidden without JS', 'Reveal choreography is an enhancement; the document is complete without it.'],
+  { title: 'One signal colour', body: 'A neutral scale carries the hierarchy. Orange is reserved for state: live, selected, invalid.' },
+  { title: 'Server by default', body: 'Pages render on the server. JavaScript ships only where something must respond.' },
+  { title: 'Motion has a budget', body: 'Loops run only while visible, write straight to the DOM, and stop for reduced motion.' },
+  { title: 'Nothing hidden without JS', body: 'Reveal choreography is an enhancement; the document is complete without it.' },
 ] as const;
 
 const commitments = [
-  ['Keyboard', 'Every action is reachable: ⌘K / for commands, ← → between cases, arrow keys inside radio groups. The command menu turns single-key shortcuts off.'],
-  ['Focus', 'A visible, high-contrast ring everywhere; dialogs trap and restore focus natively.'],
-  ['Contrast', 'Text meets WCAG AA in both themes, verified with axe-core on every route.'],
-  ['Motion', 'prefers-reduced-motion stops loops, transitions, and view-transition morphs. A pause control stops every loop for everyone else.'],
+  { title: 'Keyboard', body: 'Every action is reachable: ⌘K / for commands, ← → between cases, arrow keys inside radio groups. The command menu turns single-key shortcuts off.' },
+  { title: 'Focus', body: 'A visible, high-contrast ring everywhere; dialogs trap and restore focus natively.' },
+  { title: 'Contrast', body: 'Text meets WCAG AA in both themes, verified with axe-core on every route.' },
+  { title: 'Motion', body: 'prefers-reduced-motion stops loops, transitions, and view-transition morphs. A pause control stops every loop for everyone else.' },
 ] as const;
 
 export default function ColophonPage() {
@@ -92,21 +93,7 @@ export default function ColophonPage() {
         </div>
       </header>
 
-      <section className="section container" aria-labelledby="principles-title">
-        <div className="grid">
-          <SectionHead index="01" label="Principles" aside="Fewer decisions, made once" />
-          <h2 id="principles-title" className="visually-hidden">Principles</h2>
-          <ol className="grid colophon__principles">
-            {principles.map(([title, body], index) => (
-              <li key={title} {...reveal(index)}>
-                <span className="t-meta">{String(index + 1).padStart(2, '0')}</span>
-                <h3 className="t-h3">{title}</h3>
-                <p className="t-body">{body}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+      <PrinciplesSection of={principles} id="principles-title" index="01" label="Principles" aside="Fewer decisions, made once" />
 
       <section className="section container" aria-labelledby="colour-title">
         <div className="grid">
@@ -288,21 +275,7 @@ export default function ColophonPage() {
         </div>
       </section>
 
-      <section className="section container" aria-labelledby="a11y-title">
-        <div className="grid">
-          <SectionHead index="09" label="Access" aside="Designed in, not audited on" />
-          <h2 id="a11y-title" className="visually-hidden">Accessibility commitments</h2>
-          <ol className="grid colophon__principles">
-            {commitments.map(([title, body], index) => (
-              <li key={title} {...reveal(index)}>
-                <span className="t-meta">{String(index + 1).padStart(2, '0')}</span>
-                <h3 className="t-h3">{title}</h3>
-                <p className="t-body">{body}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+      <PrinciplesSection of={commitments} id="a11y-title" index="09" label="Access" title="Accessibility commitments" aside="Designed in, not audited on" />
     </>
   );
 }

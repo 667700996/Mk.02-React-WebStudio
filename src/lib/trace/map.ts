@@ -1,10 +1,9 @@
 /**
  * # Value map
  *
- * A debugger shows what a line gave for one particle. This shows what it would give everywhere: the
- * chosen statement's probe (see `probe.ts`) is written out as a fragment shader, and the GPU runs it
- * once for each pixel, as if the followed particle stood there. A number becomes a landscape, with
- * contours, and one contour in colour: everywhere on it the particle would have got the number it has.
+ * A debugger shows what a line gave for one particle. This shows what it would give everywhere: the chosen statement's probe (see
+ * `probe.ts`) is written out as a fragment shader, and the GPU runs it once for each pixel, as if the followed particle stood there. A
+ * number becomes a landscape, with contours, and one contour in colour: everywhere on it the particle would have got the number it has.
  *
  * How high the landscape goes is asked of the CPU, which runs the same probe on a coarse grid.
  */

@@ -1,18 +1,15 @@
 /**
  * # Shader interpreter
  *
- * Runs one invocation of a shader and forgets nothing. Every expression evaluated becomes an
- * event that holds its value and the events it was computed from, so the finished trace is a
- * graph: forwards it replays the run, backwards it answers why a number is what it is.
+ * Runs one invocation of a shader and forgets nothing. Every expression evaluated becomes an event that holds its value and the events it
+ * was computed from, so the finished trace is a graph: forwards it replays the run, backwards it answers why a number is what it is.
  *
- * Arithmetic has the GPU's 32 bits, not JavaScript's 64: every result is rounded as it is
- * produced, and for + − × ÷ a double rounded once gives exactly the 32-bit answer. This is not
- * pedantry. The noise in this site's shader multiplies by 0.142857142857, which lies just above
- * one seventh in 32 bits and just below it in 64; for 5 of its 289 hash values that picks another
- * gradient, and a port in double precision is pixels off within a second.
+ * Arithmetic has the GPU's 32 bits, not JavaScript's 64: every result is rounded as it is produced, and for + − × ÷ a double rounded once
+ * gives exactly the 32-bit answer. This is not pedantry. The noise in this site's shader multiplies by 0.142857142857, which lies just
+ * above one seventh in 32 bits and just below it in 64; for 5 of its 289 hash values that picks another gradient, and a port in double
+ * precision is pixels off within a second.
  *
- * The last bit is still the GPU's own: both languages let it fuse a product with a sum, or divide
- * a little less than exactly.
+ * The last bit is still the GPU's own: both languages let it fuse a product with a sum, or divide a little less than exactly.
  */
 
 import { cos, exp, sin } from './elementary.ts';
@@ -22,9 +19,8 @@ import { LAST_SIGNED, LAST_UNSIGNED, type Expr, type Fragment, type Func, type O
 type Values = readonly number[];
 
 /**
- * After an `if`, each variable its branches could have written passes through a join. A value is
- * then known to depend on the condition even when the branch that would have changed it was not
- * taken, a dependence that a plain record of what ran cannot show.
+ * After an `if`, each variable its branches could have written passes through a join. A value is then known to depend on the condition
+ * even when the branch that would have changed it was not taken, a dependence that a plain record of what ran cannot show.
  */
 type Join = { op: 'join'; start: number; end: number };
 
@@ -82,6 +78,7 @@ export function operate(operator: Operator, a: number, b: number, scalar: Scalar
     case '!=': return a !== b ? 1 : 0;
     case '&&': return a && b;
     case '||': return a || b;
+    case '^^': return a === b ? 0 : 1;
   }
   if (scalar === 'f32') return f32(operator === '+' ? a + b : operator === '-' ? a - b : operator === '*' ? a * b : a / b);
   let bits: number;
@@ -114,6 +111,7 @@ export const componentwise = {
     const t = Math.min(Math.max(f32(f32(x - low) / f32(high - low)), 0), 1);
     return f32(f32(t * t) * f32(3 - f32(2 * t)));
   },
+  select: (no: number, yes: number, condition: number) => (condition ? yes : no),
 } as const;
 
 /** Variables a list of statements may assign, nested branches included. */
@@ -124,7 +122,7 @@ export function assignedBy(given: Statement): Variable[] {
   if (!found) {
     const list = statement.op === 'set' ? [statement.variable, ...handedBack(statement.value)]
       : statement.op === 'if' ? [...handedBack(statement.condition), ...[...statement.then, ...statement.otherwise].flatMap(assignedBy)]
-      : statement.op === 'loop' ? [...handedBack(statement.condition), statement.counter, ...statement.body.flatMap(assignedBy)]
+      : statement.op === 'loop' ? [...handedBack(statement.condition), ...[...statement.first, ...statement.next, ...statement.body].flatMap(assignedBy)]
       : statement.op === 'do' ? handedBack(statement.call) : statement.op === 'return' && statement.value ? handedBack(statement.value) : [];
     found = [...new Set(list)];
     assigned.set(statement, found);
@@ -134,7 +132,7 @@ export function assignedBy(given: Statement): Variable[] {
 
 /** What an expression writes to: the calls in it hand values back, and may set the shader's output. */
 const handed = new WeakMap<object, Variable[]>();
-function handedBack(expr: Expr): Variable[] {
+export function handedBack(expr: Expr): Variable[] {
   let found = handed.get(expr);
   if (!found) handed.set(expr, (found = findHandedBack(expr)));
   return found;
@@ -148,7 +146,7 @@ function findHandedBack(given: Expr): Variable[] {
     case 'const': case 'read': case 'element': case 'texel': return [];
     case 'binary': return [...handedBack(expr.left), ...handedBack(expr.right)];
     case 'select': return [expr.condition, expr.yes, expr.no].flatMap(handedBack);
-    case 'construct': return expr.parts.flatMap(handedBack);
+    case 'construct': case 'comma': return expr.parts.flatMap(handedBack);
     case 'call': return [...expr.args.flatMap(handedBack), ...(expr.back ?? []).flatMap((place) => (place ? [place.variable] : [])), ...outputsOf(expr.callee)];
     case 'builtin': case 'library': return expr.args.flatMap(handedBack);
     default: return handedBack(expr.of);
@@ -189,6 +187,8 @@ export function interpret<S extends Shader | Fragment = Shader>(shader: S, { uni
   const written = new Map<Variable, number>();
   let deciding = -1;
   let current = -1;
+  /** In the head of a loop and in the language's own functions nobody steps from statement to statement. */
+  let quiet = false;
   const particle = (at: number) => Array.from({ length: 4 }, (_, k) => state[at * 4 + k]);
   let result = particle(index);
 
@@ -207,6 +207,8 @@ export function interpret<S extends Shader | Fragment = Shader>(shader: S, { uni
     owner.push(current);
     return nodes.length - 1;
   }
+
+  const step = (event: number) => void (quiet || steps.push(event));
 
   function given({ name, slot, type: { size } }: Variable): Values {
     const value = inputs[slot!];
@@ -293,7 +295,7 @@ export function interpret<S extends Shader | Fragment = Shader>(shader: S, { uni
         if ('constants' in shader) join(outputsOf(expr.callee), expr, ending);
         under(ending, () => expr.back?.forEach((place, i) => {
           const last = place && written.get(expr.callee.params[i]);
-          if (place && last !== undefined) steps.push(put({ ...expr.args[i], ...place, op: 'set', value: expr.args[i] } as Statement & { op: 'set' }, last!));
+          if (place && last !== undefined) step(put({ ...expr.args[i], ...place, op: 'set', how: 'unseen', value: expr.args[i] } as Statement & { op: 'set' }, last!));
         }));
         return event;
       }
@@ -302,6 +304,10 @@ export function interpret<S extends Shader | Fragment = Shader>(shader: S, { uni
         const chosen = under(condition, () => evaluate(values[condition][0] ? expr.yes : expr.no));
         join([...handedBack(expr.yes), ...handedBack(expr.no)], expr, condition);
         return record(expr, values[chosen], [chosen]); // The condition decided it, as an `if` would have.
+      }
+      case 'comma': {
+        const last = expr.parts.map(evaluate).at(-1)!;
+        return record(expr, values[last], [last]);
       }
       case 'library': {
         const args = expr.args.map(evaluate);
@@ -321,16 +327,16 @@ export function interpret<S extends Shader | Fragment = Shader>(shader: S, { uni
 
   /** Runs a function body. `returned`: the event of its `return`, or −1 when it returns nothing. `ending`: what decided that it ended there. */
   function invoke(func: Func, args: number[]): { returned: number; ending: number } {
-    const outer = [current, deciding] as const;
+    const outer = [current, deciding, quiet] as const;
     calls.push({ func, parent: current, args });
-    current = calls.length - 1;
+    [current, quiet] = [calls.length - 1, func.native ?? false];
     func.params.forEach((param, i) => {
       if (args[i] >= 0) written.set(param, args[i]);
       else written.delete(param);
     });
     const returned = run(func.body);
     const ending = deciding;
-    [current, deciding] = outer;
+    [current, deciding, quiet] = outer;
     return { returned: typeof returned === 'number' ? returned : -1, ending };
   }
 
@@ -369,27 +375,27 @@ export function interpret<S extends Shader | Fragment = Shader>(shader: S, { uni
       const statement = given as Statement | WiderStatement;
       switch (statement.op) {
         case 'set':
-          steps.push(put(statement, evaluate(statement.value)));
+          step(put(statement, evaluate(statement.value)));
           break;
         case 'store': {
           const at = evaluate(statement.index);
           const value = evaluate(statement.value);
           if (values[at][0] !== index) throw new RangeError('A particle may only write itself');
-          steps.push(record(statement, values[value], [value, at]));
+          step(record(statement, values[value], [value, at]));
           result = [...values[value]];
           break;
         }
         case 'return': {
           const value = statement.value ? evaluate(statement.value) : null;
           const event = record(statement, value === null ? [] : values[value], value === null ? [] : [value]);
-          steps.push(event);
+          step(event);
           return event;
         }
         case 'if': {
           const outer = deciding;
           const condition = evaluate(statement.condition);
           const event = record(statement, values[condition], [condition]);
-          steps.push(event);
+          step(event);
           deciding = event;
           const returned = run(values[condition][0] ? statement.then : statement.otherwise);
           if (returned !== null) return returned;
@@ -405,19 +411,21 @@ export function interpret<S extends Shader | Fragment = Shader>(shader: S, { uni
           return statement.how;
         case 'loop': {
           const outer = deciding;
-          for (put(statement.first as Extract<Statement, { op: 'set' }>, evaluate((statement.first as Extract<Statement, { op: 'set' }>).value)); ;) {
-            const counter = written.get(statement.counter)!;
-            const condition = evaluate(statement.condition);
-            // The event has the counter's value: it is what tells one round from another.
-            const event = record(statement, values[counter], [counter, condition]);
-            steps.push(event);
-            deciding = event;
-            if (!values[condition][0]) break;
+          head(statement.first);
+          for (let round = 0; ; round++) {
+            if (round || !statement.late) {
+              const counter = statement.counter && written.get(statement.counter);
+              const condition = evaluate(statement.condition);
+              // The event has the counter's value: it is what tells one round from another.
+              const event = record(statement, statement.counter ? readVariable(statement.counter) : values[condition], counter === null || counter === undefined ? [condition] : [counter, condition]);
+              step(event);
+              deciding = event;
+              if (!values[condition][0]) break;
+            }
             const left = run(statement.body);
             if (typeof left === 'number') return left;
             if (left === 'break') break;
-            const { next } = statement as { next: Extract<Statement, { op: 'set' }> };
-            put(next, evaluate(next.value));
+            head(statement.next);
           }
           join(assignedBy(statement as unknown as Statement), statement);
           if (!escapes([statement as unknown as Statement])) deciding = outer;
@@ -425,6 +433,13 @@ export function interpret<S extends Shader | Fragment = Shader>(shader: S, { uni
       }
     }
     return null;
+  }
+
+  function head(statements: Statement[]) {
+    const outer = quiet;
+    quiet = true;
+    run(statements);
+    quiet = outer;
   }
 
   if ('constants' in shader) run(shader.constants);

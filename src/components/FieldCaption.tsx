@@ -25,12 +25,12 @@ export default function FieldCaption() {
   );
 }
 
-/** The way to the debugger. It says so when the field runs a flow that somebody wrote, and takes it along. */
+/** The way to the debugger. It takes the flow along that the field runs now. */
 export function TraceLink() {
   const flow = useGuestFlow();
   return (
     <Link href={`/trace${flow ?? ''}`} prefetch={false} className="hero__trace">
-      {flow ? 'This flow came with the link. Change it' : 'Trace a particle'}
+      Trace a particle
     </Link>
   );
 }

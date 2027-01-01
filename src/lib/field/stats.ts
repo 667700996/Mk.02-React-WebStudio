@@ -17,11 +17,13 @@ function createStore<T>() {
       listeners.forEach((listener) => listener());
     },
     use: () => useSyncExternalStore(subscribe, () => current, () => null),
+    /** Whether there is one at all, for those who do not care which. */
+    useSome: () => useSyncExternalStore(subscribe, () => current !== null, () => false),
   };
 }
 
 /** The field's latest self-report, shared with the performance monitor. */
-export const { publish: publishFieldStats, use: useFieldStats } = createStore<FieldStats>();
+export const { publish: publishFieldStats, use: useFieldStats, useSome: useFieldRuns } = createStore<FieldStats>();
 
 /** The link's part after the # when the field runs a flow that came with it, and not its own. */
 export const { publish: publishGuestFlow, use: useGuestFlow } = createStore<string>();

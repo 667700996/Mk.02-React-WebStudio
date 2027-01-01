@@ -4,6 +4,7 @@ import Icon from '@/components/Icon';
 import LocalTime from '@/components/LocalTime';
 import MotionToggle from '@/components/MotionToggle';
 import ThemeSwitch from '@/components/ThemeSwitch';
+import { isLab, labs } from '@/lib/labs';
 import { siteConfig } from '@/lib/siteConfig';
 
 const sitemap = [
@@ -14,8 +15,7 @@ const sitemap = [
   { label: 'Contact', href: '/contact' },
   { label: 'Colophon', href: '/colophon' },
   { label: 'Source', href: '/source' },
-  { label: 'Trace', href: '/trace' },
-  { label: 'Debug a shader', href: '/shader' },
+  ...labs.map(({ name, href }) => ({ label: name, href })),
 ];
 
 export default function Footer({ hasPosts }: { hasPosts: boolean }) {
@@ -36,8 +36,8 @@ export default function Footer({ hasPosts }: { hasPosts: boolean }) {
             <ul>
               {sitemap.filter((item) => hasPosts || item.href !== '/blog').map((item) => (
                 <li key={item.href}>
-                  {/* The debugger is the heaviest page here; it is fetched when asked for, not in case. */}
-                  <Link href={item.href} prefetch={/^\/(trace|shader)$/.test(item.href) ? false : undefined}>{item.label}</Link>
+                  {/* These pages bring whole engines along. They are fetched when asked for, not in case. */}
+                  <Link href={item.href} prefetch={isLab(item.href) ? false : undefined}>{item.label}</Link>
                 </li>
               ))}
             </ul>

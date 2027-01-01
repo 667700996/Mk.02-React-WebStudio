@@ -40,9 +40,9 @@ function precisely({ nodes }: Pick<Graph, 'nodes'>, inputs: Record<string, numbe
 }
 
 /**
- * The derivative along a direction, by the rule and by moving a little both ways. Null where there is
- * a jump on the way, or a corner, and where the measurement is too coarse to say: a difference is only
- * as fine as the last bit of the largest number that was rounded on the way to it.
+ * The derivative along a direction, by the rule and by moving a little both ways. Null where there is a jump on the way, or a corner, and
+ * where the measurement is too coarse to say: a difference is only as fine as the last bit of the largest number that was rounded on the
+ * way to it.
  */
 function compare(shader: Shader, nameOf: InputName, inputs: Record<string, number>, direction: number[]) {
   const graph = createGraph();

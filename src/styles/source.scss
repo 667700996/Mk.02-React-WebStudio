@@ -1,0 +1,590 @@
+@use 'mixins' as *;
+
+// The pages of the source: the map of all files, the systems, and each file as an essay.
+
+.source-hero {
+  padding-top: clamp(var(--s-7), 8vh, var(--s-9));
+  padding-bottom: clamp(var(--s-7), 8vw, var(--s-9));
+
+  header { row-gap: var(--s-4); align-items: end; }
+  header > * { grid-column: 1 / -1; }
+  header p { max-width: 46ch; color: var(--fg-2); }
+
+  @include up($bp-md) {
+    header h1 { grid-column: 1 / span 7; }
+    header p { grid-column: 8 / -1; }
+  }
+}
+
+.source-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4) var(--col-gap);
+  margin-top: var(--s-6);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line);
+
+  @include up($bp-md) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  // The figures of a row stand on one line, whatever is said over them.
+  > div { display: flex; flex-direction: column; justify-content: space-between; }
+
+  dd {
+    margin-top: 2px;
+    font-family: var(--font-sans);
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    color: var(--fg);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// ── The map ─────────────────────────────────────────────────
+.source-search {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin-top: var(--s-6);
+  border-bottom: 1px solid var(--line-strong);
+
+  &:focus-within { border-color: var(--accent); }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    padding: var(--s-3) 0;
+    border: 0;
+    background: none;
+    color: var(--fg);
+    font: 500 clamp(1.125rem, 2vw, 1.5rem) / 1.3 var(--font-sans);
+    letter-spacing: -0.02em;
+    outline: none;
+
+    &::placeholder { color: var(--fg-3); }
+    &::-webkit-search-cancel-button { appearance: none; }
+  }
+
+  // Right below what was typed, over the map, in which the same files light up.
+  &__found {
+    position: absolute;
+    inset: calc(100% + var(--s-2)) 0 auto;
+    display: grid;
+    gap: var(--s-4) var(--col-gap);
+    padding: var(--s-4);
+    border-radius: var(--radius-m);
+    background: var(--bg-raised);
+    box-shadow: var(--shadow-overlay);
+    color: var(--fg-2);
+
+    ul { margin-top: var(--s-2); }
+    a { display: flex; align-items: baseline; gap: 0 var(--s-3); padding-block: 3px; color: var(--fg); white-space: nowrap; }
+    a code { font-size: 0.875em; }
+    .t-meta { overflow: hidden; text-overflow: ellipsis; }
+
+    @include hover { a:hover { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; } }
+    @include down($bp-md) { inset-inline: calc(-1 * var(--s-2)); }
+    @include up($bp-md) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+}
+
+.source-map {
+  position: relative;
+
+  &__plan { margin-top: var(--s-5); }
+
+  &__systems {
+    position: relative;
+    height: 1.6em;
+
+    span { position: absolute; left: calc(var(--at) * 100%); transform: translateX(-50%); white-space: nowrap; }
+  }
+
+  &__frame { aspect-ratio: var(--across) / var(--down); }
+
+  &__frame svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    // A finger that goes up or down still scrolls the page. One that goes aside looks around in the map.
+    touch-action: pan-y;
+
+    // The map is laid out in the order in which it is read: first what needs nothing.
+    @include motion { animation: source-map-unroll 1.6s var(--ease-out) both; }
+  }
+
+  &__frame path { fill: none; stroke: var(--fg); stroke-width: 1px; vector-effect: non-scaling-stroke; pointer-events: none; }
+  &__all { stroke-opacity: 0.1; transition: stroke-opacity var(--dur-2); }
+  .is-pointed &__all { stroke-opacity: 0.035; }
+  &__frame &__needs { stroke: var(--accent); }
+  &__frame &__needed { stroke-opacity: 0.55; }
+
+  &__frame a {
+    outline: none;
+    transition: opacity var(--dur-2);
+
+    circle { fill: var(--fg); }
+    .source-map__reach { fill: transparent; }
+  }
+  .is-pointed a,
+  .is-searched a { opacity: 0.16; }
+  .is-pointed .is-chosen,
+  .is-pointed .is-needed,
+  .is-pointed .is-needing,
+  .is-searched .is-found { opacity: 1; }
+  .is-needed circle + circle { fill: var(--accent); }
+  .is-chosen .source-map__reach { fill: var(--bg); stroke: var(--accent); stroke-width: 1.6; }
+
+  // The engines need little and so stand high. Below them the map is empty but for a few lines, which fade out around the words.
+  &__told {
+    max-width: 52ch;
+    margin-top: var(--s-5);
+    color: var(--fg-2);
+
+    @include up($bp-md) {
+      position: absolute;
+      left: 0;
+      top: 74%;
+      margin: 0;
+      background: var(--bg);
+      box-shadow: 0 0 20px 20px var(--bg);
+
+      &.is-covered { visibility: hidden; }
+    }
+  }
+
+  // The map is higher than most screens. So what is said about a dot stands at the lower edge of what is seen of it.
+  &__card {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    height: 0;
+
+    > div {
+      position: absolute;
+      inset: auto calc(-1 * var(--s-2)) var(--s-3);
+      display: grid;
+      gap: var(--s-4) var(--col-gap);
+      padding: var(--s-4);
+      border-radius: var(--radius-m);
+      background: var(--bg-raised);
+      box-shadow: var(--shadow-overlay);
+      color: var(--fg-2);
+
+      p > span { display: block; max-width: 52ch; margin-top: var(--s-2); }
+      a { color: var(--fg); }
+      i { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; background: var(--fg); }
+      i.is-needed { background: var(--accent); }
+
+      @include up($bp-md) {
+        inset: auto auto var(--s-4) 0;
+        grid-template-columns: 1fr auto;
+        width: 50%;
+        // The pointer goes on to the next dot, as if nothing stood before it.
+        pointer-events: none;
+
+        &.is-aside { inset: auto 0 var(--s-4) auto; }
+      }
+    }
+  }
+
+  // On a narrow screen the map is laid on its side: the systems stand under each other, and the lines run to the right.
+  @include down($bp-md) {
+    &__plan { position: relative; }
+    &__systems {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      height: auto;
+      pointer-events: none;
+
+      span { left: 0; top: calc(var(--at) * 100%); transform: translateY(-50%); padding: 1px 4px 1px 0; background: color-mix(in srgb, var(--bg) 78%, transparent); }
+    }
+    &__frame { position: relative; margin-left: 52px; container-type: inline-size; aspect-ratio: var(--down) / var(--across); }
+    &__frame svg {
+      position: absolute;
+      width: calc(100cqw * var(--across) / var(--down));
+      max-width: none;
+      height: 100cqw;
+      transform: matrix(0, 1, 1, 0, 0, 0);
+      transform-origin: 0 0;
+    }
+  }
+}
+
+@keyframes source-map-unroll {
+  from { clip-path: inset(-5% -5% 100%); opacity: 0.2; }
+  to { clip-path: inset(-5%); }
+}
+
+// ── The systems ─────────────────────────────────────────────
+.source-system {
+  row-gap: var(--s-5);
+  padding-block: var(--s-6) var(--s-7);
+  border-top: 1px solid var(--line-strong);
+  scroll-margin-top: var(--nav-h);
+
+  &__about {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+    color: var(--fg-2);
+
+    h3 { color: var(--fg); }
+    p { max-width: 44ch; }
+  }
+
+  &__modules { grid-column: 1 / -1; }
+
+  ul { border-top: 1px solid var(--line); }
+  li a {
+    display: grid;
+    gap: 2px var(--col-gap);
+    padding-block: var(--s-3);
+    border-bottom: 1px solid var(--line);
+
+    span:first-child { font-weight: 600; letter-spacing: -0.01em; }
+    span:last-child { color: var(--fg-2); }
+
+    @include up($bp-md) { grid-template-columns: 3fr 5fr; }
+    @include hover {
+      transition: color var(--dur-2);
+      &:hover span:first-child { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+      &:hover span:last-child { color: var(--fg); }
+    }
+  }
+
+  &__others {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-4);
+    padding-top: var(--s-4);
+    color: var(--fg-2);
+    font-size: 0.875rem;
+
+    a { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+    @include hover { a:hover { color: var(--fg); text-decoration-color: var(--accent); } }
+  }
+
+  @include up($bp-lg) {
+    &__about { grid-column: 1 / span 4; }
+    &__modules { grid-column: 5 / -1; }
+  }
+}
+
+// ── Literate module ─────────────────────────────────────────
+.literate {
+  padding-top: clamp(var(--s-7), 8vh, var(--s-9));
+
+  &__header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-4);
+    margin-bottom: clamp(var(--s-8), 8vw, var(--s-10));
+
+    .article__crumbs { margin-bottom: clamp(var(--s-6), 6vh, var(--s-8)); }
+    code { font-family: var(--font-mono); color: var(--fg); }
+  }
+
+  &__title { max-width: 18ch; }
+  &__lead { max-width: 52ch; }
+
+  &__section {
+    padding-block: var(--s-6);
+    border-top: 1px solid var(--line);
+    row-gap: var(--s-4);
+    align-items: start;
+
+    @include up($bp-lg) { row-gap: 0; }
+  }
+
+  &__beside { grid-column: 1 / -1; }
+
+  &__prose {
+    color: var(--fg-2);
+    font-size: 0.9375rem;
+    line-height: 1.65;
+
+    > * + * { margin-top: 0.9em; }
+
+    h2, h3 { color: var(--fg); letter-spacing: -0.02em; }
+    h3 { font-size: 1rem; }
+    strong { color: var(--fg); font-weight: 600; }
+
+    code {
+      padding: 0.05em 0.3em;
+      border-radius: 4px;
+      background: var(--bg-sunken);
+      box-shadow: inset 0 0 0 1px var(--line);
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      color: var(--fg);
+    }
+
+    ul, ol {
+      padding-left: 1.2em;
+      li + li { margin-top: 0.35em; }
+    }
+
+    ol { list-style: decimal-leading-zero; }
+    li::marker { font-family: var(--font-mono); font-size: 0.8em; color: var(--fg-3); }
+  }
+
+  // What a line computed, once the page has been run.
+  &__code samp {
+    float: right;
+    margin-left: 3ch;
+    font: inherit;
+    text-indent: 0;
+    border-bottom: 1px solid var(--accent);
+    color: var(--fg);
+    font-variant-numeric: tabular-nums;
+
+    // The call that computed it has returned.
+    &.is-over { border-bottom-color: transparent; color: var(--fg-3); }
+  }
+
+  // Equations and diagrams in comments: set like a formula, not like code.
+  &__math {
+    padding: var(--s-3) var(--s-4);
+    border-left: 2px solid var(--accent);
+    background: var(--bg-sunken);
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.7;
+    color: var(--fg);
+    overflow-x: auto;
+  }
+
+  &__code {
+    grid-column: 1 / -1;
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-m);
+    background: var(--bg-raised);
+
+    pre {
+      padding: var(--s-4) var(--s-4) var(--s-4) 0;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-family: var(--font-mono);
+      font-size: 0.8125rem;
+      line-height: 1.7;
+      tab-size: 2;
+    }
+
+    code { display: grid; font: inherit; }
+
+    // Original line numbers, continued from where the section starts in the file.
+    // What is too long for the page goes on below, a little further in.
+    .line {
+      --begin: calc(8.5ch + var(--in, 0) * 1ch);
+      counter-increment: line;
+      min-height: 1.7em;
+      padding-left: var(--begin);
+      text-indent: calc(-1 * var(--begin));
+
+      &::before {
+        content: counter(line);
+        display: inline-block;
+        width: 4.5ch;
+        margin-right: 2ch;
+        text-indent: 0;
+        text-align: right;
+        color: var(--fg-3);
+        opacity: 0.6;
+        user-select: none;
+      }
+    }
+
+    &--empty { display: none; border: 0; background: none; }
+  }
+
+  @include up($bp-lg) {
+    // As high as its code, so that a note follows the reader to where its code ends, and never into the next one.
+    &__beside {
+      grid-column: 1 / span 4;
+      align-self: stretch;
+      padding-right: var(--s-4);
+    }
+
+    &__prose {
+      position: sticky;
+      top: calc(var(--nav-h) + var(--s-5));
+    }
+
+    // The pieces of a section are one sheet of code, however many notes stand beside it.
+    &__code {
+      grid-column: 5 / -1;
+      align-self: stretch;
+
+      &:not(:last-child) { border-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+      &:not(:last-child) pre { padding-bottom: 0; }
+      &:not(:nth-child(2)) { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+      &:not(:nth-child(2)) pre { padding-top: 0; }
+      &--empty { display: block; }
+    }
+  }
+}
+
+.literate {
+  &__neighbours {
+    display: grid;
+    gap: var(--s-5) var(--col-gap);
+    margin-top: var(--s-5);
+    color: var(--fg-2);
+    font-size: 0.9375rem;
+
+    ul { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); margin-top: var(--s-2); }
+    p { margin-top: var(--s-2); }
+    a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; }
+
+    @include hover { a:hover { text-decoration-color: var(--accent); } }
+    @include up($bp-md) { grid-template-columns: 1fr 1fr; }
+  }
+
+  &__hint { max-width: 80ch; margin-bottom: var(--s-4); }
+
+  &__prose a code { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+
+  // One ink, and its weight and shade tell the parts of speech. Orange is kept for what is pointed at.
+  &__code {
+    color: var(--fg-2);
+
+    .k { color: var(--fg-3); }
+    .c { color: var(--fg-3); font-style: italic; }
+    .s { color: var(--fg-2); }
+    .f, .t, .g, .p, .n { color: var(--fg); }
+    .d { color: var(--fg); font-weight: 650; }
+    // Dotted is what leads away from this page.
+    a { text-decoration: underline dotted var(--fg-3) 1px; text-underline-offset: 3px; }
+    [data-n] { border-radius: 3px; scroll-margin: var(--s-7); cursor: pointer; }
+    [data-n]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .is-held { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .line { scroll-margin-block: calc(var(--nav-h) + 20vh) var(--s-7); }
+    .line:target,
+    .line.is-sought { background: linear-gradient(90deg, var(--accent-soft), transparent 80%); box-shadow: inset 2px 0 var(--accent); }
+
+    @include hover { a[data-n]:hover { text-decoration: underline solid var(--accent) 1px; } }
+  }
+}
+
+.code-reader { position: relative; }
+
+// What there is to say about the name that is pointed at.
+.name-card {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  gap: var(--s-2);
+  width: max-content;
+  max-width: min(var(--widest), 100%);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--radius-m);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-overlay);
+  color: var(--fg-2);
+  font-size: 0.875rem;
+  line-height: 1.5;
+
+  &.is-above { transform: translateY(-100%); }
+  &__now { color: var(--fg-3); samp { border-bottom: 1px solid var(--accent); color: var(--fg); font: 600 0.8125rem/1.6 var(--font-mono); overflow-wrap: anywhere; } }
+  &__text { font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.6; color: var(--fg); overflow-wrap: anywhere; }
+  a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+  ul { display: flex; flex-wrap: wrap; gap: 2px var(--s-4); }
+}
+
+// ── A test that runs beside the code ────────────────────────
+.run-it {
+  margin-top: var(--s-5);
+
+  p { min-height: 0; }
+}
+
+.is-watching .literate__code {
+  // The bar takes the lower part of the window, so the middle is further up.
+  .line { cursor: pointer; scroll-margin-block: var(--nav-h) 10rem; }
+  // What this test never comes to steps back.
+  .is-missed,
+  .is-missed * { color: var(--fg-3); font-weight: 400; }
+  .is-now { background: linear-gradient(90deg, var(--accent-soft), transparent 80%); box-shadow: inset 2px 0 var(--accent); }
+}
+// The bar covers the end of the page, which still has to be reached.
+.is-watching { padding-bottom: 10rem; }
+
+::highlight(run-now) { background-color: var(--accent); color: #0b0b0c; }
+
+.run-bar {
+  position: fixed;
+  z-index: 90;
+  inset: auto 0 0;
+  padding-block: var(--s-3) calc(var(--s-3) + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line-strong);
+  background: var(--bg-raised);
+  outline: none;
+
+  @include motion { animation: run-bar-rise var(--dur-3) var(--ease-out); }
+
+  .container { display: grid; gap: var(--s-1); }
+
+  &__test {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-4);
+    padding-right: var(--s-6);
+
+    min-height: 2rem;
+
+    label { min-width: 0; max-width: min(36rem, 100%); }
+    select { field-sizing: content; max-width: 100%; padding-right: var(--s-5); border: 0; background: none; color: var(--fg); font: 500 0.9375rem/1.5 var(--font-sans); text-overflow: ellipsis; cursor: pointer; }
+    option { background: var(--bg-raised); color: var(--fg); }
+    [data-state='failed'] { color: var(--fg); box-shadow: inset 0 -1px var(--accent); }
+  }
+
+  &__more { color: var(--fg); font-size: 0.875rem; font-weight: 500; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
+
+  &__close {
+    position: absolute;
+    top: var(--s-1);
+    right: max(var(--gutter), (100vw - var(--container)) / 2);
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    transform: rotate(45deg);
+    color: var(--fg-2);
+    font-size: 1.25rem;
+  }
+
+  &__now {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+    color: var(--fg-3);
+
+    code { font: inherit; color: var(--fg-2); }
+    samp { font: inherit; font-weight: 600; color: var(--fg); }
+  }
+
+  &__control {
+    grid-template-columns: auto minmax(96px, 1fr) 15rem;
+
+    > div { display: flex; gap: var(--s-4); }
+    button { display: inline-flex; align-items: center; gap: var(--s-1); min-height: 24px; color: var(--fg); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
+    button:disabled { opacity: 0.35; }
+
+    @include down($bp-md) {
+      grid-template-columns: 1fr auto;
+      gap: var(--s-2) var(--s-3);
+      input { grid-column: 1 / -1; grid-row: 1; }
+    }
+  }
+}
+@keyframes run-bar-rise { from { transform: translateY(100%); } }

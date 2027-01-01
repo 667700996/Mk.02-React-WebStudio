@@ -1,12 +1,11 @@
 /**
  * # The loupe
  *
- * Shows a small part of a picture over the whole canvas, by telling the shader that its pixels lie
- * closer together. It does so twice: once in 32 bits, as the shader was written, and once in pairs
- * of floats. Side by side they show how much of what is seen down there is the shader's own.
+ * Shows a small part of a picture over the whole canvas, by telling the shader that its pixels lie closer together. It does so twice:
+ * once in 32 bits, as the shader was written, and once in pairs of floats. Side by side they show how much of what is seen down there is
+ * the shader's own.
  *
- * A place is a share of the picture, from 0 to 1, as a JavaScript number. Its 53 bits are enough
- * for the 48 that the GPU gets.
+ * A place is a share of the picture, from 0 to 1, as a JavaScript number. Its 53 bits are enough for the 48 that the GPU gets.
  */
 
 import { invocationFor, type Moment } from '../shader/fragment.ts';

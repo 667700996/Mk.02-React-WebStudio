@@ -84,9 +84,9 @@ function openPairs({ nodes }: Graph, pairs: Array<[number, number]>): Array<[num
 }
 
 /**
- * The part of a WGSL source that the site's own code relies on: everything but the functions, and the
- * entry point's head. Uniforms are written to fixed places and work is handed out in groups of a
- * fixed size, so a change here can break a run in ways that the program itself does not show.
+ * The part of a WGSL source that the site's own code relies on: everything but the functions, and the entry point's head. Uniforms are
+ * written to fixed places and work is handed out in groups of a fixed size, so a change here can break a run in ways that the program
+ * itself does not show.
  */
 export function interfaceOf(source: string): string {
   const texts = tokenize(source).filter(({ kind }) => kind !== 'comment').map(({ text }) => text);

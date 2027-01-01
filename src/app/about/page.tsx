@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
+import { Principles } from '@/components/Principles';
 import SectionHead from '@/components/SectionHead';
 import { canonical } from '@/lib/deployment';
 import { reveal } from '@/lib/reveal';
@@ -20,10 +21,10 @@ const capabilities = [
 ] as const;
 
 const values = [
-  ['Clarity', 'The interface should reveal the idea, not compete with it.'],
-  ['Restraint', 'A single precise gesture beats ten decorative effects.'],
-  ['Curiosity', 'The best technical decisions often begin as visual questions.'],
-  ['Finish', 'Quality lives in the last five percent: easing, focus, copy, loading, edge cases.'],
+  { title: 'Clarity', body: 'The interface should reveal the idea, not compete with it.' },
+  { title: 'Restraint', body: 'A single precise gesture beats ten decorative effects.' },
+  { title: 'Curiosity', body: 'The best technical decisions often begin as visual questions.' },
+  { title: 'Finish', body: 'Quality lives in the last five percent: easing, focus, copy, loading, edge cases.' },
 ] as const;
 
 const creed = ['Taste with logic', 'Systems with soul', 'Technology with purpose'] as const;
@@ -99,15 +100,7 @@ export default function AboutPage() {
             <br />
             <span className="t-mute">the experience.</span>
           </h2>
-          <ol className="grid about__values">
-            {values.map(([title, body], index) => (
-              <li key={title} {...reveal(index)}>
-                <span className="t-meta">{String(index + 1).padStart(2, '0')}</span>
-                <h3 className="t-h3">{title}</h3>
-                <p className="t-body">{body}</p>
-              </li>
-            ))}
-          </ol>
+          <Principles of={values} className="about__values" step={values.length} />
         </div>
       </section>
 

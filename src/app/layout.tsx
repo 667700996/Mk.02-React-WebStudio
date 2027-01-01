@@ -11,7 +11,7 @@ import RevealObserver from '@/components/RevealObserver';
 import ScrollProgressBar from '@/components/ScrollProgressBar';
 import Toaster from '@/components/Toaster';
 import { ViewTransitionBoundary } from '@/components/ViewTransitions';
-import { canonical, openGraph, siteUrl } from '@/lib/deployment';
+import { canonical, openGraph, siteUrl, ogImage } from '@/lib/deployment';
 import { motionTokenCss } from '@/lib/motionTokens';
 import { getSortedPostsData } from '@/lib/posts';
 import { siteConfig } from '@/lib/siteConfig';
@@ -34,13 +34,6 @@ const mono = localFont({
 
 /** Insights stay out of the menus and the metadata until there is a post to read. */
 const hasPosts = getSortedPostsData().length > 0;
-
-const ogImage = {
-  url: '/og-commonline-2026.jpg',
-  width: 1731,
-  height: 909,
-  alt: 'Commonline — Make complexity feel inevitable.',
-};
 
 export const metadata: Metadata = {
   metadataBase: siteUrl ? new URL(siteUrl) : undefined,

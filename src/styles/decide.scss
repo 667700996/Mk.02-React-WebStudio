@@ -1,0 +1,174 @@
+@use 'mixins' as *;
+@use 'lab';
+
+// ── Decide: a question, its web and its proof ───────────────
+.decide {
+  display: grid;
+  gap: var(--s-5) var(--col-gap);
+
+  // The question, its verdict and the race on the left, its web on the right: all of it in one glance.
+  @include up($bp-lg) {
+    grid-template-columns: 5fr 7fr;
+    grid-template-rows: auto auto 1fr auto;
+
+    &__stage { grid-area: 1 / 2 / 5 / 3; }
+    &__proof { grid-column: 1 / -1; }
+  }
+  // On a narrow page what it came to stands right under the question, and below it the web at work.
+  @include down($bp-lg) { .decide-ask { order: -3; } &__verdict { order: -2; } &__stage { order: -1; } &__proof { order: 1; } }
+
+  &__verdict,
+  &__race,
+  &__reason {
+    transition: opacity var(--dur-2) var(--ease-standard);
+
+    &[data-stale] { opacity: 0.35; }
+  }
+
+  &__reason {
+    .t-body { max-width: 48ch; color: var(--fg-2); }
+    // Its room is kept, so that the answer moves nothing.
+    @include up($bp-lg) { .t-body { min-height: 4lh; } }
+    strong { color: var(--fg); font-weight: 500; }
+  }
+
+  &__controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    justify-content: center;
+    margin-top: var(--s-4);
+
+    .button:first-child { min-width: 7rem; }
+    @include down($bp-sm) { .button { padding-inline: 14px; font-size: 0.8125rem; } }
+  }
+
+  &__proof { display: grid; gap: var(--s-7); }
+}
+
+.decide-ask {
+  display: grid;
+  justify-items: start;
+  gap: var(--s-4);
+
+  &__sentence {
+    max-width: 34ch;
+    @include up($bp-lg) { min-height: 3.2lh; }
+    font-size: clamp(1.5rem, 2.6vw, 2.25rem);
+    line-height: 1.24;
+    text-wrap: balance;
+
+    input,
+    select {
+      height: auto;
+      padding: 0 0.08em;
+      border: 0;
+      border-bottom: 2px solid var(--accent);
+      border-radius: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      letter-spacing: inherit;
+    }
+
+    input {
+      width: calc(var(--digits) * 1ch + 0.4em);
+      appearance: textfield;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+
+      &::-webkit-inner-spin-button { appearance: none; }
+      &:invalid { border-bottom-style: dashed; }
+    }
+
+    option { background: var(--bg-raised); font-size: 1rem; }
+  }
+
+  &__go {
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+
+    .t-meta { max-width: 44ch; color: var(--fg-2); }
+  }
+
+  &__own {
+    display: grid;
+    gap: var(--s-3);
+    width: 100%;
+    max-width: 72ch;
+
+    label { color: var(--fg-2); }
+    textarea {
+      width: 100%;
+      padding: var(--s-4);
+      border: 0;
+      border-radius: var(--radius-m);
+      background: var(--bg-raised);
+      box-shadow: inset 0 0 0 1px var(--line-strong);
+      color: var(--fg);
+      font: 0.8125rem/1.6 var(--font-mono);
+      resize: vertical;
+    }
+  }
+}
+
+.decide-sum {
+  font-size: clamp(1.75rem, 4.4vw, 3.5rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.decide-guests {
+  display: grid;
+  gap: var(--s-3);
+
+  figcaption { display: flex; justify-content: center; gap: var(--s-5); color: var(--fg-2); }
+  span { display: flex; align-items: center; gap: var(--s-2); }
+  span::before { content: ''; width: 20px; border-top: 2px solid var(--accent); }
+  [data-kind='strangers']::before { border-top: 1px solid var(--line-strong); }
+}
+
+.decide-answer {
+  width: 100%;
+  max-width: 960px;
+  max-height: 72vh;
+  margin-inline: auto;
+  overflow: visible;
+
+  &--round { max-width: 520px; }
+
+  text { fill: var(--fg); font: 500 0.32px var(--font-mono); text-anchor: middle; }
+  rect { fill: var(--fg); }
+  .is-accent rect { fill: var(--accent); }
+  .is-open rect { fill: none; stroke: var(--line-strong); stroke-width: 0.04; }
+  .is-half rect { fill: var(--fg-3); }
+  .is-accent text { fill: var(--on-accent); }
+  .is-ink text,
+  .is-half text { fill: var(--bg); }
+  // Letters that nobody can read are only noise.
+  &[data-many] text { @include down($bp-sm) { display: none; } }
+
+  path { fill: none; }
+  .is-friends { stroke: var(--accent); stroke-width: 0.011; }
+  .is-strangers { stroke: var(--line-strong); stroke-width: 0.005; }
+  circle { fill: var(--fg); }
+  circle + text { fill: var(--bg); font-size: 0.075px; }
+
+  .is-lying { fill: var(--accent); }
+}
+
+.decide-account {
+  @include down($bp-md) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  // Three in a row, or six if there is a proof.
+  @include up($bp-lg) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+}
+
+.decide-race > div { padding-bottom: 0; }
+// Its room is kept, so that nothing moves when the race is over.
+.decide-race__word { min-height: 3lh; margin-top: var(--s-4); max-width: 60ch; color: var(--fg-2); }
+// Two clocks and one number are all that has room beside a web.
+@include down($bp-sm) { .decide-race dd .t-meta { display: none; } }

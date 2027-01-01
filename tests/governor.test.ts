@@ -50,7 +50,7 @@ test('learns a 120 Hz panel and holds it to a 120 Hz budget', () => {
   // At 60 fps on a 120 Hz panel every other frame is missed: an overrun, answered within a second or two.
   // The learned cadence is windowed, so a panel that genuinely drops its rate (VRR, low-power mode)
   // is re-learned rather than punished forever.
-  const halves = simulate((tier, now) => noisy(now < 10_000 ? 1000 / 120 : 1000 / 60), { seconds: 20 });
+  const halves = simulate((_, now) => noisy(now < 10_000 ? 1000 / 120 : 1000 / 60), { seconds: 20 });
   const firstDrop = halves.path.find((step) => step.reason === 'overrun');
   assert.ok(firstDrop && firstDrop.at > 10_000 && firstDrop.at < 12_500, JSON.stringify(halves.path));
   assert.ok(Math.abs(halves.governor.refresh - 1000 / 60) < 1);

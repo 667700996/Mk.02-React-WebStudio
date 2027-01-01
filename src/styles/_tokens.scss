@@ -3,33 +3,7 @@
 // One neutral scale, one signal colour, one rhythm.
 // ─────────────────────────────────────────────────────────────
 
-$bp-sm: 640px;
-$bp-md: 900px;
-$bp-lg: 1200px;
-
-@mixin up($bp) {
-  @media (min-width: $bp) { @content; }
-}
-
-@mixin down($bp) {
-  @media (max-width: ($bp - 0.02px)) { @content; }
-}
-
-@mixin motion {
-  @media (prefers-reduced-motion: no-preference) { @content; }
-}
-
-/// A link among words, told from them by a line and not by colour alone.
-@mixin inline-link {
-  color: var(--fg);
-  text-decoration: underline;
-  text-decoration-color: var(--accent);
-  text-underline-offset: 3px;
-}
-
-@mixin hover {
-  @media (hover: hover) and (pointer: fine) { @content; }
-}
+@forward 'mixins';
 
 @mixin theme-light {
   color-scheme: light;
@@ -43,6 +17,8 @@ $bp-lg: 1200px;
   --line: rgb(17 17 18 / 0.1);
   --line-strong: rgb(17 17 18 / 0.2);
   --accent: #ff4f00;
+  // Small letters on the accent. White would be too faint there.
+  --on-accent: #111112;
   --accent-soft: rgb(255 79 0 / 0.12);
   --shadow-overlay: 0 1px 0 rgb(255 255 255 / 0.6) inset, 0 24px 64px -16px rgb(17 17 18 / 0.28),
     0 0 0 1px rgb(17 17 18 / 0.08);
@@ -61,6 +37,7 @@ $bp-lg: 1200px;
   --line: rgb(242 242 240 / 0.1);
   --line-strong: rgb(242 242 240 / 0.2);
   --accent: #ff5d1a;
+  --on-accent: #111112;
   --accent-soft: rgb(255 93 26 / 0.16);
   --shadow-overlay: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 32px 80px -16px rgb(0 0 0 / 0.7),
     0 0 0 1px rgb(255 255 255 / 0.08);

@@ -1,9 +1,9 @@
 /**
  * # Values on a page
  *
- * The pages that show the shaders show files; a debugger runs what those files build. This module
- * finds the way back, from each line of a shader to the line of the page it was made from, and
- * takes one particle through every shader of a file so that the page can show what each line gave.
+ * The pages that show the shaders show files; a debugger runs what those files build. This module finds the way back, from each line of a
+ * shader to the line of the page it was made from, and takes one particle through every shader of a file so that the page can show what
+ * each line gave.
  */
 
 import { restingPointer } from '../field/pointer.ts';
@@ -14,9 +14,8 @@ import { explain, type DrawnFrame, type PixelEvent } from './picture.ts';
 import { compileField, uniformsFor, type Language, type StepInput } from './twin.ts';
 
 /**
- * For each line of `source`, where it stands among `lines`, or −1. Shaders are put together from
- * templates, so their lines come in unbroken runs. A line that stands in several places, such as a
- * lone bracket, belongs to the place where the longest run goes on.
+ * For each line of `source`, where it stands among `lines`, or −1. Shaders are put together from templates, so their lines come in
+ * unbroken runs. A line that stands in several places, such as a lone bracket, belongs to the place where the longest run goes on.
  */
 export function locate(source: string, lines: readonly string[]): number[] {
   const rows = source.split('\n');

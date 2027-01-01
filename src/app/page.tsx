@@ -1,17 +1,26 @@
 import Link from 'next/link';
 import Field from '@/components/Field';
 import FieldCaption, { TraceLink } from '@/components/FieldCaption';
+import FieldLine from '@/components/FieldLine';
 import Icon from '@/components/Icon';
+import LabStill from '@/components/LabStill';
 import LiveVitals from '@/components/LiveVitals';
 import LocalTime from '@/components/LocalTime';
 import MotionToggle from '@/components/MotionToggle';
 import SectionHead from '@/components/SectionHead';
 import { TransitionLink } from '@/components/ViewTransitions';
 import ProjectArtwork from '@/components/work/ProjectArtwork';
-import { deliveryContract, practice, practiceAreas, proofs, stack } from '@/lib/homeContent';
+import { lineOf } from '@/lib/flowLine';
+import { deliveryContract, practice, proofs, stack } from '@/lib/homeContent';
+import { labs, type LabAddress } from '@/lib/labs';
+import { broken, flowing, plotted, seated, shaded, type Still } from '@/lib/labStills';
 import { portfolioProjects, type PortfolioProject } from '@/lib/portfolioProjects';
 import { reveal } from '@/lib/reveal';
 import { siteConfig } from '@/lib/siteConfig';
+import { shippedBody } from '@/lib/trace/law';
+
+/** The line of the field's shader that all of its motion comes from, without the words around it. */
+const line = lineOf(shippedBody('wgsl'));
 
 function Hero() {
   return (
@@ -46,13 +55,13 @@ function Hero() {
           {siteConfig.description}
         </p>
         <div className="hero__actions">
-          <Link href="#work" className="button button--solid">
-            Explore selected work
+          <Link href="#labs" className="button button--solid">
+            Try the labs
             <Icon name="arrow-down" />
           </Link>
-          <Link href="/shader" className="button" prefetch={false}>
-            Debug a shader
-            <Icon name="arrow-up-right" />
+          <Link href="#work" className="button">
+            See the work
+            <Icon name="arrow-down" />
           </Link>
         </div>
       </div>
@@ -63,14 +72,40 @@ function Hero() {
         <MotionToggle />
       </div>
 
-      <ol className="grid hero__rail" aria-label="Areas of practice">
-        {practiceAreas.map((area, index) => (
-          <li key={area}>
-            <span className="t-meta">{String(index + 1).padStart(2, '0')}</span>
-            {area}
-          </li>
-        ))}
-      </ol>
+      <FieldLine line={line} />
+    </section>
+  );
+}
+
+const STILLS: Record<LabAddress, () => Still | Promise<Still>> = { '/exact': plotted, '/decide': seated, '/silicon': broken, '/shader': shaded, '/trace': flowing };
+
+async function Labs() {
+  const stills = await Promise.all(labs.map(({ href }) => STILLS[href]()));
+  return (
+    <section id="labs" className="section container" aria-labelledby="labs-title">
+      <div className="grid">
+        <SectionHead index="02" label="Labs" aside="Each picture was computed by its lab when the site was built" />
+        <h2 id="labs-title" className="labs__title t-h2" {...reveal()}>
+          Ask, and see
+          <br />
+          <span className="t-mute">why it is so.</span>
+        </h2>
+        <p className="labs__intro t-body" {...reveal(1)}>
+          Five engines written for this site, a compiler, a prover and a debugger among them. They run in your browser, and
+          whatever they answer, they show the reasons for.
+        </p>
+        <ul className="labs">
+          {labs.map(({ href, name, about }, i) => (
+            <li key={href} {...reveal(i % 3)}>
+              <Link href={href} prefetch={false} className="lab-card">
+                <LabStill still={stills[i]} />
+                <span className="t-h3">{name} <Icon name="arrow-right" /></span>
+                <span className="t-body lab-card__about">{about}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }
@@ -144,9 +179,11 @@ export default function Home() {
         </div>
       </section>
 
+      <Labs />
+
       <section id="work" className="section container" aria-labelledby="work-title">
         <div className="grid">
-          <SectionHead index="02" label="Selected work" aside="Independent concepts · 2026" />
+          <SectionHead index="03" label="Selected work" aside="Independent concepts · 2026" />
           <h2 id="work-title" className="work__title t-h2" {...reveal()}>
             Three systems.
             <br />
@@ -167,7 +204,7 @@ export default function Home() {
 
       <section id="practice" className="section container" aria-labelledby="practice-title">
         <div className="grid">
-          <SectionHead index="03" label="Practice" aside="One continuous line from premise to production" />
+          <SectionHead index="04" label="Practice" aside="One continuous line from premise to production" />
           <h2 id="practice-title" className="practice__title t-h2" {...reveal()}>
             Craft is not a layer.
             <br />
@@ -193,7 +230,7 @@ export default function Home() {
 
       <section id="system" className="section container" aria-labelledby="system-title">
         <div className="grid">
-          <SectionHead index="04" label="Engineering standard" aside="Designed for the real device, not the perfect demo" />
+          <SectionHead index="05" label="Engineering standard" aside="Designed for the real device, not the perfect demo" />
 
           <div className="system__main">
             <div className="system__copy" {...reveal()}>
@@ -280,7 +317,7 @@ export default function Home() {
 
       <section className="section container" aria-labelledby="contact-title">
         <div className="grid">
-          <SectionHead index="05" label="Start a conversation" aside="By email" />
+          <SectionHead index="06" label="Start a conversation" aside="By email" />
           <div className="cta" {...reveal()}>
             <p className="t-lead">Have a difficult idea worth making real?</p>
             <h2 id="contact-title" className="t-display">

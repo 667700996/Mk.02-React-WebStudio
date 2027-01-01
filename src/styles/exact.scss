@@ -1,0 +1,246 @@
+@use 'mixins' as *;
+@use 'lab';
+
+// ── Exact: a formula, its proven picture, and the proof of a pixel ──────────
+.exact {
+  display: grid;
+  gap: var(--s-5) var(--col-gap);
+
+  > * { min-width: 0; }
+  @include up($bp-lg) {
+    grid-template-columns: 5fr 7fr;
+
+    &__ask,
+    &__plane,
+    &__bar { grid-column: 1 / -1; }
+  }
+
+  &__ask { display: grid; gap: var(--s-3); }
+  // On a phone the picture comes right below the formula, and the words about it after that.
+  @include down($bp-sm) {
+    &__ask { display: contents; }
+    &__about { order: 1; }
+    > :not(.exact__ask, .exact__plane) { order: 2; }
+  }
+  &__formula {
+    display: grid;
+    border-bottom: 1px solid var(--line-strong);
+    color: var(--fg);
+    font: 500 clamp(1.125rem, 2.4vw, 1.875rem)/1.3 var(--font-mono);
+    letter-spacing: -0.03em;
+
+    // The copy and the box share one place, and the larger of them decides how high it is.
+    &::after,
+    textarea {
+      grid-area: 1 / 1;
+      min-width: 0;
+      padding: var(--s-3) 0;
+      border: 0;
+      font: inherit;
+      letter-spacing: inherit;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    &::after { content: attr(data-copy) ' '; visibility: hidden; }
+    textarea { overflow: hidden; border-radius: 0; background: none; color: inherit; resize: none; outline: none; }
+    &:has(:focus-visible) { border-color: var(--accent); box-shadow: 0 1px 0 var(--accent); }
+    &:has([aria-invalid='true']) { border-color: var(--accent); }
+  }
+  &__about { max-width: 72ch; min-height: 2lh; color: var(--fg-2); strong { color: var(--fg); font-weight: 500; } }
+
+  &__plane { position: relative; transition: opacity var(--dur-2) var(--ease-standard); &[data-stale] { opacity: 0.4; } &[data-empty] canvas { opacity: 0; } }
+
+  // What each colour says, in the colours themselves.
+  &__key {
+    grid-column: 1 / -1;
+    margin-top: calc(-1 * var(--s-2));
+    color: var(--fg-2);
+
+    &, ul { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-5); }
+
+    li { display: flex; align-items: center; gap: var(--s-2); }
+    li::before { content: ''; flex: none; width: 10px; height: 10px; border-radius: 2px; background: var(--fg); }
+    [data-kind='all']::before { opacity: 0.16; }
+    [data-kind='wrong']::before { background: var(--accent); }
+    [data-kind='gone']::before { background: var(--accent); opacity: 0.45; }
+    [data-kind='named']::before { width: 9px; height: 9px; border: 1.5px solid var(--fg); border-radius: 50%; background: var(--bg); }
+    [data-kind='waiting']::before { opacity: 0.5; border-radius: 0; background: repeating-linear-gradient(135deg, var(--fg) 0 1px, transparent 1px 3.5px); }
+    [data-kind='open']::before { border-radius: 0; background: repeating-conic-gradient(var(--fg-2) 0 25%, transparent 0 50%) 0 0 / 5px 5px; }
+  }
+
+  &__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-3);
+
+    // Empty until something was copied, and then without a gap before it.
+    .law__buttons { margin: 0; > :empty { margin-left: calc(-1 * var(--s-2)); } }
+  }
+  &__wheel { @media (hover: none) { display: none; } }
+  &__scale { min-width: 26ch; color: var(--fg-2); font-variant-numeric: tabular-nums; @include up($bp-md) { margin-left: auto; text-align: right; } }
+
+  &__result {
+    display: grid;
+    gap: var(--s-3);
+    align-content: start;
+    > .t-body { max-width: 52ch; min-height: 3lh; color: var(--fg-2); }
+  }
+
+  &__proof {
+    display: grid;
+    gap: var(--s-5);
+    align-content: start;
+    min-height: 280px;
+    @include up($bp-sm) { grid-template-columns: 260px minmax(0, 1fr); }
+    > * { transition: opacity var(--dur-1) linear; }
+    // Most proofs are there before anybody could read that they are on their way.
+    &[data-waiting] > :not(.exact__wait) { opacity: 0; transition-delay: 0.12s; }
+  }
+  // It stands where the words of the proof will be, and takes no room of its own.
+  &__wait { grid-area: 1 / 1; height: 0; color: var(--fg-2); animation: exact-appear var(--dur-1) linear 0.2s backwards; }
+  &__hint { grid-column: 1 / -1; color: var(--fg-2); }
+  &__account { display: grid; gap: var(--s-3); align-content: start; .t-body { max-width: 56ch; color: var(--fg-2); overflow-wrap: anywhere; } }
+  &__bounds {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+
+    :is(th, td) { padding-block: var(--s-2); border-top: 1px solid var(--line); text-align: left; font-weight: 400; vertical-align: baseline; }
+    th { padding-right: var(--s-4); overflow-wrap: anywhere; span { display: block; } }
+    td { text-align: right; white-space: nowrap; }
+    :is(code, td) { font: 0.8125rem/1.5 var(--font-mono); }
+  }
+}
+
+.plane {
+  position: relative;
+  height: clamp(340px, 62vh, 720px);
+  overflow: hidden;
+  @include down($bp-sm) { height: auto; aspect-ratio: 1; }
+
+  canvas:focus-visible { outline: none; }
+  &:has(> canvas:focus-visible) { outline: 2px solid var(--fg); outline-offset: 3px; border-radius: 2px; }
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+    // Up and down goes on scrolling the page, all else moves the window.
+    touch-action: pan-y;
+
+    &:active { cursor: grabbing; }
+  }
+  // Solid, because the ground behind them may be anything from empty to black.
+  .stage-view__zoom { inset: var(--s-3) var(--s-3) auto auto; }
+  .stage-view__zoom button { background: var(--bg-raised); }
+  &__grid { position: absolute; inset: 0; pointer-events: none; }
+  &__line {
+    position: absolute;
+    inset-block: 0;
+    display: flex;
+    align-items: end;
+    padding: 0 0 var(--s-1) var(--s-1);
+    border-left: var(--hair) solid var(--line);
+    color: var(--fg-2);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    // Readable on whatever is drawn below.
+    > span { padding-inline: 3px; border-radius: 3px; background: var(--bg-overlay); color: var(--fg); }
+    &[data-zero] { border-color: var(--line-strong); }
+    &--across { inset: auto 0; align-items: start; padding: var(--s-1) 0 0 var(--s-1); border: 0; border-top: var(--hair) solid var(--line); }
+  }
+  &__mark {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    margin: -4.5px 0 0 -4.5px;
+    border: 1.5px solid var(--fg);
+    border-radius: 50%;
+    background: var(--bg);
+    box-shadow: 0 0 0 1px var(--bg);
+    pointer-events: none;
+  }
+  // A ring around the pixel, which itself stays free.
+  &__chosen {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    margin: -9px 0 0 -9px;
+    border: 1.5px solid var(--fg);
+    border-radius: 50%;
+    // Seen on ink, on paper and on orange.
+    box-shadow: 0 0 0 1.5px var(--bg), inset 0 0 0 1.5px var(--bg);
+    pointer-events: none;
+  }
+}
+
+.loupe {
+  // A mark on its edge reaches out of it, and the edge itself stands where the text begins.
+  overflow: visible;
+  width: 100%;
+  max-width: 260px;
+  color: var(--fg);
+
+  &__pixel { fill: var(--bg-raised); stroke: var(--line-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  &__part { fill: currentcolor; }
+  &__all { fill: currentcolor; opacity: 0.16; }
+  &__open { fill: currentcolor; opacity: 0.4; }
+  &__box { fill: none; stroke: var(--accent); stroke-width: 1; vector-effect: non-scaling-stroke; &[data-verdict='nothing'] { stroke: var(--line-strong); } }
+  &__point {
+    circle { fill: var(--accent); }
+    text { fill: var(--on-accent); font: 600 5.5px var(--font-mono); }
+  }
+}
+
+// ── What is true of the whole plane, below the picture that ends at its edge ──
+.whole {
+  display: grid;
+  gap: var(--s-6) var(--col-gap);
+  grid-column: 1 / -1;
+  margin-top: var(--s-5);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line-strong);
+  outline: none;
+  > * { min-width: 0; }
+  @include up($bp-lg) { grid-template-columns: 5fr 7fr; }
+
+  &__result,
+  &__told,
+  &__sample {
+    display: grid;
+    gap: var(--s-3);
+    align-content: start;
+    justify-items: start;
+    .t-body { max-width: 52ch; color: var(--fg-2); }
+    .t-h2 + .t-body { margin-top: var(--s-3); }
+    .figures { grid-template-columns: repeat(4, minmax(0, 1fr)); @include down($bp-sm) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  }
+  &__sample .button { margin-top: var(--s-3); }
+  &__formula { font: 500 1.125rem/1.4 var(--font-mono); overflow-wrap: anywhere; }
+  &__cost { color: var(--fg-2); }
+
+  &__spots { display: grid; gap: var(--s-4); justify-items: start; align-content: start; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  :is(th, td) { padding: 0 0 0 var(--s-3); border-bottom: 1px solid var(--line); font-weight: 400; text-align: right; white-space: nowrap; }
+  :is(th, td):first-child { padding-left: 0; text-align: left; }
+  thead th { padding-bottom: var(--s-2); color: var(--fg-2); }
+  td { font: 0.8125rem/1.5 var(--font-mono); }
+  tbody button { width: 100%; min-height: 44px; color: var(--fg); text-align: left; white-space: normal; }
+  @media (hover: hover) { tbody tr:hover { background: var(--bg-raised); } }
+  [data-chosen] { box-shadow: inset 0 -1px var(--fg); button { font-weight: 600; } }
+
+  &__spot {
+    display: grid;
+    gap: var(--s-4);
+    @include up($bp-lg) { grid-column: 1 / -1; }
+
+    dl { display: grid; gap: var(--s-4) var(--col-gap); @include up($bp-md) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    dt { color: var(--fg-2); overflow-wrap: anywhere; }
+    dd { margin-top: var(--s-2); max-height: 14lh; overflow: auto; font: 0.875rem/1.6 var(--font-mono); overflow-wrap: anywhere; }
+  }
+}
+
+@keyframes exact-appear { from { opacity: 0; } }

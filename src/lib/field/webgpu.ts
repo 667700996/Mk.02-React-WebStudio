@@ -33,10 +33,9 @@ function compileSimulation(device: GPUDevice, code: string) {
 type Pipelines = { compute: GPUComputePipeline; draw: GPURenderPipeline; fade: GPURenderPipeline };
 
 /**
- * Compiles every pipeline asynchronously. The async variants *reject* on a WGSL or pipeline
- * validation error — where the sync ones would hand back an invalid object and complain later,
- * out of band. Different engines compile WGSL with different compilers (Tint, Naga, WebKit's),
- * so this is the moment to find out, while the canvas can still go to WebGL2 instead.
+ * Compiles every pipeline asynchronously. The async variants *reject* on a WGSL or pipeline validation error — where the sync ones would
+ * hand back an invalid object and complain later, out of band. Different engines compile WGSL with different compilers (Tint, Naga,
+ * WebKit's), so this is the moment to find out, while the canvas can still go to WebGL2 instead.
  */
 async function compilePipelines(device: GPUDevice, format: GPUTextureFormat, simulation: string): Promise<Pipelines> {
   const pointsModule = device.createShaderModule({ code: points });
@@ -97,8 +96,8 @@ function seed(capacity: number) {
 }
 
 /**
- * Resolves to a renderer, or to null when WebGPU is absent or declines — in which case the
- * canvas is untouched (no context was taken) and WebGL2 can still have it.
+ * Resolves to a renderer, or to null when WebGPU is absent or declines — in which case the canvas is untouched (no context was taken) and
+ * WebGL2 can still have it.
  */
 export async function createWebGPURenderer(canvas: Canvas, capacity: number): Promise<FieldRenderer | null> {
   const gpu = (globalThis.navigator as Navigator | undefined)?.gpu;

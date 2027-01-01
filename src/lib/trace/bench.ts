@@ -1,13 +1,12 @@
 /**
  * # The bench
  *
- * Runs a visitor's shader on their GPU and shows its picture, or the picture of one of its lines.
- * The shader gives out the bits of its numbers into a texture of whole numbers, which every WebGL2
- * has, and a second pass turns them into something to look at. So the numbers themselves can be read
- * back, too, and laid beside the ones that the interpreter found for the same pixel.
+ * Runs a visitor's shader on their GPU and shows its picture, or the picture of one of its lines. The shader gives out the bits of its
+ * numbers into a texture of whole numbers, which every WebGL2 has, and a second pass turns them into something to look at. So the numbers
+ * themselves can be read back, too, and laid beside the ones that the interpreter found for the same pixel.
  *
- * Nobody knows beforehand how much work a shader is. It starts on a picture of few pixels, gets more
- * as long as they come in time, and never a second frame before the first is done.
+ * Nobody knows beforehand how much work a shader is. It starts on a picture of few pixels, gets more as long as they come in time, and
+ * never a second frame before the first is done.
  */
 
 import type { FieldTheme } from '../field/protocol.ts';
@@ -21,8 +20,8 @@ import type { Literal } from './numbers.ts';
 import { link, pause, pretends, TooSlow, uniformsOf } from './screen.ts';
 
 /**
- * Milliseconds from handing over a frame to finding it done: what is too long, and what leaves room
- * for more pixels. The page looks once per frame of the screen, so a quick one takes that long, too.
+ * Milliseconds from handing over a frame to finding it done: what is too long, and what leaves room for more pixels. The page looks once
+ * per frame of the screen, so a quick one takes that long, too.
  */
 const TOO_LONG = 40;
 const ROOM = 19;
@@ -110,7 +109,6 @@ export type View = {
   ask: Ask | 'edges';
   /** How often the line may have run before its value is taken. */
   round: number | null;
-  /** Its size, if it is a value. */
   size: number;
   /** A part of the picture instead of all of it: up to `split`, a share of the canvas, in 32 bits, and beyond it in 48. */
   loupe?: { part: Part; split: number };
@@ -118,18 +116,27 @@ export type View = {
 /** Four numbers of one pixel, or null if the line never ran there. */
 export type Heard = number[] | null;
 
+/**
+ * The first complaint of the browser's own compiler, whose lines are the visitor's. It puts the word that it stumbled over in front, and
+ * after a directive that word is the end of the line.
+ */
+export function complaintOf(error: unknown): string {
+  const [, line, said] = /ERROR: \d+:(\d+): ([^]+?)(?=(?:ERROR|WARNING): |$)/.exec(String((error as Error)?.message)) ?? [];
+  const words = said?.replace(/^'\s*' : /, '').replace(/[\s\0]+/g, ' ').trim();
+  return words ? `This GPU’s own compiler refused line ${line}: ${words}.` : 'This GPU’s own compiler refused it.';
+}
+
 export type Bench = {
   /** Pixels of the picture, across and up. */
   readonly size: [number, number];
   /**
-   * Takes a shader. Rejects with what the driver says if it will not have it. False if another came in between, or it was
-   * called off. `again`: it is as much work as the last one.
+   * Takes a shader. Rejects with what the driver says if it will not have it. False if another came in between, or it was called off.
+   * `again`: it is as much work as the last one.
    */
   take(fragment: Fragment, again?: boolean): Promise<boolean>;
-  /** Calls off whatever is still being taken. */
   cancel(): void;
-  /** Lets a number of the shader loose, so that `turn` need not wait for a new program. */
-  loosen(literal: Literal): Promise<void>;
+  /** Lets a number of the shader loose, so that `turn` need not wait for a new program. `next`: of this one, which then is in force. */
+  loosen(literal: Literal, next?: Fragment): Promise<void>;
   /** Puts in force a text that differs in that number only. */
   turn(fragment: Fragment, literal: Literal): Promise<unknown>;
   /** Listens to one line, or to none. */
@@ -309,10 +316,10 @@ export function createBench(canvas: HTMLCanvasElement, onRange: (low: number, hi
     cancel() {
       turn += 1;
     },
-    async loosen(literal) {
+    async loosen(literal, next = fragment!) {
       const [mine, before] = [++hearing, fragment!];
-      turned = literal;
-      const making = program(overhear(before, null, literal)).catch(() => null);
+      [fragment, turned] = [next, literal];
+      const making = program(overhear(next, null, literal)).catch(() => null);
       loosening = making;
       const made = await making;
       if (mine !== hearing) return void drop(made);

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from 'react';
 import { firstAttempt, nextAttempt, type Attempt } from '@/lib/field/attempts';
-import type { FieldApi, Simulation } from '@/lib/field/backend';
+import { lendEar, type Asked } from '@/lib/field/asking';
+import type { FieldApi } from '@/lib/field/backend';
 import { initialTier } from '@/lib/field/governor';
 import type { FieldInit, FieldSize, FromField, ToField } from '@/lib/field/protocol';
 import { followTheme, readTheme } from '@/lib/fieldTheme';
@@ -28,7 +29,7 @@ function overrides(): { prefer?: FieldApi; mainThread: boolean } {
 }
 
 /** The flow in the page's link, checked and compiled, or none. The compiler is only fetched for one. */
-async function linkedFlow(): Promise<{ simulation: Simulation; hash: string } | undefined> {
+async function linkedFlow(): Promise<Asked | undefined> {
   const { hash } = window.location;
   if (!hasFlow()) return undefined;
   try {
@@ -87,14 +88,37 @@ export default function Field() {
       latest.forEach((message) => next(message));
     };
 
-    /** What came with the link. Whether it is in force the field says, once it runs. */
-    let flow: Awaited<ReturnType<typeof linkedFlow>>;
+    /** What came with the link or was asked for later. Whether it is in force the field says, once it runs. */
+    let flow: Asked | undefined;
+    /** The one before it, and who waits to hear what became of the new one. */
+    let turn = 0;
+    let asking: { before: Asked | undefined; answer: (taken: boolean) => void } | null = null;
+    const settle = (taken: boolean) => {
+      if (asking && !taken) flow = asking.before;
+      init!.simulation = flow?.simulation;
+      publishGuestFlow(flow?.hash || null);
+      asking?.answer(taken);
+      asking = null;
+    };
+    const ask = (asked: Asked) => new Promise<boolean>((answer) => {
+      if (!transport) return answer(false);
+      turn += 1;
+      asking?.answer(false);
+      asking = { before: asking ? asking.before : flow, answer };
+      flow = asked;
+      init!.simulation = asked.simulation; // Also for a canvas that has to begin again meanwhile.
+      transport({ type: 'flow', turn, simulation: asked.simulation });
+    });
     const receiver = (from: Attempt) => (message: FromField) => {
       if (disposed || from !== attempt) return;
       switch (message.type) {
         case 'ready':
           host.dataset.state = 'ready';
-          publishGuestFlow(message.guest && flow ? flow.hash : null);
+          if (!message.guest) flow = undefined;
+          settle(Boolean(message.guest));
+          break;
+        case 'flow':
+          if (message.turn === turn) settle(message.taken);
           break;
         case 'stats':
           publishFieldStats(message.stats);
@@ -126,6 +150,8 @@ export default function Field() {
       delete host!.dataset.state;
       publishFieldStats(null);
       if (!next) {
+        asking?.answer(false);
+        asking = null;
         host!.dataset.state = 'unsupported';
         host!.replaceChildren();
       } else if (next.thread === 'worker') startInWorker(next);
@@ -225,16 +251,25 @@ export default function Field() {
         pending = null;
       };
       const onPointerMove = (event: PointerEvent) => {
-        if (event.pointerType === 'touch') return;
         pending = event;
         pointerFrame ||= requestAnimationFrame(flushPointer);
       };
-      const onPointerOut = (event: PointerEvent) => {
-        if (event.relatedTarget || !inside) return;
+      /** A finger that is lifted, or with which the browser scrolls from now on, is gone. */
+      const onLeave = () => {
+        cancelAnimationFrame(pointerFrame);
+        [pending, pointerFrame] = [null, 0];
+        if (!inside) return;
         inside = false;
         send({ type: 'pointer', x: 0.5, y: 0.5, inside: false });
       };
+      const onFingerUp = (event: PointerEvent) => event.pointerType === 'touch' && onLeave();
+      const onPointerOut = (event: PointerEvent) => {
+        if (!event.relatedTarget && event.pointerType !== 'touch') onLeave();
+      };
       window.addEventListener('pointermove', onPointerMove, { passive: true });
+      window.addEventListener('pointerdown', onPointerMove, { passive: true });
+      window.addEventListener('pointerup', onFingerUp);
+      window.addEventListener('pointercancel', onLeave);
       document.addEventListener('pointerout', onPointerOut);
 
       teardown.push(() => {
@@ -247,15 +282,19 @@ export default function Field() {
         reducedQuery.removeEventListener('change', syncMotion);
         unsubscribeMotion();
         window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerdown', onPointerMove);
+        window.removeEventListener('pointerup', onFingerUp);
+        window.removeEventListener('pointercancel', onLeave);
         document.removeEventListener('pointerout', onPointerOut);
       });
     };
 
-    teardown.push(followFlowLinks());
+    teardown.push(followFlowLinks(), lendEar(ask));
     const cancelIdle = whenIdle(() => void boot());
 
     return () => {
       disposed = true;
+      asking?.answer(false);
       cancelIdle();
       transport = null;
       teardown.forEach((run) => run());

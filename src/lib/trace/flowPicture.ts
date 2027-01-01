@@ -1,6 +1,6 @@
 /**
- * A flow as a shader of its own, for the page that debugs any. `glsl` is what moves the particles:
- * the noise, the potential and the curl are taken from it word for word.
+ * A flow as a shader of its own, for the page that debugs any. `glsl` is what moves the particles: the noise, the potential and the curl
+ * are taken from it word for word.
  */
 export function asPicture(glsl: string): string {
   return `// The flow of the field, seen from above. Its height is the potential, and the

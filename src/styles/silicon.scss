@@ -1,0 +1,229 @@
+@use 'mixins' as *;
+@use 'lab';
+
+// ── Silicon: a chip as text, at work, and on trial ──────────
+.silicon {
+  display: grid;
+  gap: var(--s-5) var(--col-gap);
+
+  > * { min-width: 0; }
+  @include up($bp-lg) {
+    grid-template-columns: 5fr 7fr;
+    grid-template-rows: auto auto 1fr;
+
+    &__intro,
+    &__text,
+    &__verdict { grid-column: 1; }
+    &__stage { grid-area: 1 / 2 / 3 / 3; }
+    &__bench { grid-area: 3 / 2; }
+  }
+  // On a narrow page the picture comes first, and the answer before the text that it is about.
+  @include down($bp-lg) { &__stage { order: -4; } &__verdict { order: -3; } &__intro { order: -2; } }
+
+  &__intro,
+  &__text { display: grid; gap: var(--s-3); align-content: start; }
+  &__text { margin-top: calc(-1 * var(--s-3)); }
+  &__about { max-width: 60ch; min-height: 3lh; color: var(--fg-2); }
+  &__wrong { min-height: 1lh; color: var(--fg); }
+
+  &__verdict {
+    display: grid;
+    gap: var(--s-3);
+    align-content: start;
+    transition: opacity var(--dur-2) var(--ease-standard);
+
+    &[data-stale='all'],
+    &[data-stale='below'] > :is(.figures, .claims) { opacity: 0.35; }
+    > .claims { margin-bottom: var(--s-2); }
+    > .t-body { max-width: 52ch; min-height: 3lh; color: var(--fg-2); }
+  }
+
+  :is(&__stage, &__bench) { transition: opacity var(--dur-2) var(--ease-standard); &[data-stale] { opacity: 0.35; } }
+  &__stage .stage-view { height: clamp(300px, 47vh, 620px); @include down($bp-sm) { height: auto; aspect-ratio: 5 / 4; } }
+  &__bench[hidden] { display: none; }
+  &__bench { display: grid; gap: var(--s-4); align-content: start; }
+  &__controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+  &__because { min-height: 5lh; .t-body { max-width: 60ch; color: var(--fg-2); } strong { color: var(--fg); font-weight: 500; } }
+}
+
+.because { display: grid; justify-items: start; gap: var(--s-3); }
+p.because { display: block; }
+.because__set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+
+  input {
+    width: 14ch;
+    height: 40px;
+    padding-inline: var(--s-3);
+    border: 0;
+    border-radius: var(--radius-s);
+    background: var(--bg-raised);
+    box-shadow: inset 0 0 0 1px var(--line-strong);
+    font: 0.8125rem var(--font-mono);
+
+    &[aria-invalid='true'] { box-shadow: inset 0 0 0 1px var(--accent); }
+  }
+}
+
+// The coloured text and the field over it have the same letters at the same places.
+.code-field {
+  // As many lines as there is room for, and none of them cut in half: what is scrolled starts below the edge and ends at it.
+  --line-height: calc(0.8125rem * 1.65);
+  height: calc(round(down, clamp(228px, 41vh - 32px, 430px), var(--line-height)) + var(--s-4) + 2px);
+  scroll-padding: var(--s-4);
+  border-radius: var(--radius-m);
+  border: 1px solid var(--line);
+  background: var(--bg-raised);
+  position: relative;
+  overflow: auto;
+  overscroll-behavior: contain;
+
+  // There is more below. At the end of the text nothing stands in the fade.
+  &::after {
+    content: '';
+    position: sticky;
+    bottom: 0;
+    left: 0;
+    display: block;
+    height: var(--s-5);
+    margin-top: calc(-1 * var(--s-5));
+    background: linear-gradient(transparent, var(--bg-raised));
+    pointer-events: none;
+  }
+
+  &:focus-within { border-color: var(--line-strong); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+  &__sheet { display: grid; width: max-content; min-width: 100%; min-height: 100%; }
+  pre,
+  textarea {
+    grid-area: 1 / 1;
+    margin: 0;
+    padding: var(--s-4) var(--s-4) var(--s-5);
+    border: 0;
+    font: 0.8125rem/1.65 var(--font-mono);
+    letter-spacing: 0;
+    tab-size: 2;
+    white-space: pre;
+  }
+  pre { color: var(--fg); pointer-events: none; }
+  textarea {
+    min-width: 100%;
+    background: none;
+    color: transparent;
+    caret-color: var(--accent);
+    outline: none;
+    overflow: hidden;
+    resize: none;
+
+    // On a phone, letters under 16 px make the page jump closer when the field is touched.
+    @media (pointer: coarse) { touch-action: manipulation; }
+  }
+
+  .is-word { font-weight: 600; }
+  .is-number { color: var(--fg-2); }
+  .is-comment { color: var(--fg-3); }
+  .is-lit { background: var(--accent-soft); }
+  .is-wrong { text-decoration: underline wavy var(--accent); text-underline-offset: 4px; }
+}
+
+.claims {
+  display: grid;
+  max-height: 260px;
+  overflow: auto;
+
+  li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s-1) var(--s-3);
+    padding-block: var(--s-2);
+    border-top: 1px solid var(--line);
+
+    // A round mark, full once there is a proof.
+    &::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      box-shadow: inset 0 0 0 1.5px var(--fg-3);
+    }
+    &[data-verdict='proven']::before { background: var(--fg); box-shadow: none; }
+    &[data-verdict='broken']::before { background: var(--accent); box-shadow: none; }
+    > span { grid-column: 2; color: var(--fg-2); }
+    button { grid-area: 1 / 3 / 3 / 4; }
+  }
+
+  code { font: 0.8125rem/1.5 var(--font-mono); overflow-wrap: anywhere; span { color: var(--fg-3); } }
+}
+
+// One line for each name and one column for each tick, drawn as on the screen of a logic analyser.
+.waves {
+  // How wide a tick is depends on the room that there is, and is measured.
+  --cell: 34px;
+  max-height: 420px;
+  padding-bottom: var(--s-2);
+  font: 0.75rem/1 var(--font-mono);
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-left: 14ch;
+
+  &[data-scrolled] [role='rowheader'],
+  &[data-scrolled] [role='columnheader']:first-child { box-shadow: 1px 0 var(--line-strong); }
+
+  &__row {
+    display: grid;
+    grid-template-columns: 14ch repeat(var(--ticks), minmax(var(--cell), 1fr));
+    width: max-content;
+    min-width: 100%;
+
+    > [role='rowheader'],
+    > [role='columnheader']:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      align-content: center;
+      padding-right: var(--s-3);
+      background: var(--bg);
+      color: var(--fg-2);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    &.is-input > [role='rowheader'] { color: var(--fg); font-weight: 600; }
+    &.is-output { box-shadow: 0 -1px var(--line); }
+  }
+
+  button { width: 100%; height: 32px; color: var(--fg-2); font: inherit; font-variant-numeric: tabular-nums; }
+  &__row--ticks {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--bg);
+    span { scroll-snap-align: start; }
+    button { height: 28px; color: var(--fg-3); &[aria-current] { color: var(--fg); font-weight: 600; box-shadow: inset 0 -2px var(--fg); } }
+  }
+
+  [role='gridcell'] {
+    position: relative;
+    // A little of the next cell is covered, so that the lines meet.
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 7px -1px 7px 0;
+      border: 0 solid var(--fg-3);
+    }
+    &.is-high::before { border-top-width: 1.5px; background: linear-gradient(color-mix(in srgb, var(--fg) 10%, transparent), transparent); border-color: var(--fg); }
+    &.is-low::before { border-bottom-width: 1.5px; }
+    &.is-word::before { border-block-width: 1px; border-color: var(--line-strong); }
+    &[data-changed]::before { border-left-width: 1.5px; }
+    &[data-out] { text-decoration: line-through; &.is-bit { opacity: 0.4; } }
+    &[data-now] { background: color-mix(in srgb, var(--fg) 5%, transparent); }
+    &[data-lit] { color: var(--fg); font-weight: 600; &::before { border-color: var(--accent); background: var(--accent-soft); } }
+    &[aria-selected='true'] { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
+    @include hover { &:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) 9%, transparent); } }
+  }
+}

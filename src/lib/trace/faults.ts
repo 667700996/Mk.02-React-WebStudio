@@ -1,10 +1,9 @@
 /**
  * # Faults
  *
- * The simulation exists twice, in GLSL and in WGSL, and the two must move every particle alike.
- * How good is that check? This module breaks the WGSL on purpose, one token at a time, and hunts
- * for a particle that gives the fault away. A case that does is then shrunk, and both programs are
- * traced on it to find the first number that differs.
+ * The simulation exists twice, in GLSL and in WGSL, and the two must move every particle alike. How good is that check? This module
+ * breaks the WGSL on purpose, one token at a time, and hunts for a particle that gives the fault away. A case that does is then shrunk,
+ * and both programs are traced on it to find the first number that differs.
  */
 
 import { restingPointer } from '../field/pointer.ts';

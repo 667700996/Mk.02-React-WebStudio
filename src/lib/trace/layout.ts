@@ -1,10 +1,9 @@
 /**
  * # Drawing a graph
  *
- * Places a few thousand nodes so that the shape of a computation shows. Across: how many operations
- * lie between a node and the inputs, so work runs from left to right. Down: each node near those it
- * is computed from and those that use it, found by letting every column settle against its
- * neighbours, forth and back, a few times over.
+ * Places a few thousand nodes so that the shape of a computation shows. Across: how many operations lie between a node and the inputs, so
+ * work runs from left to right. Down: each node near those it is computed from and those that use it, found by letting every column
+ * settle against its neighbours, forth and back, a few times over.
  */
 
 import type { GraphNode } from '../shader/graph.ts';

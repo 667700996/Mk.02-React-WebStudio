@@ -4,9 +4,9 @@ const SEEN = 0.06;
 const RIM = 0.4;
 
 /**
- * Where on a picture most is to be seen: of all fields of so many pixels the one with the most
- * changes in it, and in that field the change nearest to its middle. Columns before `from` do not
- * count. Places are from 0 to 1, y up as the colours are. Null if nothing changes anywhere.
+ * Where on a picture most is to be seen: of all fields of so many pixels the one with the most changes in it, and in that field the
+ * change nearest to its middle. Columns before `from` do not count. Places are from 0 to 1, y up as the colours are. Null if nothing
+ * changes anywhere.
  */
 export function busiest(colours: ArrayLike<number>, width: number, height: number, from: number, field: number): { x: number; y: number } | null {
   const shown = (i: number) => Math.min(1, Math.max(0, colours[i]));

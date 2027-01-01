@@ -1,9 +1,8 @@
 /**
  * # The courtroom
  *
- * A trial runs a shader some twenty to seventy times, and nobody knows how long one run takes. So
- * edges are tried in a thread of their own, which compiles the text once more: what the compiler
- * makes of it holds functions, and those cannot be sent.
+ * A trial runs a shader some twenty to seventy times, and nobody knows how long one run takes. So edges are tried in a thread of their
+ * own, which compiles the text once more: what the compiler makes of it holds functions, and those cannot be sent.
  */
 
 import { compileFragment, type Moment } from '../shader/fragment.ts';

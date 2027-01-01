@@ -1,14 +1,14 @@
 /**
  * # Rewriting
  *
- * Copies a tree with some of it changed. Nothing in the original moves, so a trace taken from it
- * still points at the right places. What no rule changes is shared, not copied.
+ * Copies a tree with some of it changed. Nothing in the original moves, so a trace taken from it still points at the right places. What
+ * no rule changes is shared, not copied.
  */
 
 import type { Expr, Statement } from './ir.ts';
 
 /** Rebuilds an expression from the inside out; `rule` sees each part after its own parts are done. */
-export function rewrite(expr: Expr, rule: (expr: Expr) => Expr): Expr {
+function rewrite(expr: Expr, rule: (expr: Expr) => Expr): Expr {
   const each = (parts: Expr[]) => {
     const next = parts.map((part) => rewrite(part, rule));
     return next.every((part, i) => part === parts[i]) ? parts : next;

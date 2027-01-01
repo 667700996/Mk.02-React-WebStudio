@@ -8,7 +8,7 @@ import { solveSpring, springEasing, springs, type SpringName } from '@/lib/sprin
  *
  * The page receives finished CSS — the physics never ships to the browser.
  */
-export const compiledSprings = Object.fromEntries(
+const compiledSprings = Object.fromEntries(
   (Object.keys(springs) as SpringName[]).map((name) => [name, springEasing(springs[name])]),
 ) as Record<SpringName, ReturnType<typeof springEasing>>;
 

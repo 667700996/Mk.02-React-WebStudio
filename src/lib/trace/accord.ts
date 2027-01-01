@@ -1,11 +1,10 @@
 /**
  * # In accord
  *
- * One start, one visitor and 600 steps, run by every engine this browser has: the field's shader as it
- * is written, on the GPU through each API; the same shader in whole numbers (`exact.ts`), again through
- * each; and the processor. The first two drift from the processor within a few steps, since a GPU
- * rounds in its own way. The others may not differ from it in a single bit, here or on any other
- * device, so their result can be written down in advance. It is `RECORDED`.
+ * One start, one visitor and 600 steps, run by every engine this browser has: the field's shader as it is written, on the GPU through
+ * each API; the same shader in whole numbers (`exact.ts`), again through each; and the processor. The first two drift from the processor
+ * within a few steps, since a GPU rounds in its own way. The others may not differ from it in a single bit, here or on any other device,
+ * so their result can be written down in advance. It is `RECORDED`.
  */
 
 /// <reference types="@webgpu/types" />
@@ -24,7 +23,7 @@ import { compareStates, compileField, uniformsFor, type StepInput } from './twin
 export const CROWD = 4096;
 export const STEPS = 600;
 /** The checksum of all particles after the last step, worked out before any visitor came. */
-export const RECORDED = 0xdc62e2b2;
+export const RECORDED = 0x1e86a596;
 
 const f32 = Math.fround;
 const DT = f32(1 / 60);

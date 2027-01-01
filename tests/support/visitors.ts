@@ -172,3 +172,92 @@ export const RECORDED: Record<string, { width: number; height: number; pixels: n
     [160, 131, 0.7727742, 0.6641989, 1.08031],
   ] },
 };
+
+/** What `EVERYTHING` leaves out: directives, every loop, commas, matrices that are not square, packed bits, and numbers by eights and sixteens. */
+export const LANGUAGE = `#version 300 es
+#extension GL_OES_standard_derivatives : enable
+#pragma optimize(on)
+#line 1
+precision highp float;
+#if 010 == 8 && 0x10 == 16
+#define EIGHT 010
+#endif
+uniform vec2 u_resolution;
+out vec4 colour;
+
+const mat2x3 SHEAR = mat2x3(1.0, 0.5, 0.25, -0.5, 1.0, 0.125);
+
+float folded(vec2 p) {
+  float sum = 0.0;
+  int k = 0;
+  do {
+    k++;
+    p = abs(p) - 0.4, p *= 1.3;
+    if (p.x < p.y) continue;
+    sum += p.x / float(k);
+  } while (k < 6 && dot(p, p) < 9.0);
+  return sum;
+}
+
+void main() {
+  vec2 p = (2.0 * gl_FragCoord.xy - u_resolution) / u_resolution.y;
+  vec3 tilted = SHEAR * p;
+  mat3x2 back = transpose(SHEAR);
+  mat4x2 wide = back * mat4x3(mat2x4(outerProduct(vec4(p, 1.0, -0.5), p)));
+  float whole;
+  float part = modf(p.x * 3.7, whole);
+  for (int i = 0, j = EIGHT; i < j; i++, j -= 2) colour.r += float(i * j) * 0.01 + folded(p * float(i + 1)) * 0.05;
+  int n = 0x20;
+  while (n > 1) n /= 2, colour.g += 0.03 * float(n & 05);
+  n = 0;
+  for (;;) {
+    n++;
+    if (n > 4) break;
+    colour.b += wide[n - 1].y * 0.1;
+  }
+  uint bits = packHalf2x16(p * 0.37) ^ packSnorm2x16(tilted.zx * 0.5) ^ packUnorm2x16(abs(p) * 0.3);
+  vec2 seen = unpackUnorm2x16(bits) + unpackSnorm2x16(bits) + unpackHalf2x16(bits & 0x3fff3fffu);
+  colour.rgb += vec3(seen, part) * 0.25 + 0.05 * vec3(whole, back * tilted);
+  colour.a = (p.y > 0.0 ? (whole, 1.0) : 0.5);
+}
+`;
+
+/** Pixels of it, as above. */
+export const RECORDED_LANGUAGE: typeof RECORDED = {
+  'Apple M4, Metal': { width: 272, height: 170, pixels: [
+    [11, 7, 0.5893117, 0.275361, -0.1394085],
+    [48, 60, 0.5716214, 0.9345126, -0.2558657],
+    [85, 113, 0.659969, 0.5123675, -0.03637137],
+    [122, 166, 0.1199087, 0.1565033, 0.01907445],
+    [159, 49, 0.5554037, 0.08927627, -0.00167889],
+    [196, 102, 0.7249949, 0.2139795, 0.1827289],
+    [233, 155, 1.246439, 0.3418851, 0.2030882],
+    [270, 38, 1.277667, 0.478793, 0.06842488],
+    [35, 91, 0.4741952, 0.003435627, -0.1658423],
+    [72, 144, 0.7429076, 0.2721371, -0.14104],
+    [109, 27, 0.3161726, 0.02189279, -0.03008399],
+    [146, 80, 0.2034078, 0.1607487, 0.1236802],
+    [183, 133, 0.3007107, 0.2127082, 0.1133959],
+    [220, 16, 1.155999, 0.3243096, 0.1104419],
+    [257, 69, 1.126021, 0.3148314, -0.02088045],
+    [22, 122, 1.074306, -0.02463316, -0.3071337],
+  ] },
+  'SwiftShader': { width: 351, height: 219, pixels: [
+    [11, 7, 0.6210721, 0.2847024, -0.1701711],
+    [48, 60, 0.4787154, 0.3286211, -0.1318362],
+    [85, 113, 0.9755253, 0.2938634, -0.04170917],
+    [122, 166, 0.4054105, 0.1978438, -0.14979],
+    [159, 0, 0.3888322, 0.3669847, -0.09485595],
+    [196, 53, 0.2812391, 0.06587177, 0.1732501],
+    [233, 106, 0.4850261, 0.06534971, 0.2431482],
+    [270, 159, 0.9812992, 0.5843007, 0.1148384],
+    [307, 212, 1.138119, 0.4728878, 0.2883207],
+    [344, 46, 1.267694, 0.4564842, 0.03783153],
+    [30, 99, 0.8136115, 0.0673226, -0.3187229],
+    [67, 152, 0.518781, 0.04044648, -0.1865242],
+    [104, 205, 0.8354456, 0.2068003, -0.002533369],
+    [141, 39, 0.3170708, 0.009806708, -0.03155503],
+    [178, 92, 0.2817749, 0.1439689, 0.0286227],
+    [215, 145, 0.3795709, 0.5432612, 0.1405925],
+  ] },
+};

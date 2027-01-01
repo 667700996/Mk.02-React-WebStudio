@@ -1,17 +1,16 @@
 /**
  * # Field loop
  *
- * Owns time. It turns protocol messages into renderer calls, drives frames from
- * `requestAnimationFrame` (available inside workers too), feeds every frame interval to the
- * quality governor, and reports what it measured. It has no idea which thread it is on, nor
- * which GPU API it is drawing with — the worker entry and the main-thread fallback both hand
- * it a canvas and a way to reply, and the backend is chosen behind an interface.
+ * Owns time. It turns protocol messages into renderer calls, drives frames from `requestAnimationFrame` (available inside workers too),
+ * feeds every frame interval to the quality governor, and reports what it measured. It has no idea which thread it is on, nor which GPU
+ * API it is drawing with — the worker entry and the main-thread fallback both hand it a canvas and a way to reply, and the backend is
+ * chosen behind an interface.
  *
- * Its dependencies — the renderer factory and the frame scheduler — are injectable, so the
- * whole message-handling state machine runs in Node under test with a fake GPU and a fake clock.
+ * Its dependencies — the renderer factory and the frame scheduler — are injectable, so the whole message-handling state machine runs in
+ * Node under test with a fake GPU and a fake clock.
  */
 
-import type { FieldRenderer } from './backend.ts';
+import type { FieldRenderer, Simulation } from './backend.ts';
 import { createGovernor, tiers } from './governor.ts';
 import type { FieldInit, FieldSize, FieldStats, FieldThread, FromField, ToField } from './protocol.ts';
 import { unreachable } from './protocol.ts';
@@ -129,15 +128,14 @@ function drive(gl: FieldRenderer, init: FieldInit, guest: boolean, emit: (messag
   let windowIntervals: number[] = [];
 
   /**
-   * Trails are a sum of deposits, so how dark the field reads depends on particles per unit of
-   * screen, not on the particle count. Ink per particle falls as density^¾ rises — between keeping
-   * total ink constant (exponent 1) and letting finer grain read slightly richer — so a phone and a
-   * desktop, or the lowest tier and the highest, show the same quiet image at different grain.
+   * Trails are a sum of deposits, so how dark the field reads depends on particles per unit of screen, not on the particle count. Ink per
+   * particle falls as density^¾ rises — between keeping total ink constant (exponent 1) and letting finer grain read slightly richer — so
+   * a phone and a desktop, or the lowest tier and the highest, show the same quiet image at different grain.
    */
   const applyInk = () => {
     const area = Math.max(1, size.width * size.height);
     const density = tiers[governor.tier].particles / area;
-    gl.setOpacity(Math.min(0.2, 0.11 * Math.pow(REFERENCE_DENSITY / density, 0.75)));
+    gl.setOpacity(Math.min(0.34, 0.2 * Math.pow(REFERENCE_DENSITY / density, 0.75)));
   };
 
   const applySize = () => {
@@ -259,6 +257,19 @@ function drive(gl: FieldRenderer, init: FieldInit, guest: boolean, emit: (messag
   };
   let ended = false;
 
+  let turn = 0;
+  const enact = (simulation: Simulation, mine: number) => {
+    turn = mine;
+    gl.prepare(simulation).then((commit) => {
+      if (ended || mine !== turn) return; // A GPU may take longer over one flow than over the next.
+      commit();
+      if (reduced || resting) stillSoon();
+      emit({ type: 'flow', turn, taken: true });
+    }, () => {
+      if (!ended && mine === turn) emit({ type: 'flow', turn, taken: false });
+    });
+  };
+
   const end = () => {
     ended = true;
     stop();
@@ -317,6 +328,9 @@ function drive(gl: FieldRenderer, init: FieldInit, guest: boolean, emit: (messag
             stop();
             if (!drawn) still();
           } else start();
+          return;
+        case 'flow':
+          enact(message.simulation, message.turn);
           return;
         case 'visible':
           visible = message.visible;

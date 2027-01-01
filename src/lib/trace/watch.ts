@@ -1,13 +1,12 @@
 /**
  * # A stop that is foretold
  *
- * A debugger stops a program where a condition holds. Here the condition is a line of the shader,
- * written by the visitor in the shader's own words, and it is asked of every particle in every frame.
+ * A debugger stops a program where a condition holds. Here the condition is a line of the shader, written by the visitor in the shader's
+ * own words, and it is asked of every particle in every frame.
  *
- * The program is a simulation, so there is no need to wait and see. A second copy of the twin runs ahead
- * of the first, up to ten seconds, until the condition comes true for a particle. The page then says when
- * that will be, where, and for which one, and lets the field run into it. Only the visitor cannot be
- * foretold: when the pointer moves, the lookout starts again from the present.
+ * The program is a simulation, so there is no need to wait and see. A second copy of the twin runs ahead of the first, up to ten seconds,
+ * until the condition comes true for a particle. The page then says when that will be, where, and for which one, and lets the field run
+ * into it. Only the visitor cannot be foretold: when the pointer moves, the lookout starts again from the present.
  *
  * To count, a condition must *become* true: a particle for which it held a frame before does not stop anything.
  */
@@ -18,7 +17,7 @@ import { simulate } from '../field/wgsl.ts';
 import { compileGlsl } from '../shader/glsl.ts';
 import { interpret } from '../shader/interpret.ts';
 import { describeType, type, type Expr, type Shader, type Statement, type Variable } from '../shader/ir.ts';
-import { ShaderError, tokenize } from '../shader/lexer.ts';
+import { missingAtEnd, ShaderError, tokenize } from '../shader/lexer.ts';
 import { load } from '../shader/wasm.ts';
 import { compileWgsl } from '../shader/wgsl.ts';
 import { uniformsFor, type Language, type StepInput } from './twin.ts';
@@ -63,15 +62,17 @@ export function watchFor(condition: string, language: Language, source = languag
     const [, given] = /^stop is bool, its value (.+)$/.exec(said) ?? [];
     if (given?.endsWith('<bool>')) throw wrong('This has an answer for each component. Take one, as in unit.x > 0.5, or ask whether any(…) is true', 0);
     if (given) throw wrong('This is a number. Compare it with another, as in age > 0.5', 0);
-    throw wrong(said.replace(/^Expected ;, found/, 'Nothing more is expected here, but there is'), Math.max(0, error.column - 1 - HEADS[language].length));
+    const at = Math.max(0, error.column - 1 - HEADS[language].length);
+    const missing = at >= text.length && missingAtEnd(said, ';', text);
+    throw wrong(missing || said.replace(/^Expected ;, found/, 'Nothing more is expected here, but there is'), at);
   }
 }
 
 const stopIn = ({ entry }: Shader) => entry.body.find((each): each is Extract<Statement, { op: 'set' }> => each.op === 'set' && each.variable.name === 'stop')!;
 
 /**
- * The same program with its answer in the sign of the last number it stores. That number is the
- * particle's seed, which is never negative and never changes, so there is room for one more bit.
+ * The same program with its answer in the sign of the last number it stores. That number is the particle's seed, which is never negative
+ * and never changes, so there is room for one more bit.
  */
 export function signed(shader: Shader): Shader {
   const nowhere = { start: 0, end: 0 };
@@ -103,15 +104,12 @@ export type Lookout = {
   watch: Watch;
   /** The next time that the condition comes true, once it is known. */
   next: Sighting | null;
-  /** The last frame that has been looked at. */
   reach: number;
   /** Starts from a state and the input that leads to the frame after it, and looks at that frame. */
   start(state: Float32Array, input: StepInput, inside: boolean, particles: number): void;
-  /** Looks at one frame more. */
   advance(): void;
   /** The particles for which it holds in a frame, a 1 for each, if that frame is known. */
   at(frame: number): Uint8Array | undefined;
-  /** Drops what is known of the frames before one. */
   forget(frame: number): void;
 };
 

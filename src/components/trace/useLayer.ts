@@ -9,8 +9,8 @@ export type Trouble = 'offline' | 'unsupported' | 'broken';
 const REPORT_EVERY = 100;
 
 /**
- * What the map and the folds have in common. Each is fetched and made only when it is first asked for,
- * and until then somebody has to remember the moment, the theme and the size.
+ * What the map and the folds have in common. Each is fetched and made only when it is first asked for, and until then somebody has to
+ * remember the moment, the theme and the size.
  */
 export function useLayer() {
   const momentRef = useRef<Moment | null>(null);

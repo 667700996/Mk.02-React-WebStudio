@@ -6,9 +6,9 @@
  * programming and Docco — except nothing is written twice. The comments are the essay; the
  * site only typesets them. This page is rendered by the module it shows.
  *
- * Only comments at column 0 open a section. Indented comments belong to the code around them,
- * so a function is never split mid-body. Template literals are tracked, so a `//` line inside
- * an embedded shader is GLSL, not prose.
+ * Only comments at column 0 open a section. Those further in stay with the code around them, or
+ * stand beside it, as `src/lib/margin.ts` decides. Where the comments are is told by the parser that the site
+ * has for its own language, so a `//` line inside an embedded shader is GLSL, not prose.
  */
 
 export type Inline =
@@ -28,6 +28,8 @@ export type Section = {
   code: string;
   /** 1-based line number of the first line of `code`. */
   line: number;
+  /** Where `code` begins in the file. */
+  at: number;
 };
 
 /**
@@ -108,167 +110,52 @@ export function parseProse(lines: string[]): Block[] {
   return blocks;
 }
 
-/**
- * Just enough of a JavaScript lexer to know, at the end of each line, whether we are inside
- * a template literal. It understands strings, comments, regular-expression literals (by the
- * classic rule: a `/` that follows an operator or opening bracket starts a regex, unless it is
- * plainly a JSX tag), and `${…}` substitutions, which may nest templates of their own.
- */
-const REGEX_KEYWORDS = new Set(['return', 'typeof', 'case', 'in', 'of', 'void', 'yield', 'await', 'delete', 'instanceof', 'new', 'else', 'do']);
+/** Lines that are tooling, not prose: lint and compiler directives. */
+export const DIRECTIVE = /^\/\/\s*(?:\/|eslint|@ts-|prettier|#region|#endregion)/;
 
-export function createTemplateTracker() {
-  // A stack of contexts: 'code' inside `${…}` counts braces, so its closing `}` is recognised.
-  const stack: Array<{ kind: 'code'; depth: number } | { kind: 'template' }> = [{ kind: 'code', depth: 0 }];
-  let block = false; // Inside /* … */, which may span lines.
-  let previous = '('; // Last significant character: decides whether `/` is division or a regex.
-
-  const top = () => stack[stack.length - 1];
-
-  return {
-    /** Consumes one line; returns true if the line ends inside a template literal. */
-    feed(line: string) {
-      for (let i = 0; i < line.length; i++) {
-        const char = line[i];
-        const next = line[i + 1];
-        const context = top();
-
-        if (block) {
-          if (char === '*' && next === '/') {
-            block = false;
-            i++;
-          }
-          continue;
-        }
-
-        if (context.kind === 'template') {
-          if (char === '\\') i++;
-          else if (char === '`') {
-            stack.pop();
-            previous = ')';
-          } else if (char === '$' && next === '{') {
-            stack.push({ kind: 'code', depth: 0 });
-            previous = '(';
-            i++;
-          }
-          continue;
-        }
-
-        if (char === '/' && next === '/') break;
-        if (char === '/' && next === '*') {
-          block = true;
-          i++;
-          continue;
-        }
-        if (char === "'" || char === '"') {
-          for (i++; i < line.length && line[i] !== char; i++) if (line[i] === '\\') i++;
-          previous = ')';
-          continue;
-        }
-        // JSX: `</tag>` and `<Tag {...props} />` put a slash where the rule above expects a regex.
-        if (char === '/' && (line[i - 1] === '<' || next === '>')) {
-          previous = ')';
-          continue;
-        }
-        // Only a slash needs the look-behind, so the keyword scan runs once per slash, not per character.
-        if (char === '/' && (/[(,=:[!&|?{};+\-*%<>~^]/.test(previous) || REGEX_KEYWORDS.has(/(\w+)\s*$/.exec(line.slice(0, i))?.[1] ?? ''))) {
-          let inClass = false;
-          for (i++; i < line.length; i++) {
-            const c = line[i];
-            if (c === '\\') i++;
-            else if (c === '[') inClass = true;
-            else if (c === ']') inClass = false;
-            else if (c === '/' && !inClass) break;
-          }
-          previous = ')';
-          continue;
-        }
-        if (char === '`') {
-          stack.push({ kind: 'template' });
-          continue;
-        }
-        if (char === '{') context.depth++;
-        else if (char === '}') {
-          if (context.depth === 0 && stack.length > 1) {
-            stack.pop(); // Closes a `${…}`: back inside the enclosing template.
-            continue;
-          }
-          context.depth--;
-        }
-        if (!/\s/.test(char)) previous = /[\w$)\]]/.test(char) ? ')' : char;
-      }
-      return top().kind === 'template';
-    },
-  };
+/** The lines of a comment without the signs that make it one. */
+export function unwrap(comment: string): string[] {
+  if (comment.startsWith('//')) return [comment.replace(/^\/\/\s?/, '')];
+  const lines = comment.replace(/^\/\*\*?[ \t]?/, '').replace(/\s*\*\/$/, '').split('\n').map((line, i) => (i ? line.replace(/^\s*\*\s?/, '') : line));
+  return lines[0].trim() === '' ? lines.slice(1) : lines;
 }
 
-/** Lines that are tooling, not prose: lint and compiler directives. */
-const DIRECTIVE = /^\s*\/\/\s*(eslint|@ts-|prettier|#region|#endregion)/;
-
-export function parseLiterate(source: string): Section[] {
-  const lines = source.replace(/\r\n?/g, '\n').split('\n');
+/** `comments`: where they stand, as the parser of this site tells. Only it knows that a line inside an embedded shader is none. */
+export function parseLiterate(source: string, comments: readonly { at: number; end: number }[]): Section[] {
   const sections: Section[] = [];
-  let current: { prose: string[]; code: string[]; line: number } = { prose: [], code: [], line: 1 };
-  const tracker = createTemplateTracker();
-  let inTemplate = false;
+  let from = 0;
+  let prose: string[] = [];
+  /** Whether the comment before was one of those that end with their line. */
+  let isLine = false;
 
-  const close = () => {
-    let start = 0;
-    while (start < current.code.length && current.code[start].trim() === '') start++;
-    let end = current.code.length;
-    while (end > start && current.code[end - 1].trim() === '') end--;
-    const code = current.code.slice(start, end).join('\n');
-    if (current.prose.length || code) {
-      sections.push({ prose: parseProse(current.prose), code, line: current.line + start });
-    }
+  const close = (to: number) => {
+    const text = source.slice(from, to);
+    const at = from + /^(?:[ \t]*\n)*/.exec(text)![0].length;
+    const code = source.slice(at, to).trimEnd();
+    if (prose.length || code) sections.push({ prose: parseProse(prose), code, line: source.slice(0, at).split('\n').length, at });
+    prose = [];
   };
 
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const opensDoc = !inTemplate && /^\/\*\*?(?!\/)/.test(line);
-    const opensLine = !inTemplate && /^\/\/(?!\/)/.test(line) && !DIRECTIVE.test(line);
-
-    if (opensDoc || opensLine) {
-      // A new comment closes the previous section — unless that section has no code yet,
-      // in which case consecutive comments simply continue its prose.
-      if (current.code.some((codeLine) => codeLine.trim() !== '')) {
-        close();
-        current = { prose: [], code: [], line: i + 1 };
-      } else {
-        // Only blank lines since the last comment: drop them, and separate the two by a paragraph break.
-        current.code = [];
-        if (current.prose.length) current.prose.push('');
-      }
-
-      if (opensDoc) {
-        let j = i;
-        for (; j < lines.length; j++) {
-          const body = lines[j]
-            .replace(j === i ? /^\/\*\*?\s?/ : /^\s*\*(?!\/)\s?/, '')
-            .replace(/\s*\*\/\s*$/, '');
-          if (!(j === i && body.trim() === '') && !(lines[j].trim() === '*/')) current.prose.push(body);
-          if (/\*\//.test(lines[j])) break;
-        }
-        i = j;
-      } else {
-        for (; i < lines.length && /^\/\/(?!\/)/.test(lines[i]) && !DIRECTIVE.test(lines[i]); i++) {
-          current.prose.push(lines[i].replace(/^\/\/\s?/, ''));
-        }
-        i -= 1;
-      }
-      current.line = i + 2;
-      continue;
-    }
-
-    current.code.push(line);
-    inTemplate = tracker.feed(line);
+  for (const { at, end } of comments) {
+    const comment = source.slice(at, end);
+    const isAlone = (at === 0 || source[at - 1] === '\n') && /^[ \t]*(?:\n|$)/.test(source.slice(end, end + 80));
+    if (!isAlone || DIRECTIVE.test(comment)) continue;
+    const between = source.slice(from, at);
+    // A new comment closes the previous section — unless that section has no code yet, in which case consecutive comments simply continue
+    // its prose: on the next line the same paragraph, and after an empty line another one.
+    if (between.trim()) close(at);
+    else if (prose.length && !(isLine && comment.startsWith('//') && between === '\n')) prose.push('');
+    isLine = comment.startsWith('//');
+    prose.push(...unwrap(comment));
+    from = end;
   }
-  close();
+  close(source.length);
   return sections;
 }
 
 /** Plain-text summary statistics for a listing. */
 export function describeSource(source: string) {
-  const lines = source.split('\n');
+  const lines = source.replace(/\n$/, '').split('\n');
   const comment = lines.filter((line) => /^\s*(\/\/|\/\*|\*)/.test(line)).length;
   const blank = lines.filter((line) => line.trim() === '').length;
   return { lines: lines.length, code: lines.length - comment - blank, comment };

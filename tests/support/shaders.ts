@@ -1,6 +1,6 @@
 /**
- * Random shaders, each written in GLSL and in WGSL at once, for testing compilers against one
- * another. Every program is well typed and always terminates; none of them means anything.
+ * Random shaders, each written in GLSL and in WGSL at once, for testing compilers against one another. Every program is well typed and
+ * always terminates; none of them means anything.
  */
 import type { Random } from './property.ts';
 
@@ -32,7 +32,12 @@ export function randomShader(random: Random): { glsl: string; wgsl: string } {
     const known = scope.filter((entry) => entry.kind === kind);
     if (known.length && random() < 0.8) return pick(known);
     if (kind === 'b') return join([expr('f1', 1), expr('f1', 1)], ([a, b]) => `(${a} < ${b})`);
-    if (kind === 'u') return { ...both(`${Math.floor(random() * 2 ** 32)}u`), literal: true };
+    if (kind === 'u') {
+      const value = Math.floor(random() * 2 ** 32);
+      // Counted by tens, by sixteens, or by eights, which WGSL cannot.
+      const glsl = [`${value}u`, `0x${value.toString(16)}u`, `0${value.toString(8)}u`][value % 3];
+      return { glsl, wgsl: value % 3 === 1 ? glsl : `${value}u`, literal: true };
+    }
     // From a vector, so that the program never folds to a constant.
     const from = scope.filter((entry) => entry.kind === 'f4');
     if (random() < 0.5 && from.length) {

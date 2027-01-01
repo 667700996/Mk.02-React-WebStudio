@@ -1,20 +1,24 @@
 /**
- * # Macros
+ * # Macros and other directives
  *
- * Shaders in the wild begin with `#define`. This is the part of the preprocessor that they use:
- * macros with and without arguments, and `#if` with sums and comparisons of whole numbers. What a
- * macro stands for takes the place of its name, but says it is from there: a value computed inside
- * it is shown where the macro is used.
+ * Shaders in the wild begin with `#define`. This is the part of the preprocessor that they use: macros with and without arguments, and
+ * `#if` with sums and comparisons of whole numbers. What a macro stands for takes the place of its name, but says it is from there: a
+ * value computed inside it is shown where the macro is used.
+ *
+ * The other directives speak to a compiler, and here that is this one. What changes nothing is let through, and the rest is refused.
  */
 
 import { operate } from './interpret.ts';
 import type { Operator } from './ir.ts';
-import { ShaderError, tokenize, type Token } from './lexer.ts';
+import { DEEPEST, ShaderError, TOO_DEEP, tokenize, wholeOf, type Token } from './lexer.ts';
 
 type Macro = { params: string[] | null; body: Token[] };
 
 /** Macros can double themselves at every step. This is where that ends. */
 const MOST = 40_000;
+
+/** Extensions that WebGL 2 has made a part of the language: to ask for one changes nothing. */
+const BUILT_IN = /^GL_(?:OES_standard_derivatives|EXT_(?:shader_texture_lod|draw_buffers|frag_depth))$/;
 
 /** How strongly an operator of `#if` holds, and what it does. */
 const RANKS: Record<string, number> = { '||': 1, '&&': 2, '==': 3, '!=': 3, '<': 4, '>': 4, '<=': 4, '>=': 4, '+': 5, '-': 5, '*': 6, '/': 6, '%': 6 };
@@ -39,6 +43,8 @@ export function preprocess(source: string): Token[] {
   );
   const out: Token[] = [];
   let steps = 0;
+  /** Macros within macros, at the moment. */
+  let within = 0;
   /** For each `#if` around: whether its part counts, and whether an earlier one did. */
   const open: Array<{ on: boolean; done: boolean }> = [];
   const fail = (message: string, at: number): never => {
@@ -52,14 +58,21 @@ export function preprocess(source: string): Token[] {
     expand(tokenize(asked), [], { kind: 'name', text: '#if', start, end: start }, (token) => tokens.push(token));
     let at = 0;
     const no = (): never => fail('This condition cannot be read', start);
+    let depth = 0;
     function operand(): number {
+      if (++depth > DEEPEST) fail(TOO_DEEP, start);
+      const answer = part();
+      depth -= 1;
+      return answer;
+    }
+    function part(): number {
       const { kind, text: word } = tokens[at++] ?? no();
       if (word === '(') {
         const inner = sum(1);
         return tokens[at++]?.text === ')' ? inner : no();
       }
       if (kind === 'symbol') return word === '!' ? Number(!operand()) : word === '-' ? -operand() : word === '+' ? operand() : no();
-      return kind === 'name' ? 0 : kind === 'number' && Number.isInteger(Number(word)) ? Number(word) : no();
+      return kind === 'name' ? 0 : kind === 'number' && !Number.isNaN(wholeOf(word)) ? wholeOf(word) : no();
     }
     function sum(least: number): number {
       let left = operand();
@@ -99,11 +112,26 @@ export function preprocess(source: string): Token[] {
       if (tokens.some(({ kind }) => kind === 'directive')) fail('# and ## in a macro are not understood', start);
       macros.set(name, { params, body: tokens });
     } else if (word === 'undef') macros.delete(rest);
-    else if (!/^(version|extension|pragma|line)?$/.test(word)) fail(`#${word} is not understood`, start);
+    else if (word === 'extension') extension(rest, start);
+    else if (word === 'version') {
+      if (!/^300\s+es$/.test(rest)) fail(`#version ${rest} is another language than the one a browser takes here. Write #version 300 es, or leave it out`, start);
+      if (out.length) fail('#version has to come before everything else', start);
+    } else if (word === 'error') fail(`This shader refuses to be compiled: ${rest || 'it says #error'}`, start);
+    else if (word === 'include') fail('#include has no other file to read here. Paste its text in this place', start);
+    // A hint to some compiler, and line numbers for another text than this one.
+    else if (!/^(?:pragma|line)?$/.test(word)) fail(`#${word} is not a directive of GLSL`, start);
+  }
+
+  /** Of extensions a shader may only ask for what it can have, or say that it can do without. */
+  function extension(rest: string, start: number) {
+    const [, name = '', how = ''] = /^(\w+)\s*:\s*(require|enable|warn|disable)$/.exec(rest) ?? fail('Expected an extension and what to do with it, as in #extension GL_OES_standard_derivatives : enable', start);
+    if (name === 'all' && /^[re]/.test(how)) fail(`#extension all can be told to warn or to disable, not to ${how}`, start);
+    if (how === 'require' && !BUILT_IN.test(name)) fail(`This shader cannot do without ${name}, and there are no extensions here`, start);
   }
 
   /** Replaces macros in a list of tokens. `from`: where all of them are said to be, once one macro is around. */
   function expand(tokens: Token[], hidden: readonly string[], from: Token | null, give: (token: Token) => void) {
+    if (++within > DEEPEST) fail(TOO_DEEP, (from ?? tokens[0]).start);
     for (let i = 0; i < tokens.length; i++) {
       if (++steps > MOST) fail('These macros grow without end', (from ?? tokens[i]).start);
       const token = tokens[i];
@@ -143,6 +171,7 @@ export function preprocess(source: string): Token[] {
       expand(body, [...hidden, token.text], place, give);
       i = last;
     }
+    within -= 1;
   }
 
   expand(tokenize(source).filter(({ kind }) => kind !== 'comment'), [], null, (token) => out.push(token));

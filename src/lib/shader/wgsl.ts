@@ -1,10 +1,9 @@
 /**
  * # WGSL front end
  *
- * Reads one entry point of a WGSL module: a compute shader that updates a storage buffer of `vec4f`
- * in place, or a vertex or fragment shader that draws it. The uniform struct is laid out here by
- * WGSL's own alignment rules, so the byte offsets that `webgpu.ts` writes by hand can be checked
- * against the shader that reads them.
+ * Reads one entry point of a WGSL module: a compute shader that updates a storage buffer of `vec4f` in place, or a vertex or fragment
+ * shader that draws it. The uniform struct is laid out here by WGSL's own alignment rules, so the byte offsets that `webgpu.ts` writes by
+ * hand can be checked against the shader that reads them.
  */
 
 import type { Struct } from './expressions.ts';
@@ -16,6 +15,7 @@ const types: Record<string, Type> = {
   f32: type('f32'), i32: type('i32'), u32: type('u32'), bool: type('bool'),
   vec2f: type('f32', 2), vec3f: type('f32', 3), vec4f: type('f32', 4),
   vec2u: type('u32', 2), vec3u: type('u32', 3), vec4u: type('u32', 4), vec2i: type('i32', 2),
+  'vec2<bool>': type('bool', 2), 'vec3<bool>': type('bool', 3), 'vec4<bool>': type('bool', 4),
 };
 
 const typeNamed = (name: string) => (Object.hasOwn(types, name) ? types[name] : undefined);

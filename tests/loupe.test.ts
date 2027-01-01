@@ -1,51 +1,25 @@
 /**
- * Closer than 32 bits. The shader in pairs is read back by the site's own compiler and run with the
- * rounding of a GPU. It has to come to what the shader as it was written comes to in 64 bits, for
- * whatever a visitor may paste, and at places that floats cannot tell apart.
+ * Closer than 32 bits. The shader in pairs is read back by the site's own compiler and run with the rounding of a GPU. It has to come to
+ * what the shader as it was written comes to in 64 bits, for whatever a visitor may paste, and at places that floats cannot tell apart.
  */
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { compileFragment, invocationFor, type Moment } from '../src/lib/shader/fragment.ts';
+import { compileFragment, invocationFor } from '../src/lib/shader/fragment.ts';
 import { interpret } from '../src/lib/shader/interpret.ts';
 import type { Fragment } from '../src/lib/shader/ir.ts';
-import { pairOf, spelt } from '../src/lib/shader/pairs.ts';
-import { quicken } from '../src/lib/shader/quick.ts';
 import { rounded, unrounded } from '../src/lib/shader/rounding.ts';
-import { widen } from '../src/lib/shader/widen.ts';
 import { busiest } from '../src/lib/trace/busiest.ts';
 import { digitsOf, lossesOf, MOST } from '../src/lib/trace/digits.ts';
 import { underLoupe } from '../src/lib/trace/lens.ts';
-import { around, closer, CLOSEST, invocationThrough, onTheWay, pictured, placeOf, placesIn, seenAt, uniformsOf, WHOLE, type Part } from '../src/lib/trace/loupe.ts';
+import { around, closer, CLOSEST, invocationThrough, onTheWay, pictured, placeOf, placesIn, seenAt, WHOLE, type Part } from '../src/lib/trace/loupe.ts';
 import { SAMPLES } from '../src/lib/trace/samples.ts';
 import { forAll, gen, mulberry32 } from './support/property.ts';
 import { randomShader } from './support/shaders.ts';
 import { EVERYTHING } from './support/visitors.ts';
+import { apart, colourOf, inFull, inPairs, MOMENT } from './support/wide.ts';
 
 const HEAD = 'uniform vec2 u_resolution; uniform float u_time; out vec4 colour;\n';
-const MOMENT: Moment = { width: 200, height: 150, time: 3.7, frame: 3, pointer: { x: 90, y: 60 } };
-const TYPES = { f32: ['float', 'vec'], i32: ['int', 'ivec'], u32: ['uint', 'uvec'], bool: ['bool', 'bvec'] } as const;
-
-/** The widened shader, as a function from a pixel under the loupe to its colour. */
-function inPairs(fragment: Fragment, part = WHOLE) {
-  const { middle, step: [scale, across, up] } = uniformsOf(part, MOMENT.width, MOMENT.height);
-  const at = (i: number, letter: string, half: number) => `w_add(${pairOf(middle[i] + middle[i + 1])}, w_times(gl_FragCoord.${letter} - ${spelt(half)}, ${spelt(scale)}))`;
-  const ways = `vec2 w_across() { return ${at(0, 'x', across)}; }\nvec2 w_up() { return ${at(2, 'y', up)}; }`;
-  const wide = widen(fragment, invocationFor(fragment, MOMENT, 0, 0), ways);
-
-  const uniforms = fragment.uniforms.map(({ name, type: { scalar, size } }) => `uniform ${size > 1 ? TYPES[scalar][1] + size : TYPES[scalar][0]} ${name};`);
-  const text = (shown: string) => `${uniforms.join('\n')}\nout vec4 colour;\nconst uint w_nil = 0u;\n${wide}\nvoid main() { vec2 r, g, b, a; wide_main(r, g, b, a); colour = vec4(${shown}); }`;
-  const halves = ['r, g', 'b, a'].map((shown) => compileFragment(text(shown), true)).map((each) => [each, quicken(each)] as const);
-  return (x: number, y: number) => {
-    const found = halves.flatMap(([each, run]) => [...run(invocationFor(each, MOMENT, x, y)).colour]);
-    return [0, 2, 4, 6].map((i) => found[i] + found[i + 1]);
-  };
-}
-/** The same in 64 bits, as the interpreter has it. */
-const inFull = (fragment: Fragment, x: number, y: number, part = WHOLE) => unrounded(() => interpret(fragment, invocationThrough(fragment, MOMENT, part, [x, y], true)));
-const colourOf = ({ outputs }: ReturnType<typeof inFull>) => Object.values(outputs)[0] as number[];
-/** How far two colours are apart, for their size. */
-const apart = (a: readonly number[], b: readonly number[]) => Math.max(...a.map((v, i) => (Object.is(v, b[i]) || v === b[i] ? 0 : Math.abs(v - b[i]) / (1e-3 + Math.abs(b[i])))));
 
 const nearly = (fragment: Fragment, x: number, y: number) => Object.values(interpret(fragment, invocationFor(fragment, MOMENT, x, y)).outputs)[0] as number[];
 

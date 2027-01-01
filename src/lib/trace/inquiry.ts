@@ -1,8 +1,8 @@
 /**
  * # The inquiry
  *
- * Goes through the edges of one picture, the strongest of each part of it, and tries them in turn.
- * Whoever points at another edge gets that one tried, too. Another picture ends it all.
+ * Goes through the edges of one picture, the strongest of each part of it, and tries them in turn. Whoever points at another edge gets
+ * that one tried, too. Another picture ends it all.
  */
 
 import type { Moment } from '../shader/fragment.ts';

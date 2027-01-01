@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 import type { PixelWindow } from '@/lib/field/read';
 import { comparePictures, type PixelEvent } from '@/lib/trace/picture';
-import type { PixelReport } from '@/lib/trace/session';
+import type { PixelReport } from '@/lib/trace/pixel';
 import { count } from '@/lib/trace/annotate';
 
 const css = ([r, g, b, a]: readonly number[]) => (a ? `rgb(${(r / a) * 255} ${(g / a) * 255} ${(b / a) * 255} / ${a / 255})` : 'transparent');

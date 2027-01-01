@@ -1,15 +1,15 @@
 /**
  * # The rest of GLSL's functions
  *
- * The site's own shaders get by with fifteen built-in functions, and four engines know them. A shader
- * that somebody else wrote uses the others, too. They are known to the interpreter only, so each is
- * written once, here: what it takes, what it gives and how it is computed in 32 bits.
+ * The site's own shaders get by with fifteen built-in functions, and four engines know them. A shader that somebody else wrote uses the
+ * others, too. They are known to the interpreter only, so each is written once, here: what it takes, what it gives and how it is computed
+ * in 32 bits.
  *
- * Languages leave a GPU some freedom in all of these. What it makes of that is measured on the page:
- * the pixel's colour from here stands beside the one from the GPU.
+ * Languages leave a GPU some freedom in all of these. What it makes of that is measured on the page: the pixel's colour from here stands
+ * beside the one from the GPU.
  */
 
-import { sameType, type, type Type } from './ir.ts';
+import { matrix, sameType, type, type Type } from './ir.ts';
 import { rounded as f32 } from './rounding.ts';
 
 export type Values = readonly number[];
@@ -68,10 +68,39 @@ const bits = (from: 'f32' | 'i32' | 'u32', to: 'f32' | 'i32' | 'u32'): Known => 
 
 /** A matrix without one column and one row. */
 const without = (m: Values, n: number, column: number, row: number) => m.filter((_, i) => i % n !== row && Math.floor(i / n) !== column);
+const square = ({ size, columns }: Type) => columns !== undefined && columns ** 2 === size;
 const determinant = (m: Values): number => {
   const n = Math.sqrt(m.length);
   return n === 1 ? m[0] : m.slice(0, n).reduce((sum, v, row) => sum + (row % 2 ? -v : v) * determinant(without(m, n, 0, row)), 0);
 };
+
+/** The nearest whole number. The language leaves open where halves go: Apple’s GPU takes them away from 0, as here, and SwiftShader to the even side. */
+const nearest = (x: number) => Math.sign(x) * Math.floor(Math.abs(x) + 0.5);
+const nearestEven = (x: number) => { const low = Math.floor(x); return x - low === 0.5 ? low + (low % 2 ? 1 : 0) : Math.floor(x + 0.5); };
+
+/** Two numbers, each in half of the 32 bits of one. The first has the lower half. */
+const packed = (write: (x: number) => number): Known => ({
+  each: false,
+  gives: ([pair, ...more]) => (!more.length && pair && sameType(pair, type('f32', 2)) ? type('u32') : null),
+  run: ([low, high]) => [((write(low) & 0xffff) | (write(high) << 16)) >>> 0],
+});
+const unpacked = (read: (half: number) => number): Known => ({
+  each: false,
+  gives: ([bits, ...more]) => (!more.length && bits && sameType(bits, type('u32')) ? type('f32', 2) : null),
+  run: ([bits]) => [read(bits & 0xffff), read(bits >>> 16)],
+});
+/** A float of 16 bits: a sign, five bits for the power and ten for the rest. Below the smallest power the steps stay as they are. */
+function halfOf(x: number): number {
+  const [sign, size] = [x < 0 || Object.is(x, -0) ? 0x8000 : 0, Math.abs(x)];
+  if (Number.isNaN(x)) return 0x7e00;
+  if (size >= 65520) return sign | 0x7c00;
+  const power = Math.max(-14, Math.floor(Math.log2(size)));
+  return sign | ((power + 14) * 1024 + nearestEven(size / 2 ** (power - 10)));
+}
+function fromHalf(half: number): number {
+  const [sign, power, rest] = [half >> 15 ? -1 : 1, (half >> 10) & 31, half & 1023];
+  return sign * (power === 31 ? (rest ? NaN : Infinity) : power ? (1024 + rest) * 2 ** (power - 25) : rest * 2 ** -24);
+}
 
 const whole = (compute: (...parts: number[]) => number, takes: number, broad: number[] = []) => (['i32', 'u32'] as const).map((scalar) => each(takes, compute, broad, scalar));
 
@@ -92,9 +121,8 @@ export const LIBRARY: Readonly<Record<string, readonly Known[]>> = {
   sign: [each(1, Math.sign), ...whole(Math.sign, 1)],
   ceil: [each(1, Math.ceil)],
   trunc: [each(1, Math.trunc)],
-  // The language leaves open where halves go. Apple’s GPU takes them away from 0, as here, and SwiftShader to the even side.
-  round: [each(1, (x) => Math.sign(x) * Math.floor(Math.abs(x) + 0.5))],
-  roundEven: [each(1, (x) => { const low = Math.floor(x); return x - low === 0.5 ? low + (low % 2 ? 1 : 0) : Math.floor(x + 0.5); })],
+  round: [each(1, nearest)],
+  roundEven: [each(1, nearestEven)],
   asinh: [each(1, (x) => f32(Math.asinh(x)))],
   acosh: [each(1, (x) => f32(Math.acosh(x)))],
   atanh: [each(1, (x) => f32(Math.atanh(x)))],
@@ -105,6 +133,12 @@ export const LIBRARY: Readonly<Record<string, readonly Known[]>> = {
   floatBitsToUint: [bits('f32', 'u32')],
   intBitsToFloat: [bits('i32', 'f32')],
   uintBitsToFloat: [bits('u32', 'f32')],
+  packUnorm2x16: [packed((x) => nearest(f32(Math.min(Math.max(x, 0), 1) * 65535)))],
+  packSnorm2x16: [packed((x) => nearest(f32(Math.min(Math.max(x, -1), 1) * 32767)))],
+  packHalf2x16: [packed(halfOf)],
+  unpackUnorm2x16: [unpacked((half) => f32(half / 65535))],
+  unpackSnorm2x16: [unpacked((half) => Math.max(f32(((half << 16) >> 16) / 32767), -1))],
+  unpackHalf2x16: [unpacked(fromHalf)],
   radians: [each(1, (x) => f32(x * f32(Math.PI / 180)))],
   degrees: [each(1, (x) => f32(x * f32(180 / Math.PI)))],
   mod: [each(2, (x, y) => f32(x - f32(y * Math.floor(f32(x / y)))), [1])],
@@ -130,13 +164,13 @@ export const LIBRARY: Readonly<Record<string, readonly Known[]>> = {
   matrixCompMult: [{ each: true, gives: ([a, b, ...more]) => (!more.length && a?.columns && b && sameType(a, b) ? a : null), run: (a, b) => a.map((v, i) => f32(v * b[i])) }],
   outerProduct: [{
     each: false,
-    gives: ([a, b, ...more]) => (!more.length && a?.scalar === 'f32' && a.size > 1 && !a.columns && b && sameType(a, b) ? { ...type('f32', a.size ** 2), columns: a.size } : null),
+    gives: ([a, b, ...more]) => (!more.length && a?.scalar === 'f32' && a.size > 1 && !a.columns && b?.scalar === 'f32' && b.size > 1 && !b.columns ? matrix(b.size, a.size) : null),
     run: (a, b) => b.flatMap((y) => a.map((x) => f32(x * y))),
   }],
-  determinant: [{ each: false, gives: ([a, ...more]) => (!more.length && a?.columns ? FLOAT : null), run: (m) => [f32(determinant(m))] }],
+  determinant: [{ each: false, gives: ([a, ...more]) => (!more.length && a && square(a) ? FLOAT : null), run: (m) => [f32(determinant(m))] }],
   inverse: [{
     each: false,
-    gives: ([a, ...more]) => (!more.length && a?.columns ? a : null),
+    gives: ([a, ...more]) => (!more.length && a && square(a) ? a : null),
     run(m) {
       const n = Math.sqrt(m.length);
       const whole = determinant(m);
@@ -144,11 +178,11 @@ export const LIBRARY: Readonly<Record<string, readonly Known[]>> = {
       return m.map((_, i) => { const [row, column] = [i % n, Math.floor(i / n)]; return f32(((row + column) % 2 ? -1 : 1) * determinant(without(m, n, row, column)) / whole); });
     },
   }],
-  transpose: [{
+  transpose: [2, 3, 4].flatMap((columns) => [2, 3, 4].map((rows): Known => ({
     each: false,
-    gives: (types) => (types.length === 1 && types[0].columns ? types[0] : null),
-    run: (m) => { const n = Math.sqrt(m.length); return m.map((_, i) => m[(i % n) * n + Math.floor(i / n)]); },
-  }],
+    gives: (types) => (types.length === 1 && sameType(types[0], matrix(columns, rows)) ? matrix(rows, columns) : null),
+    run: (m) => m.map((_, i) => m[(i % columns) * rows + Math.floor(i / columns)]),
+  }))),
   all: [{
     each: false,
     gives: (types) => (types.length === 1 && types[0].scalar === 'bool' ? type('bool') : null),
@@ -156,15 +190,14 @@ export const LIBRARY: Readonly<Record<string, readonly Known[]>> = {
   }],
 };
 
-/** A matrix times a matrix or a column, a row times a matrix. Columns lie one after the other. */
-export function times(a: Values, b: Values, n: number, row: boolean): number[] {
-  // Each number is a row of the one times a column of the other.
-  const [first, step] = row ? [() => 0, 1] : [(i: number) => i % n, n];
-  const to = Array<number>(b.length / (row ? n : 1));
+/** Products of matrices. `n`: how many numbers of a row meet as many of a column. A vector is one row before the sign and one column behind it. */
+export function times(a: Values, b: Values, n: number): number[] {
+  const rows = a.length / n;
+  const to = Array<number>((rows * b.length) / n);
   for (let i = 0; i < to.length; i++) {
-    const [from, column] = [first(i), row ? i * n : i - (i % n)];
-    let sum = f32(a[from] * b[column]);
-    for (let k = 1; k < n; k++) sum = f32(sum + f32(a[from + k * step] * b[column + k]));
+    const [row, column] = [i % rows, Math.floor(i / rows) * n];
+    let sum = f32(a[row] * b[column]);
+    for (let k = 1; k < n; k++) sum = f32(sum + f32(a[row + k * rows] * b[column + k]));
     to[i] = sum;
   }
   return to;

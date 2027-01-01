@@ -69,9 +69,8 @@ const YEAR = 31_557_600;
 const [SHORTEST, LONGEST] = [3600, 1024 * YEAR];
 
 /**
- * Tries longer and longer times, and then those between the last that could be proven and the first
- * that could not, until they are a hundredth apart. Yields every attempt; those that hold reach further
- * each time. The last that failed tells why it ends there.
+ * Tries longer and longer times, and then those between the last that could be proven and the first that could not, until they are a
+ * hundredth apart. Yields every attempt; those that hold reach further each time. The last that failed tells why it ends there.
  */
 export function* proveLongest(shader: Shader, premises: (seconds: number) => Premises): Generator<{ seconds: number; ranges: Ranges; proof: Proof }> {
   let [good, bad] = [0, Infinity];
@@ -145,9 +144,9 @@ export type Loss = { particle: number[]; time: number; pointer: { x: number; y: 
 const [SCOUTS, STEPS] = [400, 1600];
 
 /**
- * Looks for a particle that a step throws out of the box. Those are often single points, so after a
- * while the search goes where a suspect comes closest to failing: where a divisor is smallest, or a
- * root is taken of the least number. What is found is made simpler, as long as the particle is still lost.
+ * Looks for a particle that a step throws out of the box. Those are often single points, so after a while the search goes where a suspect
+ * comes closest to failing: where a divisor is smallest, or a root is taken of the least number. What is found is made simpler, as long
+ * as the particle is still lost.
  */
 export function findLoss(shader: Shader, premises: Premises, { suspects }: Proof, random: () => number = Math.random): Loss | { tries: number } {
   const names = shader.uniforms.flatMap(({ name }) => premises.uniforms[name].map((limits, k) => ({ name, k, limits })));

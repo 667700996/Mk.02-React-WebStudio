@@ -59,6 +59,9 @@ test('a potential knows its place and the time, and nothing else', () => {
 test('whatever is wrong is said at the place where the visitor wrote it', () => {
   assert.match(refusal('let a = 1.0;\nreturn foo(a);'), /^2:8 Nothing called foo/);
   assert.match(refusal('float a = 1.0;\n  return a +;', 'glsl'), /^2:13 /);
+  // The bracket that comes next is not the visitor's, so the message may not speak of it.
+  for (const [body, language] of [['return p.x *', 'wgsl'], ['let a = p.x;\nreturn a *', 'wgsl'], ['return p.x * // half\n', 'glsl']] as const) assert.match(refusal(body, language), /Something is missing at the end, after \*$/);
+  assert.match(refusal('return p.x'), /^1:11 A ; is missing at the end$/);
   assert.match(refusal('return p;'), /^1:1 /);
   assert.match(refusal('let a = p.x;'), /^1:1 potential must end/);
   assert.match(refusal(''), /^1:1 /);

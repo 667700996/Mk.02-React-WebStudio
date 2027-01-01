@@ -1,10 +1,9 @@
 /**
  * # Why is it that?
  *
- * Dynamic slicing: from one value of a finished run, walk the trace backwards and keep only what
- * had a part in it. The walk follows components, not variables: the `x` of a vector built from
- * two others leads back to one of them. Conditions count too, through the `if` that let a
- * statement run and through the joins that follow one that did not.
+ * Dynamic slicing: from one value of a finished run, walk the trace backwards and keep only what had a part in it. The walk follows
+ * components, not variables: the `x` of a vector built from two others leads back to one of them. Conditions count too, through the `if`
+ * that let a statement run and through the joins that follow one that did not.
  *
  * The promise is testable: change anything outside the slice and the value cannot change.
  */
@@ -15,9 +14,8 @@ import type { Fragment, Shader } from './ir.ts';
 const all = (size: number) => (1 << size) - 1;
 
 /**
- * For each event, a bit per component that contributed to `target`; zero for the ones that did
- * not. Events are stored in the order they happened, so one backward pass visits every event
- * after all of its consumers.
+ * For each event, a bit per component that contributed to `target`; zero for the ones that did not. Events are stored in the order they
+ * happened, so one backward pass visits every event after all of its consumers.
  */
 export function slice(trace: Trace<Shader | Fragment>, target: number, components = all(trace.values[target].length)): Uint16Array {
   const { nodes, values, inputs, control } = trace;
@@ -80,8 +78,7 @@ export function slice(trace: Trace<Shader | Fragment>, target: number, component
         needed[from[0]] |= mask;
         break;
       case 'loop':
-        needed[from[0]] = 1;
-        needed[from[1]] = 1;
+        for (const input of from) needed[input] = 1;
         break;
       case 'element':
       case 'if':

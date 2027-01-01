@@ -63,8 +63,6 @@ export function up(x: number, rest = 0): number {
 export const down = (x: number, rest = 0): number => 0 - up(-x, -rest);
 
 let unknowns = 0;
-/** For tests: numbers are the same from run to run. */
-export const forget = () => void (unknowns = 0);
 
 const spread = ({ shares, rest }: Line) => {
   let sum = rest;
@@ -255,10 +253,7 @@ function rising(a: Reach, f: (x: number) => number, whole = a.whole): Reach {
   return reach(...ends(a.low, a.high), { whole, table: rowsOf(a, a, ends) });
 }
 
-/**
- * The part behind the point is an unknown between 0 and 1, and `floor` takes it away. `within` looks
- * at a piece of that way only.
- */
+/** The part behind the point is an unknown between 0 and 1, and `floor` takes it away. `within` looks at a piece of that way only. */
 export function floor(a: Reach, within: readonly [number, number] = [0, 1]): Reach {
   if (a.whole || isAnything(a)) return a;
   const [low, high] = [Math.floor(a.low), Math.floor(a.high)];

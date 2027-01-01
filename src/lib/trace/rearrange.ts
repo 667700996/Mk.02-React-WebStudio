@@ -1,10 +1,9 @@
 /**
  * # Rearranging
  *
- * Two ways to rewrite a line of a shader that look as if they change nothing. Swapping the sides of
- * a sum or product does change nothing, in 32 bits as on paper. Regrouping one, (a + b) + c as
- * a + (b + c), does: the parts are rounded in another order. One is there for the proof to accept,
- * the other for it to refuse.
+ * Two ways to rewrite a line of a shader that look as if they change nothing. Swapping the sides of a sum or product does change nothing,
+ * in 32 bits as on paper. Regrouping one, (a + b) + c as a + (b + c), does: the parts are rounded in another order. One is there for the
+ * proof to accept, the other for it to refuse.
  */
 
 import type { Expr, Shader, Statement } from '../shader/ir.ts';

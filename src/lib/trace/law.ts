@@ -1,14 +1,13 @@
 /**
  * # A flow of one's own
  *
- * Everything in the field follows from one function, the potential ψ(p, t): the flow is its curl. Where
- * ψ is smooth, a curl neither bunches particles nor thins them, so another ψ gives another field that
- * works, except that a stream strong enough to cross the canvas leaves the side it comes from emptier.
- * ψ is written once, in either language. The compiler checks it, writes
- * it in the other language, puts it into both shaders and proves that the two still agree.
+ * Everything in the field follows from one function, the potential ψ(p, t): the flow is its curl. Where ψ is smooth, a curl neither
+ * bunches particles nor thins them, so another ψ gives another field that works, except that a stream strong enough to cross the canvas
+ * leaves the side it comes from emptier. ψ is written once, in either language. The compiler checks it, writes it in the other language,
+ * puts it into both shaders and proves that the two still agree.
  *
- * A flow may come from a stranger, in a link. The compiler reads a language without loops, lets a
- * potential know its place and the time and nothing else, and counts what it will cost beforehand.
+ * A flow may come from a stranger, in a link. The compiler reads a language without loops, lets a potential know its place and the time
+ * and nothing else, and counts what it will cost beforehand.
  */
 
 import { updateVertex } from '../field/shaders.ts';
@@ -16,7 +15,7 @@ import { simulate } from '../field/wgsl.ts';
 import { compileGlsl } from '../shader/glsl.ts';
 import { carry, without } from '../shader/derive.ts';
 import type { Expr, Func, Shader } from '../shader/ir.ts';
-import { ShaderError, tokenize } from '../shader/lexer.ts';
+import { missingAtEnd, ShaderError, tokenize } from '../shader/lexer.ts';
 import { compileWgsl } from '../shader/wgsl.ts';
 import { writeFunctions } from '../shader/write.ts';
 import { prove } from './prove.ts';
@@ -100,10 +99,7 @@ function translate(shader: Shader, to: Language): string {
   return outdent(written.slice(written.indexOf('{', from) + 1, written.indexOf('\n}', from)));
 }
 
-/**
- * Puts a potential in force. Throws a `ShaderError` whose line and column are those of `body` if it
- * will not do.
- */
+/** Puts a potential in force. Throws a `ShaderError` whose line and column are those of `body` if it will not do. */
 export function enact(body: string, language: Language): Law {
   const text = body.replace(/\r\n?/g, '\n').replace(/\t/g, '  ');
   if (text.length > LONGEST) throw new ShaderError(`Too long: ${LONGEST} characters are the most`, text, LONGEST);
@@ -150,8 +146,10 @@ function inBody({ message, line, column }: ShaderError, text: string, language: 
   const lines = text.split('\n');
   const at = Math.min(Math.max(1, line - before), lines.length);
   const start = lines.slice(0, at - 1).reduce((sum, each) => sum + each.length + 1, 0);
-  const within = line - before > lines.length ? lines[at - 1].length : Math.min(lines[at - 1].length, Math.max(0, column - 3));
-  return new ShaderError(message.replace(/^\d+:\d+ /, ''), text, start + within);
+  const past = line - before > lines.length;
+  const within = past ? lines[at - 1].length : Math.min(lines[at - 1].length, Math.max(0, column - 3));
+  const said = message.replace(/^\d+:\d+ /, '');
+  return new ShaderError((past && missingAtEnd(said, '}', text)) || said, text, start + within);
 }
 
 /** What the site ships, in the same form. */

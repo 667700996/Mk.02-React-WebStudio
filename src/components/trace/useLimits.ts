@@ -24,9 +24,7 @@ export type Count = { particles: number; lost: number; grew: boolean };
 /** What is seen of real particles, for whoever draws it: it changes too often to pass through React. */
 export type Sight = { seen: Seen | null; listen(draw: () => void): () => void };
 
-/**
- * The proof for a shader, and real particles held against it. `question` is null while nobody asks.
- */
+/** The proof for a shader, and real particles held against it. `question` is null while nobody asks. */
 export function useLimits(question: Question | null) {
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [failed, setFailed] = useState(false);

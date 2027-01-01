@@ -42,6 +42,8 @@ const paths = {
   pulse: <path d="M1.5 8.5h3l1.5-4 3 8 1.5-4h4" />,
   pause: <path d="M5.5 3.5v9M10.5 3.5v9" />,
   play: <path d="M5 3.5 12 8l-7 4.5z" />,
+  plus: <path d="M8 3.5v9M3.5 8h9" />,
+  minus: <path d="M3.5 8h9" />,
   enter: <path d="M13 3.5v4a2 2 0 0 1-2 2H3M6 6.5l-3 3 3 3" />,
 } as const;
 

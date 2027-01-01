@@ -42,8 +42,8 @@ function compile(gl: GL, type: GLenum, source: string) {
 }
 
 /**
- * Links a program. Compile status is only queried after linking, so with
- * `KHR_parallel_shader_compile` the driver is free to compile the stages concurrently.
+ * Links a program. Compile status is only queried after linking, so with `KHR_parallel_shader_compile` the driver is free to compile the
+ * stages concurrently.
  */
 function link(gl: GL, vertex: string, fragment: string, feedback?: string[]) {
   const program = gl.createProgram()!;
@@ -77,9 +77,8 @@ function seed(capacity: number) {
 }
 
 /**
- * GPU timing via `EXT_disjoint_timer_query_webgl2`. Queries resolve a few frames late, so a
- * small pool is kept in flight; results from a "disjoint" interval (the GPU was preempted,
- * the clock jumped) are discarded rather than reported.
+ * GPU timing via `EXT_disjoint_timer_query_webgl2`. Queries resolve a few frames late, so a small pool is kept in flight; results from a
+ * "disjoint" interval (the GPU was preempted, the clock jumped) are discarded rather than reported.
  */
 function createGpuTimer(gl: GL) {
   const ext = gl.getExtension('EXT_disjoint_timer_query_webgl2') as {

@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import BrandMark from '@/components/BrandMark';
 import Icon from '@/components/Icon';
 import { openCommandMenu } from '@/components/CommandMenu';
+import { isLab, labs } from '@/lib/labs';
 import { useSingleKeysOff } from '@/lib/shortcuts';
 import { siteConfig } from '@/lib/siteConfig';
 
@@ -82,6 +83,7 @@ export default function Navbar({ hasPosts }: { hasPosts: boolean }) {
   }, [open]);
 
   const currentFor = (href: string) => {
+    if (href === '/#labs' && isLab(pathname)) return 'true';
     if (href.startsWith('/#')) return activeSection === href.slice(2) ? 'location' : undefined;
     return pathname === href || pathname.startsWith(`${href}/`) ? 'page' : undefined;
   };
@@ -143,6 +145,15 @@ export default function Navbar({ hasPosts }: { hasPosts: boolean }) {
                     <span className="t-meta">{String(index + 1).padStart(2, '0')}</span>
                     {link.label}
                   </Link>
+                  {link.href === '/#labs' && (
+                    <ul className="mobile-menu__labs">
+                      {labs.map(({ href, name }) => (
+                        <li key={href}>
+                          <Link href={href} prefetch={false} onClick={() => setOpen(false)} aria-current={currentFor(href)}>{name}</Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </li>
               ),
             )}

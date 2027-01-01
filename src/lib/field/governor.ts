@@ -1,14 +1,12 @@
 /**
  * # Quality governor
  *
- * The field never asks the device what it can do; it watches what the device *does*.
- * Frame intervals are collected into a window, the display's own refresh interval is
- * learned from them (60, 90, 120 Hz — whatever the panel runs at), and quality moves one
- * tier at a time against that budget.
+ * The field never asks the device what it can do; it watches what the device *does*. Frame intervals are collected into a window, the
+ * display's own refresh interval is learned from them (60, 90, 120 Hz — whatever the panel runs at), and quality moves one tier at a time
+ * against that budget.
  *
- * Downgrades are quick, because a dropped frame is felt immediately. Upgrades are slow and
- * cautious, and a tier that has failed once is retried only after an exponentially growing
- * backoff — the same idea as TCP congestion control. The result converges instead of
+ * Downgrades are quick, because a dropped frame is felt immediately. Upgrades are slow and cautious, and a tier that has failed once is
+ * retried only after an exponentially growing backoff — the same idea as TCP congestion control. The result converges instead of
  * oscillating: a device settles on the richest tier it can sustain, and stays there.
  *
  * Pure and clock-free: time is passed in, so the policy is testable frame by frame.
@@ -125,8 +123,8 @@ export function createGovernor({
     },
 
     /**
-     * Feed one frame interval. `gpuMs`, when the GPU timer is available, vetoes upgrades
-     * that would leave the GPU with too little headroom even if frames are still on time.
+     * Feed one frame interval. `gpuMs`, when the GPU timer is available, vetoes upgrades that would leave the GPU with too little
+     * headroom even if frames are still on time.
      */
     sample(interval: number, now: number, gpuMs: number | null = null): GovernorDecision {
       if (!(interval > 0) || interval > PAUSE) {
@@ -180,11 +178,9 @@ export function createGovernor({
   };
 }
 
-export type Governor = ReturnType<typeof createGovernor>;
-
 /**
- * A first guess before any frame has been measured, from what little the platform reveals.
- * Conservative on phones and low-core machines; the governor corrects it within seconds.
+ * A first guess before any frame has been measured, from what little the platform reveals. Conservative on phones and low-core machines;
+ * the governor corrects it within seconds.
  */
 export function initialTier({ cores, memory, coarse }: { cores?: number; memory?: number; coarse: boolean }) {
   if (coarse || (memory !== undefined && memory <= 4) || (cores !== undefined && cores <= 4)) return 1;

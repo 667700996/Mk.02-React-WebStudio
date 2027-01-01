@@ -1,14 +1,13 @@
 /**
  * # Exact
  *
- * Turns a shader into one that computes the same in whole numbers alone. Every float becomes the
- * `uint` with its bits, every operation on floats a call to `integers.ts`, and not one float is left,
- * not even at the door: buffers and uniforms hold the same bytes and are only read differently.
+ * Turns a shader into one that computes the same in whole numbers alone. Every float becomes the `uint` with its bits, every operation on
+ * floats a call to `integers.ts`, and not one float is left, not even at the door: buffers and uniforms hold the same bytes and are only
+ * read differently.
  *
- * What comes out is an ordinary shader. The writer gives it to WebGL2 or WebGPU, the interpreter and
- * WebAssembly run it too, and since neither language leaves anything open about whole numbers, they
- * must all agree, on any device. What they agree on is what the original gives on a processor, which
- * rounds by the book.
+ * What comes out is an ordinary shader. The writer gives it to WebGL2 or WebGPU, the interpreter and WebAssembly run it too, and since
+ * neither language leaves anything open about whole numbers, they must all agree, on any device. What they agree on is what the original
+ * gives on a processor, which rounds by the book.
  */
 
 import { bitsOf } from './elementary.ts';
@@ -130,6 +129,8 @@ export function exactly(shader: Shader): Shader {
         const t = compute('min', compute('max', compute('/', minus(z, x), minus(y, x)), constant(0)), constant(1));
         return times(times(t, t), minus(constant(3), times(constant(2), t)));
       }
+      // Where all bits of the mask are set, turning over what differs gives the other number.
+      case 'select': return binary('^', x, binary('&', binary('^', x, y), binary('-', constant(0, 'u32'), convert(z, 'u32'))));
       case 'min': case 'max': return compute(name, x, y);
       case 'floor': case 'sqrt': case 'exp': case 'sin': case 'cos': return compute(name, x);
       default: throw new RangeError(`${name} joins its components`);

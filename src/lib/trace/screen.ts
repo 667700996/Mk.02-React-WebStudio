@@ -1,8 +1,8 @@
 /**
  * # A program for every pixel
  *
- * What the pictures under the particles have in common: one triangle that covers the canvas, and a
- * fragment shader written by the compiler, which runs once for each pixel of it.
+ * What the pictures under the particles have in common: one triangle that covers the canvas, and a fragment shader written by the
+ * compiler, which runs once for each pixel of it.
  */
 
 const TRIANGLE = `#version 300 es
@@ -12,8 +12,8 @@ void main() { gl_Position = vec4(float((gl_VertexID << 1) & 2) * 2.0 - 1.0, floa
 export const pause = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
 /**
- * Links a fragment shader to the triangle, or to a vertex shader whose output is `captured` instead
- * of drawn. Throws with the driver's own words if it will not.
+ * Links a fragment shader to the triangle, or to a vertex shader whose output is `captured` instead of drawn. Throws with the driver's
+ * own words if it will not.
  */
 export async function link(gl: WebGL2RenderingContext, fragment: string, vertex = TRIANGLE, captured?: string): Promise<WebGLProgram> {
   const parallel = gl.getExtension('KHR_parallel_shader_compile');

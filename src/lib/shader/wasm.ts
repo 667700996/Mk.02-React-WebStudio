@@ -1,20 +1,19 @@
 /**
  * # Shader to WebAssembly
  *
- * The fast engine: a shader becomes a WebAssembly module, byte by byte, with no assembler and no
- * library. It runs the way a GPU does. WebAssembly's vectors hold four floats, and a shader's
- * `vec4` would fit one neatly, but that wastes them on every scalar in between. So the program is
- * taken apart into scalars, and each lane of every vector belongs to a different particle: four
- * invocations in lockstep, single instruction, multiple threads.
+ * The fast engine: a shader becomes a WebAssembly module, byte by byte, with no assembler and no library. It runs the way a GPU does.
+ * WebAssembly's vectors hold four floats, and a shader's `vec4` would fit one neatly, but that wastes them on every scalar in between. So
+ * the program is taken apart into scalars, and each lane of every vector belongs to a different particle: four invocations in lockstep,
+ * single instruction, multiple threads.
  *
- * Lanes that disagree at an `if` are the price. Both sides run, and a mask of the lanes that
- * belong there decides which results are kept. A side that no lane wants is jumped over.
+ * Lanes that disagree at an `if` are the price. Both sides run, and a mask of the lanes that belong there decides which results are kept.
+ * A side that no lane wants is jumped over.
  *
- * WebAssembly's f32 is IEEE 754 single precision with every rounding specified, which is what
- * lets this engine and the interpreter be compared bit for bit rather than approximately.
+ * WebAssembly's f32 is IEEE 754 single precision with every rounding specified, which is what lets this engine and the interpreter be
+ * compared bit for bit rather than approximately.
  *
- * The shaders that draw are compiled as well. With them a module holds everything that a GPU would
- * be asked for, and the field can do without one (see `software.ts`).
+ * The shaders that draw are compiled as well. With them a module holds everything that a GPU would be asked for, and the field can do
+ * without one (see `software.ts`).
  */
 
 import { bitsOf, cos, exp, sin } from './elementary.ts';
@@ -118,8 +117,8 @@ export type Places = {
 };
 
 /**
- * Compiles one function: an ordinary one, called with its arguments' components, or a part, which
- * runs the entry points of its shaders and carries the loop over particles or pixels.
+ * Compiles one function: an ordinary one, called with its arguments' components, or a part, which runs the entry points of its shaders
+ * and carries the loop over particles or pixels.
  */
 function compileFunction(what: Func | Part, indexOf: Map<Func, number>, at: Places): number[] {
   const [func, part] = 'does' in what ? [null, what] : [what, null];
@@ -224,6 +223,7 @@ function compileFunction(what: Func | Part, indexOf: Map<Func, number>, at: Plac
   function binary(operator: Operator, a: Operand, b: Operand, scalar: Expr['type']['scalar']): Operand {
     if (operator === '&&') return apply(simd.and, a, b);
     if (operator === '||') return apply(simd.or, a, b);
+    if (operator === '^^') return apply(simd.xor, a, b);
     if (isComparison(operator)) return apply(comparisons[operator][scalar === 'f32' ? 0 : scalar === 'i32' ? 1 : 2], a, b);
     if (operator === '<<' || operator === '>>') {
       const instruction = operator === '<<' ? simd.shl : scalar === 'u32' ? simd.shrUnsigned : simd.shrSigned;
@@ -263,6 +263,10 @@ function compileFunction(what: Func | Part, indexOf: Map<Func, number>, at: Plac
         case 'min': return apply(simd.min, x, y);
         case 'max': return apply(simd.max, x, y);
         case 'step': return apply(simd.andnot, float(1), apply(comparisons['<'][0], y, x));
+        case 'select':
+          for (const operand of [y, x, z]) push(operand);
+          vector(simd.select);
+          return keep();
         case 'mix': return apply(simd.add, x, apply(simd.mul, apply(simd.sub, y, x), z));
         case 'smoothstep': {
           const ratio = apply(simd.div, apply(simd.sub, z, x), apply(simd.sub, y, x));

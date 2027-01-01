@@ -23,9 +23,36 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Property tests run harder in CI than locally; a failure prints its PROPERTY_SEED for replay.
       - run: npm run lint && npm run typecheck
-      - run: npm test
+
+  # Every shard takes a share of the test files, so that the whole stays within the time of one job.
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Property tests run harder in CI than locally; a failure prints its PROPERTY_SEED for replay.
+      - run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test --test-shard=${{ matrix.shard }}/4 "tests/**/*.test.ts"
         env:
           PROPERTY_RUNS: '1000'
+
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
       - run: npm run build

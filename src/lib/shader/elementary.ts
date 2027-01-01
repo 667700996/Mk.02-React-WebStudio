@@ -1,11 +1,10 @@
 /**
  * # Elementary functions
  *
- * e to a power, the sine and the cosine, from nothing but +, × and floor. JavaScript has them, but
- * leaves the last digits to each browser, and each GPU has its own. Written out, every step is a
- * rounding that IEEE 754 settles, so the interpreter, WebAssembly and a shader made of whole numbers
- * (`exact.ts`) can all come to the same bits. The power is within two units in the
- * last place of the true value, a sine or cosine within 1.2 × 10⁻⁷ for angles below a few thousand.
+ * e to a power, the sine and the cosine, from nothing but +, × and floor. JavaScript has them, but leaves the last digits to each
+ * browser, and each GPU has its own. Written out, every step is a rounding that IEEE 754 settles, so the interpreter, WebAssembly and a
+ * shader made of whole numbers (`exact.ts`) can all come to the same bits. The power is within two units in the last place of the true
+ * value, a sine or cosine within 1.2 × 10⁻⁷ for angles below a few thousand.
  */
 
 const f32 = Math.fround;

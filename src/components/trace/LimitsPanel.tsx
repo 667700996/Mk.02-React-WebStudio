@@ -15,6 +15,8 @@ type PanelProps = {
   /** The particles on the GPU, or the processor's own where there is none. */
   particles: Count | null;
   hasGpu: boolean;
+  /** Whether the picture is on the screen. The field rests while it is not. */
+  inSight: boolean;
   source: string;
   lineOf: (at: number) => number;
   horizon: Horizon;
@@ -35,16 +37,19 @@ function sayLong(seconds: number): string {
 }
 
 /** What the proof says about the field as a whole, and what has been seen since. */
-export default function LimitsPanel({ answer, failed, tally, particles, hasGpu, source, lineOf, horizon, onHorizon, onBreak }: PanelProps) {
+export default function LimitsPanel({ answer, failed, tally, particles, hasGpu, inSight, source, lineOf, horizon, onHorizon, onBreak }: PanelProps) {
   const { proof, loss, end } = answer ?? {};
   const [suspect] = proof?.suspects ?? [];
   const where = ({ start, end }: Suspect) => <>line {lineOf(start) + 1}, <code>{source.slice(start, end).replace(/\s+/g, ' ')}</code></>;
   const could = ({ what }: Suspect) => (what === 'nan' ? 'not be a number' : 'grow without end');
 
+  const leftOver = particles?.lost && !particles.grew ? ' Those that are lost now come from the last flow, and are back when their time is up.' : '';
+
   const broken = ({ particle, pointer, time, at }: Loss) => (
     <>
       <strong>This field breaks.</strong> {pointer ? `With the pointer at ${point([pointer.x, pointer.y])}, a` : 'A'} particle at {point(particle.slice(0, 2))} is lost {time ? `at ${count(Math.round(time))} seconds` : 'in the very first step'}: on {where(at)}{' '}
       {at.what === 'nan' ? 'is not a number' : 'grows without end'} there, and from then on the particle has no place. It is not outside the picture either, so nothing replaces it before its time is up, up to eleven seconds later.
+      {hasGpu && particles && !particles.lost && ' This GPU has lost none so far. WGSL lets it take for granted that no such number comes up, and go on with any other instead.'}
     </>
   );
 
@@ -57,6 +62,7 @@ export default function LimitsPanel({ answer, failed, tally, particles, hasGpu, 
         <>
           <strong>Not proven.</strong> {suspect ? <>On {where(suspect)} could {could(suspect)}. </> : 'A particle could leave its limits. '}
           {loss ? `No particle was found that this happens to, among ${count(loss.tries)} that were tried. So it may never happen, but nobody can promise it.` : 'A particle is being looked for that this happens to.'}
+          {leftOver}
         </>
       );
     }
@@ -69,7 +75,8 @@ export default function LimitsPanel({ answer, failed, tally, particles, hasGpu, 
           : !end ? 'A longer time is being tried.'
           : end.suspect ? <>Beyond that the time is too large a number for what the code does with it: on {where(end.suspect)} could {could(end.suspect)}.</>
           : 'No longer time was tried.'}
-        {!!particles?.lost && ' Those that the last flow lost come back when their time is up.'}
+        {hasGpu && ' That is for sums in the order in which they are written. WGSL leaves the order to the GPU.'}
+        {leftOver}
         {suspect && <> On {where(suspect)} can {could(suspect)}, but no particle’s place depends on it.</>}
       </>
     );
@@ -84,7 +91,7 @@ export default function LimitsPanel({ answer, failed, tally, particles, hasGpu, 
       </div>
       <dl className="trace__proof">
         <div><dt className="t-meta">Numbers proved to have limits</dt><dd>{proof ? count(proof.numbers) : '—'}</dd></div>
-        <div><dt className="t-meta">Checked since then</dt><dd>{tally ? count(tally.checked) : '—'}</dd></div>
+        <div><dt className="t-meta">Checked since then{!inSight && ', waiting for the picture'}</dt><dd>{tally ? count(tally.checked) : '—'}</dd></div>
         <div><dt className="t-meta">Of these past a limit</dt><dd>{tally ? count(tally.outside) : '—'}</dd></div>
         <div><dt className="t-meta">{hasGpu ? 'Lost on this GPU' : 'Particles lost'}</dt><dd>{particles ? `${count(particles.lost)} of ${count(particles.particles)}` : '—'}</dd></div>
       </dl>

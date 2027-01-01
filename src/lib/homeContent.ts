@@ -20,12 +20,12 @@ export const practice = [
 ] as const;
 
 export const deliveryContract = [
-  { label: 'Rendering', value: 'Progressive by default', detail: 'Useful without WebGL or motion' },
+  { label: 'Rendering', value: 'Complete as HTML', detail: 'Reads without JavaScript or a GPU' },
   { label: 'Interaction', value: 'Input-agnostic', detail: 'Keyboard, touch, pointer' },
   { label: 'Motion', value: 'Frame-budgeted', detail: 'Transform-led, reduced-motion safe' },
   { label: 'Accessibility', value: 'Structural', detail: 'Semantic HTML, visible focus' },
-  { label: 'Content', value: 'Composable', detail: 'Typed models, durable narratives' },
-  { label: 'Quality', value: 'Measured', detail: 'Build, lint, responsive review' },
+  { label: 'Content', value: 'Typed', detail: 'A missing field stops the build' },
+  { label: 'Quality', value: 'Proved and tested', detail: 'Held against independent references' },
 ] as const;
 
 export const stack = [
@@ -37,25 +37,23 @@ export const stack = [
   'Performance design',
 ] as const;
 
-export const practiceAreas = ['Direction', 'Experience', 'Engineering', 'Systems'] as const;
-
 /** Claims on the home page that link to what makes them true. */
 export const proofs = [
   {
     figure: '65,536',
-    unit: 'particles',
+    unit: 'particles at most',
     title: 'A GPU field, off the main thread',
     body: 'Curl-noise advection in a WebGPU compute shader — or WebGL2 transform feedback — rendered from a worker on an OffscreenCanvas.',
     href: '/source/field-webgpu',
     link: 'Read the source',
   },
   {
-    figure: '1',
-    unit: 'pixel, every value',
-    title: 'A debugger for shaders',
-    body: 'Choose a pixel and read what every line of its shader computed there. The compiler behind it was written for this site’s own field, and takes a shader of yours as well.',
-    href: '/shader',
-    link: 'Debug a shader',
+    figure: '2',
+    unit: 'languages, one shader',
+    title: 'Written twice, proved the same',
+    body: 'The field exists in WGSL and in GLSL. A compiler reads both down to the operations they are made of, and shows that the two do the same.',
+    href: '/source/trace-faults',
+    link: 'Read the source',
   },
   {
     figure: '0',

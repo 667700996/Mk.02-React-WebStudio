@@ -1,15 +1,13 @@
 /**
  * # Expression graph
  *
- * One number, and all the arithmetic behind it, as a graph in which nothing appears twice. A node is
- * an operation on earlier nodes. Asked for one that exists, the graph gives back the old one, so two
- * ways of writing the same computation arrive at the same number: comparing two programs, however
- * large, is comparing two integers.
+ * One number, and all the arithmetic behind it, as a graph in which nothing appears twice. A node is an operation on earlier nodes. Asked
+ * for one that exists, the graph gives back the old one, so two ways of writing the same computation arrive at the same number: comparing
+ * two programs, however large, is comparing two integers.
  *
- * For that, what is equal must also look equal, and each node is brought into one chosen form first.
- * Only rules that hold to the last bit are used: a + b is b + a in 32-bit arithmetic, but
- * (a + b) + c is *not* a + (b + c), and x + 0 is not x if x is −0. A NaN counts as a NaN, whatever
- * its bits: both languages leave those open.
+ * For that, what is equal must also look equal, and each node is brought into one chosen form first. Only rules that hold to the last bit
+ * are used: a + b is b + a in 32-bit arithmetic, but (a + b) + c is *not* a + (b + c), and x + 0 is not x if x is −0. A NaN counts as a
+ * NaN, whatever its bits: both languages leave those open.
  */
 
 import { cast, componentwise, operate } from './interpret.ts';
@@ -125,6 +123,7 @@ export function createGraph() {
       case '!=': return not(fold('==', 'bool', sorted(a, b)));
       case '&&': return join('and', [a, b]);
       case '||': return join('or', [a, b]);
+      case '^^': return join('or', [join('and', [a, not(b)]), join('and', [not(a), b])]);
       case '&': case '|': case '^': return fold(operator, scalar, sorted(a, b));
       case '<<': case '>>': return fold(operator, scalar, [a, b]);
     }
@@ -167,6 +166,7 @@ export function createGraph() {
       const t = functions.min(functions.max(divide(minus(x, low), minus(high, low)), number(0)), number(1));
       return multiply(multiply(t, t), minus(number(3), multiply(number(2), t)));
     },
+    select: (no: number, yes: number, condition: number) => select(condition, yes, no),
   };
 
   return { nodes: nodes as readonly GraphNode[], constant, input, binary, negate, not, any: (parts: number[]) => join('or', parts), select, convert, functions };

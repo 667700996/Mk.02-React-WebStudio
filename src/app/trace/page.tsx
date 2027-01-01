@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Icon from '@/components/Icon';
+import PrinciplesSection from '@/components/Principles';
 import SectionHead from '@/components/SectionHead';
 import Accord from '@/components/trace/Accord';
 import TraceLab from '@/components/trace/TraceLab';
 import { canonical } from '@/lib/deployment';
 import { updateVertex } from '@/lib/field/shaders';
 import { simulate } from '@/lib/field/wgsl';
-import { reveal } from '@/lib/reveal';
 import { RECORDED, spell, STEPS } from '@/lib/trace/accord';
 
 export const metadata: Metadata = {
@@ -121,24 +121,7 @@ export default function TracePage() {
         </div>
       </section>
 
-      <section className="section container" aria-labelledby="trace-how">
-        <div className="grid">
-          <SectionHead index="02" label="How it works" aside="No shader tool, no library" />
-          <h2 id="trace-how" className="visually-hidden">How it works</h2>
-          <ol className="grid colophon__principles trace-how">
-            {parts.map(({ title, body, href, link }, index) => (
-              <li key={href} {...reveal(index % 3)}>
-                <span className="t-meta">{String(index + 1).padStart(2, '0')}</span>
-                <h3 className="t-h3">{title}</h3>
-                <p className="t-body">{body}</p>
-                <Link href={href} className="text-link">
-                  {link} <Icon name="arrow-right" />
-                </Link>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+      <PrinciplesSection of={parts} id="trace-how" index="02" label="How it works" aside="No shader tool, no library" className="trace-how" />
     </>
   );
 }

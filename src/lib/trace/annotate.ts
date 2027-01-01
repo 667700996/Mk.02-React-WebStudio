@@ -1,9 +1,8 @@
 /**
  * # Annotations
  *
- * Puts a trace back onto its source: for each line, the values its statements produced, as text.
- * A line that ran several times shows its latest run before the playhead, which is what makes
- * dragging the playhead backwards feel like undoing the computation.
+ * Puts a trace back onto its source: for each line, the values its statements produced, as text. A line that ran several times shows its
+ * latest run before the playhead, which is what makes dragging the playhead backwards feel like undoing the computation.
  */
 
 import type { Fragment, Shader, Type } from '../shader/ir.ts';
@@ -51,10 +50,14 @@ export type Note = { event: number; text: string };
 export const typeOf = (node: TraceNode): Type => {
   if (node.op === 'set' || node.op === 'store') return node.variable.type;
   if (node.op === 'return' && node.value) return node.value.type;
-  if (node.op === 'loop') return node.counter.type;
+  if (node.op === 'loop' && node.counter) return node.counter.type;
   if ('type' in node) return node.type;
   return { scalar: 'bool', size: 1 };
 };
+
+/** The event that gave a fragment shader's colour last, or −1 if none did. */
+export const outputEvent = ({ nodes, steps }: Trace<Fragment>) =>
+  steps.findLast((step) => { const node = nodes[step]; return node.op === 'set' && node.variable.space === 'output'; }) ?? -1;
 
 export const describeEvent = (trace: Trace<Shader | Fragment>, event: number) => formatValue(trace.values[event], typeOf(trace.nodes[event]));
 
@@ -99,7 +102,7 @@ const describeInput = (name: string, components: number, size: number) =>
   components === (1 << size) - 1 ? name : `${name}.${[...'xyzw'].filter((_, i) => components & (1 << i)).join('')}`;
 
 /** Every input the shader could have used, in declaration order. */
-export const inputsOf = (shader: Shader | Fragment): Array<{ name: string; size: number }> => [
+const inputsOf = (shader: Shader | Fragment): Array<{ name: string; size: number }> => [
   ...shader.interface.filter((variable) => variable.space !== 'output').map(({ name, type }) => ({ name, size: type.size })),
   ...shader.resources.map(({ name, type }) => ({ name, size: type.size })),
   ...shader.uniforms.map(({ name, type }) => ({ name, size: type.size })),

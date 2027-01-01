@@ -1,7 +1,6 @@
 /**
- * WebGL2 and WebGPU as far as `accord.ts` uses them, run by the site's own compiler. They are as
- * strict as the real ones about what a driver would refuse: types that do not match, outputs of
- * whole numbers without `flat`, buffers that are read and written at once.
+ * WebGL2 and WebGPU as far as `accord.ts` uses them, run by the site's own compiler. They are as strict as the real ones about what a
+ * driver would refuse: types that do not match, outputs of whole numbers without `flat`, buffers that are read and written at once.
  */
 import assert from 'node:assert/strict';
 import { compileGlsl } from '../../src/lib/shader/glsl.ts';

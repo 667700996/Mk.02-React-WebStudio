@@ -28,8 +28,8 @@ type GraphProps = {
 };
 
 /**
- * Everything that the GLSL computes for one particle, from its inputs on the left to its new state
- * on the right. In ink: what the WGSL computes too. In colour: what it does not.
+ * Everything that the GLSL computes for one particle, from its inputs on the left to its new state on the right. In ink: what the WGSL
+ * computes too. In colour: what it does not.
  */
 export default function ProofGraph({ proof, source }: GraphProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);

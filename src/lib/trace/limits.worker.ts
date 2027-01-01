@@ -1,8 +1,8 @@
 /**
  * # The prover's room
  *
- * A proof takes a second or two, and then real particles are held against it, some 11,000
- * numbers each. Both happen in a thread of their own.
+ * A proof takes a second or two, and then real particles are held against it, some 11,000 numbers each. Both happen in a thread of their
+ * own.
  */
 
 import type { Shader } from '../shader/ir.ts';

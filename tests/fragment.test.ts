@@ -1,7 +1,6 @@
 /**
- * A visitor's shader. What the interpreter makes of one is held against pixels recorded from two
- * GPUs, and what is refused is refused with the reason. The text for the GPU has to be the
- * visitor's own, with one call in it.
+ * A visitor's shader. What the interpreter makes of one is held against pixels recorded from two GPUs, and what is refused is refused
+ * with the reason. The text for the GPU has to be the visitor's own, with one call in it.
  */
 
 import assert from 'node:assert/strict';
@@ -74,6 +73,15 @@ test('operators and functions mean what GLSL says', () => {
   assert.deepEqual(colour('float buffer = 0.0; colour = vec4(isnan(buffer / 0.0 * 0.0), isinf(1.0 / buffer), any(isnan(vec2(1.0))), side(2.0));', 'float side(float x) { if (x > 1.0) return 7.0; else return x; }'), [1, 1, 0, 7]);
 });
 
+test('a function may be promised above and written below', () => {
+  const above = 'float twice(float); float side(in float x, inout float seen); void idle(vec2, float); float twice(float x) { return x + x; }';
+  assert.deepEqual(colour('float seen = 0.0; colour = vec4(side(3.0, seen), seen, twice(2.0), 1.0);', `${above} float side(float x, inout float seen) { seen = x; return twice(twice(x)); }`), [12, 3, 4, 1]);
+  assert.deepEqual(colour('colour = vec4(late());', 'float late(void); float late() { return early(2.0, 9.0); }'.replace('float late() {', 'float early(float x, float) { return x; } float late() {')), [2, 2, 2, 2]);
+  // What main calls may stand after main.
+  const source = `${HEAD}float f(float); float f(float); void main() { for (int i = 0; i < 2; i++) colour += f(1.0); } float f(float x) { return x * 5.0; }`;
+  assert.deepEqual([...run(source).outputs.target], [10, 10, 10, 10]);
+});
+
 test('macros are replaced where they stand, and keep that place', () => {
   const source = '#define TWICE(x) ((x) + (x))\n#define ONE 1.0\n#ifdef ONE\nTWICE(ONE)\n#else\nno\n#endif';
   const tokens = preprocess(source).filter(({ kind }) => kind !== 'end');
@@ -117,12 +125,13 @@ test('text that no compiler can read still stands in the listing', () => {
 
 test('what cannot be followed is refused, with its line and the reason', () => {
   const cases: Array<[source: string, why: RegExp]> = [
-    [inMain('while (true) {}'), /Only for says beforehand/],
-    [inMain('for (int i = 0; i < int(u_time); i++) {}'), /has to say how often it runs/],
-    [inMain('for (int i = 0; i < 9; i--) {}'), /has to say how often it runs/],
-    [inMain('for (int i = 0; i < 1025; i++) {}'), /has to say how often it runs/],
-    [inMain('for (int i = 0; i < 9; i++) i += 1;'), /may not change its counter/],
-    [inMain('for (int i = 0; i < 9; i++) f(i);', 'void f(inout int i) { i = 0; }'), /may not change its counter/],
+    [inMain('while (true) {}'), /Nobody can say beforehand that this loop ends/],
+    [inMain('for (int i = 0; i < int(u_time); i++) {}'), /Nobody can say beforehand/],
+    [inMain('for (int i = 0; i < 9; i--) {}'), /in 1,024 rounds at most/],
+    [inMain('for (int i = 0; i < 1025; i++) {}'), /in 1,024 rounds at most/],
+    [inMain('for (int i = 0; i < 9; i++) i -= 1;'), /Nobody can say beforehand/],
+    [inMain('for (int i = 0; i < 9; i++) f(i);', 'void f(inout int i) { i = 0; }'), /Nobody can say beforehand/],
+    [inMain('do { int i = 0; i++; } while (u_time > 0.0);'), /3:\d+ Nobody can say beforehand/],
     [inMain('for (int i = 0; i < 900; i++) for (int j = 0; j < 900; j++) colour += 1.0;'), /operations for one pixel/],
     [inMain('break;'), /belongs in a loop/],
     [inMain('', 'float f(float x) { if (x > 1.0) return 1.0; else x = 2.0; }'), /must end by returning/],
@@ -134,12 +143,30 @@ test('what cannot be followed is refused, with its line and the reason', () => {
     [inMain('colour = vec4(5.0 % 2.0);'), /Use mod/],
     [inMain('f(1.0);', 'void f(out float a) { a = 1.0; }'), /cannot be written to/],
     ['uniform sampler2D u_picture; out vec4 c; void main() { c = vec4(1.0); }', /no picture/],
+    [inMain('gl_FragColor = vec4(1.0);'), /older GLSL\. Set colour in its place/],
+    ['void main() { gl_FragColor = vec4(1.0); }', /Write out vec4 colour; above main, and set colour/],
+    [inMain('colour = texture2D(colour, gl_FragCoord.xy);'), /Compute a colour in its place/],
+    ['void mainImage(out vec4 c, in vec2 p) { c = texture(iChannel0, p / iResolution.xy); }', /iChannel0 stands for a picture.*Compute a colour in its place/],
+    ['varying vec2 v_uv; out vec4 c; void main() { c = vec4(1.0); }', /write gl_FragCoord\.xy \/ u_resolution\.xy/],
+    ['attribute vec2 a_place; out vec4 c; void main() { c = vec4(1.0); }', /write gl_FragCoord\.xy \/ u_resolution\.xy/],
+    [inMain('colour = vec4(f(1.0));', 'float f(float);'), /f is promised here and used, but never written/],
+    [inMain('', 'float f(float); vec2 f(float x) { return vec2(x); }'), /f was to return float/],
+    [inMain('', 'void f(out float); void f(inout float x) { }'), /f was to be handed its arguments in another way/],
+    [inMain('', 'float f(float); float g(float x) { return f(x); } float f(float x) { return g(x); }'), /calls itself on some way/],
     ['uniform float u_speed; out vec4 c; void main() { c = vec4(1.0); }', /Nobody here has a value for u_speed/],
     ['float g; out vec4 c; void main() { c = vec4(1.0); }', /every function can change/],
     ['struct A { float b; }; out vec4 c; void main() { c = vec4(1.0); }', /Structs/],
     ['void main() { }', /Nothing is given out/],
     ['out vec4 c;', /no main function/],
     ['$', /Unexpected character/],
+    ['\n#extension GL_EXT_shader_framebuffer_fetch : require\n', /^2:1 This shader cannot do without GL_EXT_shader_framebuffer_fetch, and there are no extensions here$/],
+    ['#extension all : enable', /can be told to warn or to disable, not to enable/],
+    ['#extension GL_OES_standard_derivatives', /^1:1 Expected an extension and what to do with it, as in #extension GL_OES_standard_derivatives : enable$/],
+    ['#version 450 core', /#version 450 core is another language/],
+    ['const float A = 1.0;\n#version 300 es', /^2:1 #version has to come before everything else$/],
+    ['#error Not for \\\n the web', /^1:1 This shader refuses to be compiled: Not for +the web$/],
+    ['#include <noise>', /#include has no other file to read here/],
+    ['#import x', /#import is not a directive of GLSL/],
     ['\n'.repeat(20_000), /1,200 lines/],
     [`//${'x'.repeat(50_000)}`, /40,000 letters/],
   ];
@@ -190,6 +217,40 @@ test('what decided is a part of the reason, and only while it does', () => {
   assert.deepEqual(used('float x = 1.0; bool b = u_time > 9.0 ? g(x) : false; float z = x; colour = vec4(z);', 'float z', early), ['u_time']);
   assert.deepEqual(used('colour = vec4(0.0); h(); float z = colour.x; colour = vec4(z);', 'float z', early), ['u_time']);
   assert.deepEqual(used('float x = 0.0; for (int i = 0; i < 9; i++) if (float(i) > u_time) break; x = 2.0; colour = vec4(x);', 'x = 2.0'), []);
+});
+
+test('a directive that changes nothing is let through, and the GPU never sees it', () => {
+  const head = ['#version 300 es', '#extension GL_OES_standard_derivatives : enable', '#extension GL_EXT_frag_depth : require // it is built in', '#extension GL_NV_anything : warn', '#extension all : disable', '#pragma debug(on)', '#', '#line 90'];
+  const source = `${head.join('\n')}\n${inMain('colour = vec4(0.5);')}`;
+  assert.deepEqual([...run(source).outputs.target], [0.5, 0.5, 0.5, 0.5]);
+  const text = overhear(compileFragment(source), null);
+  assert.deepEqual(text.match(/#\s*(?:version|extension|pragma|line)\b.*/g), ['#version 300 es', '#line 1']);
+  // Its lines are still where the visitor has them.
+  assert.equal(text.split('#line 1\n')[1].split('\n').findIndex((line) => line.includes('void main()')), source.split('\n').findIndex((line) => line.includes('void main()')));
+  // What is left out asks for nothing.
+  assert.ok(compileFragment(`#if 0\n#error no\n#include <x>\n#endif\n${inMain('')}`));
+});
+
+test('every kind of line can be overheard', () => {
+  const heard = (body: string, op: string, at = 0) => {
+    const fragment = compileFragment(inMain(body));
+    const { trace } = interpret(fragment, invocationFor(fragment, MOMENT, 3, 2));
+    const nodes = [...new Set(trace.steps.map((step) => trace.nodes[step]))].filter((node) => node.op === op);
+    return canOverhear(fragment, nodes[at]) && overhear(fragment, nodes[at]).split('void main() { ')[1].split(' }\n')[0];
+  };
+  assert.equal(heard('float a = 1.0, b = a;', 'set', 1), 'float a = 1.0, b = overhear(a);');
+  assert.equal(heard('float a; a = 1.0, a = 2.0;', 'set'), 'float a; a = 1.0, overhear(a), a = 2.0;');
+  assert.equal(heard('float a; a = 1.0, a = 2.0;', 'set', 1), 'float a; a = 1.0, a = 2.0, overhear(a);');
+  assert.equal(heard('colour.x++;', 'set'), 'colour.x++, overhear(colour);');
+  assert.equal(heard('int i = 0; do i++; while (i < 3);', 'loop'), 'int i = 0; do i++; while (overhear(i), i < 3);');
+  assert.equal(heard('int i; for (i = 0; ; i++) { if (i > 3) break; }', 'loop'), 'int i; for (i = 0; overhear(i), true; i++) { if (i > 3) break; }');
+  assert.equal(heard('while (u_time < 0.0, false) ;', 'loop'), 'while (overhear((u_time < 0.0, false))) ;');
+  assert.equal(heard('if (u_time < 0.0, true) ;', 'if'), 'if (overhear((u_time < 0.0, true))) ;');
+  // A macro that stands for two lines has a place for neither.
+  const twice = inMain('float a; BOTH;', '#define BOTH a = 1.0, a = 2.0');
+  const fragment = compileFragment(twice);
+  const { trace } = interpret(fragment, invocationFor(fragment, MOMENT, 3, 2));
+  assert.deepEqual(trace.steps.map((step) => canOverhear(fragment, trace.nodes[step])), [true, false]);
 });
 
 test('one call is put into the text, and nothing else is changed', () => {
