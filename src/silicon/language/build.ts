@@ -11,11 +11,12 @@
 
 import type { Word } from '../../decide/sat/words.ts';
 import { many } from '../../ground/plural.ts';
+import { orTooDeep, TextError, type Span } from '../../ground/text/reading.ts';
 import { HIGH, trimmed, type Circuit, type Named, type Wire } from '../logic/circuit.ts';
 import { createReader } from './expressions.ts';
 import { declare, find, inner, known, roundsOf, widthOf, type Holder, type Scope } from './names.ts';
 import { parse } from './parse.ts';
-import { CircuitError, orTooDeep, type Chip, type Expression, type Program, type Span, type Statement, type Target } from './syntax.ts';
+import { type Chip, type Expression, type Program, type Statement, type Target } from './syntax.ts';
 import { bitsOf, complete, fits, number, oneBit, part, wide, WIDEST, type Bits } from './values.ts';
 import { openWorkshop, type Workshop } from './workshop.ts';
 
@@ -25,7 +26,7 @@ const DEEPEST = 64;
 export function compile(text: string): Circuit {
   const program = parse(text);
   const last = program.chips.at(-1);
-  if (!last) throw new CircuitError('There is no chip here. One begins with “chip”, a name and what goes in: chip it(a, b) -> (c) { c = a and b; }', { at: 0, end: 0 });
+  if (!last) throw new TextError('There is no chip here. One begins with “chip”, a name and what goes in: chip it(a, b) -> (c) { c = a and b; }', { at: 0, end: 0 });
   const workshop = openWorkshop(program);
   return orTooDeep(() => build(program, last, workshop), workshop.place);
 }
@@ -37,19 +38,19 @@ function build(program: Program, it: Chip, workshop: Workshop): Circuit {
 
   /** Puts a chip to its place and gives back its outputs. */
   function chip(it: Chip, sizes: bigint[], inputs: Word[], path: string, depth: number, asked: Span): Map<string, Word> {
-    if (depth > DEEPEST) throw new CircuitError(`${it.name} puts itself into itself without an end.`, asked);
+    if (depth > DEEPEST) throw new TextError(`${it.name} puts itself into itself without an end.`, asked);
     const label = (name: string, scope: Scope) => `${path && `${path}.`}${name}${roundsOf(scope)}`;
     const { evaluate, isPlace } = createReader(workshop, path, label, (part, sizes, inputs, written, scope, span) =>
       chip(part, sizes, inputs, workshop.placeOf(label(written, scope)), depth + 1, span));
     const scope = inner(top);
     it.sizes.forEach((size, i) => {
       const value = sizes[i] ?? (size.usual ? known(size.usual, scope) : null);
-      if (value === null) throw new CircuitError(`${it.name} needs to know its ${size.name}.`, asked);
+      if (value === null) throw new TextError(`${it.name} needs to know its ${size.name}.`, asked);
       declare(scope, size, { value: number(value) });
     });
     it.inputs.forEach((port, i) => {
       const width = widthOf(port.width, scope);
-      if (inputs[i].length !== width) throw new CircuitError(`${port.name} of ${it.name} takes ${many(width, 'bit')}, and this has ${inputs[i].length}.`, asked);
+      if (inputs[i].length !== width) throw new TextError(`${port.name} of ${it.name} takes ${many(width, 'bit')}, and this has ${inputs[i].length}.`, asked);
       declare(scope, port, { value: wide(inputs[i]) });
       wires.push({ name: label(port.name, scope), bits: inputs[i] });
     });
@@ -105,7 +106,7 @@ function build(program: Program, it: Chip, workshop: Workshop): Circuit {
         }
         case 'for': {
           const [from, to] = [known(statement.from, scope), known(statement.to, scope)];
-          if (to - from > BigInt(WIDEST)) throw new CircuitError(`This goes round ${to - from} times, and ${WIDEST} is the most there can be.`, statement.to);
+          if (to - from > BigInt(WIDEST)) throw new TextError(`This goes round ${to - from} times, and ${WIDEST} is the most there can be.`, statement.to);
           for (let i = from; i < to; i++) {
             workshop.count(statement);
             const round: Scope = { ...inner(scope), round: i };
@@ -124,13 +125,13 @@ function build(program: Program, it: Chip, workshop: Workshop): Circuit {
 
     /** `=`: every bit is given its value once and for all. */
     function now(target: Target, value: Expression, scope: Scope, condition: Wire) {
-      if (condition !== HIGH) throw new CircuitError('“=” holds always, so it cannot stand under a condition. Use “if” as a value, or “<-” for a register.', target);
+      if (condition !== HIGH) throw new TextError('“=” holds always, so it cannot stand under a condition. Use “if” as a value, or “<-” for a register.', target);
       const holder = holderOf(target, scope);
-      if (holder.kind !== 'wire') throw new CircuitError(`${target.name} remembers, so it is given its next value with “<-”.`, target);
+      if (holder.kind !== 'wire') throw new TextError(`${target.name} remembers, so it is given its next value with “<-”.`, target);
       const [low, width] = extent(target, holder.bits.length, scope);
       const bits = bitsOf(evaluate(value, scope, width), width, value);
       bits.forEach((bit, i) => {
-        if (holder.bits[low + i] !== undefined) throw new CircuitError(`${target.name}${holder.bits.length > 1 ? `[${low + i}]` : ''} has a value already.`, target);
+        if (holder.bits[low + i] !== undefined) throw new TextError(`${target.name}${holder.bits.length > 1 ? `[${low + i}]` : ''} has a value already.`, target);
         holder.bits[low + i] = bit;
       });
     }
@@ -138,14 +139,14 @@ function build(program: Program, it: Chip, workshop: Workshop): Circuit {
     /** `<-`: from the next tick on. What is not said to change stays, and of two that change the same the last one counts. */
     function later(target: Target, value: Expression, scope: Scope, condition: Wire) {
       const holder = holderOf(target, scope);
-      if (holder.kind === 'wire') throw new CircuitError(`${target.name} remembers nothing. Only a “reg” or a “memory” can change with “<-”.`, target);
+      if (holder.kind === 'wire') throw new TextError(`${target.name} remembers nothing. Only a “reg” or a “memory” can change with “<-”.`, target);
       if (holder.kind === 'reg') {
         const [low, width] = extent(target, holder.bits.length, scope);
         bitsOf(evaluate(value, scope, width), width, value).forEach((bit, i) => (holder.next[low + i] = logic.choose(condition, bit, holder.next[low + i])));
         holder.register.next = holder.next;
         return;
       }
-      if (!target.high || target.low) throw new CircuitError(`Which place of ${target.name}? Say ${target.name}[…] <- ….`, target);
+      if (!target.high || target.low) throw new TextError(`Which place of ${target.name}? Say ${target.name}[…] <- ….`, target);
       const place = evaluate(target.high, scope);
       const bits = bitsOf(evaluate(value, scope, holder.cells[0].bits.length), holder.cells[0].bits.length, value);
       holder.cells.forEach(({ next }, i) => {
@@ -157,7 +158,7 @@ function build(program: Program, it: Chip, workshop: Workshop): Circuit {
     function holderOf(target: Target, scope: Scope): Holder {
       const found = find(target.name, scope, target);
       if ('holder' in found) return found.holder;
-      throw new CircuitError(`${target.name} has its value already and cannot be given another.`, target);
+      throw new TextError(`${target.name} has its value already and cannot be given another.`, target);
     }
 
     /** Where a target begins in what it is a part of, and how many bits it takes. */
@@ -172,7 +173,7 @@ function build(program: Program, it: Chip, workshop: Workshop): Circuit {
   for (const constant of program.constants) declare(top, constant, { value: number(known(constant.value, top)) });
   const sizes = inner(top);
   for (const size of it.sizes) {
-    if (!size.usual) throw new CircuitError(`${it.name} is looked at on its own, so ${size.name} needs a value, as in <${size.name} = 8>.`, size);
+    if (!size.usual) throw new TextError(`${it.name} is looked at on its own, so ${size.name} needs a value, as in <${size.name} = 8>.`, size);
     sizes.names.set(size.name, { value: number(known(size.usual, sizes)) });
   }
   const inputs = it.inputs.map((port): Named => ({ name: port.name, bits: Array.from({ length: widthOf(port.width, sizes) }, workshop.input) }));

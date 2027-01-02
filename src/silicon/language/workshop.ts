@@ -7,9 +7,10 @@
  */
 
 import type { Word } from '../../decide/sat/words.ts';
+import { TextError, type Span } from '../../ground/text/reading.ts';
 import { createBuilder, LOW, type Claim, type Named, type Register, type Site, type Wire } from '../logic/circuit.ts';
 import type { Scope } from './names.ts';
-import { CircuitError, type Chip, type Program, type Span } from './syntax.ts';
+import { type Chip, type Program } from './syntax.ts';
 
 /** More is most likely a text that is caught in itself. */
 const MOST_STEPS = 400_000;
@@ -23,19 +24,19 @@ export function openWorkshop(program: Program) {
   let here: Span = { at: 0, end: 0 };
   let steps = 0;
   const weary = () => {
-    throw new CircuitError('It would take too long to build this. Are there loops within loops, or does a chip put itself into itself twice?', here);
+    throw new TextError('It would take too long to build this. Are there loops within loops, or does a chip put itself into itself twice?', here);
   };
   const builder = createBuilder({
     most: MOST_NODES,
     calls: MOST_CALLS,
     full() {
-      throw new CircuitError(`With this the chip has more than ${MOST_NODES.toLocaleString('en-US')} gates, which is more than this page can look into.`, here);
+      throw new TextError(`With this the chip has more than ${MOST_NODES.toLocaleString('en-US')} gates, which is more than this page can look into.`, here);
     },
     weary,
   });
   const chips = new Map<string, Chip>();
   for (const chip of program.chips) {
-    if (chips.has(chip.name)) throw new CircuitError(`There are two chips called ${chip.name}.`, chip);
+    if (chips.has(chip.name)) throw new TextError(`There are two chips called ${chip.name}.`, chip);
     chips.set(chip.name, chip);
   }
   const wires: Named[] = [];

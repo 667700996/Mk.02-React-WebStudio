@@ -52,7 +52,7 @@ export type Edge = {
 /** The least difference that counts as an edge. Of 256 shades it is 26. */
 export const LEAST = 0.1;
 /** The same where somebody points at an edge: 5 shades, about the least that the eye makes out. */
-export const FAINT = 0.02;
+const FAINT = 0.02;
 /** What is left of a leap when it was none, and what may be left when it has been explained. */
 const SHRUNK = 1 / 8;
 const CLOSE = 1 / 32;

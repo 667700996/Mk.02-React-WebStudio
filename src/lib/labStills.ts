@@ -6,6 +6,10 @@
  * longer does.
  */
 
+import { EXAMPLES as FUNCTIONS } from '../compile/examples.ts';
+import { lookInto } from '../compile/inquiry.ts';
+import { tokensOf } from '../compile/language/syntax.ts';
+import { laidOver } from '../compile/text/living.ts';
 import { createSolver } from '../decide/sat/solver.ts';
 import { party } from '../decide/questions.ts';
 import { EXAMPLES as FORMULAS } from '../exact/examples.ts';
@@ -32,6 +36,7 @@ export type Still = { says: string; marks: Mark[]; words?: { x: number; y: numbe
 export const WIDTH = 640;
 export const HEIGHT = 400;
 
+const round = (n: number) => Math.round(n * 10) / 10;
 const disc = ([x, y]: readonly number[], radius: number) => `M${x - radius} ${y}a${radius} ${radius} 0 1 0 ${2 * radius} 0a${radius} ${radius} 0 1 0-${2 * radius} 0`;
 
 /** Where particles go in three seconds, worked out by the program that moves them. One of them is followed. */
@@ -143,7 +148,6 @@ export function broken(): Still {
   const { film, number } = createRun(circuit, finding.film);
   const rows = rowsOf(circuit).filter(({ name }) => !name.startsWith('place'));
   const [wide, high, low] = [WIDTH / film.length, HEIGHT / rows.length, 0.28];
-  const round = (n: number) => Math.round(n * 10) / 10;
   const [edges, frames]: [string[], string[]] = [[], []];
   const words: Still['words'] = [];
   rows.forEach(({ bits }, row) => {
@@ -166,6 +170,36 @@ export function broken(): Still {
       { as: 'ink', path: edges.join('') },
     ],
     words,
+  };
+}
+
+/**
+ * A function as it was written, and beside it what the optimiser has made of it. Each bar is a word, and each line is tied to the one that
+ * took its place. What came out of a loop is in the signal colour.
+ */
+export function optimised(): Still {
+  const { program, steps } = lookInto(FUNCTIONS[0].text);
+  const [before, after] = [program!.stage.lines, steps.at(-1)!.stage.lines];
+  const [letter, tall, edge, gap] = [3.7, 17, 22, 352];
+  const places = [before, after].map((lines, side) => new Map(lines.map((line, i) => [line.key, {
+    left: edge + side * gap + line.depth * 2 * letter,
+    right: edge + side * gap + (line.depth * 2 + line.text.length) * letter,
+    y: HEIGHT / 2 + (i - (lines.length - 1) / 2) * tall,
+  }])));
+  const words = (lines: typeof before, side: number) => lines.map(({ key, text }) => {
+    const { left, y } = places[side].get(key)!;
+    return tokensOf(text).filter(({ at, end }) => end > at).map(({ at, end }) => `M${round(left + at * letter + 0.5)} ${round(y - 3.5)}h${round((end - at) * letter - 1)}v7h-${round((end - at) * letter - 1)}z`).join('');
+  }).join('');
+  const ties = { ink: '', faint: '', accent: '' };
+  for (const { line, state, from } of laidOver(before, after)) {
+    const [one, other] = [places[0].get(from ?? line.key), places[1].get(line.key)];
+    if (!one || !other || state === 'gone') continue;
+    const hasLeft = from !== null && line.depth < before.find(({ key }) => key === from)!.depth;
+    ties[hasLeft ? 'accent' : 'faint'] += `M${round(one.right + 6)} ${round(one.y)}L${round(other.left - 6)} ${round(other.y)}`;
+  }
+  return {
+    says: 'A function as it was written, and beside it what an optimiser has made of it, with a line from each place to the one that it turned into',
+    marks: [{ as: 'faint', path: ties.faint }, { as: 'ink', isFilled: true, path: words(before, 0) + words(after, 1) }, { as: 'accent', path: ties.accent }],
   };
 }
 

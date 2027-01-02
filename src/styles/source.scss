@@ -9,6 +9,7 @@
   header { row-gap: var(--s-4); align-items: end; }
   header > * { grid-column: 1 / -1; }
   header p { max-width: 46ch; color: var(--fg-2); }
+  header a { @include inline-link; }
 
   @include up($bp-md) {
     header h1 { grid-column: 1 / span 7; }
@@ -335,17 +336,23 @@
   }
 
   // What a line computed, once the page has been run.
+  // It lies over the row, so that no value can move the code. There is room for it, or else the row was given some.
   &__code samp {
-    float: right;
-    margin-left: 3ch;
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    max-width: var(--room, calc(100% - 4.5ch));
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     font: inherit;
     text-indent: 0;
-    border-bottom: 1px solid var(--accent);
+    box-shadow: inset 0 -1px var(--accent);
     color: var(--fg);
     font-variant-numeric: tabular-nums;
 
     // The call that computed it has returned.
-    &.is-over { border-bottom-color: transparent; color: var(--fg-3); }
+    &.is-over { box-shadow: none; color: var(--fg-3); }
   }
 
   // Equations and diagrams in comments: set like a formula, not like code.
@@ -506,8 +513,11 @@
 }
 
 .is-watching .literate__code {
-  // The bar takes the lower part of the window, so the middle is further up.
-  .line { cursor: pointer; scroll-margin-block: var(--nav-h) 10rem; }
+  .line { position: relative; cursor: pointer; }
+  .is-low { padding-bottom: 1.7em; }
+
+  @include hover { .line:hover { background: var(--accent-soft); } }
+
   // What this test never comes to steps back.
   .is-missed,
   .is-missed * { color: var(--fg-3); font-weight: 400; }
@@ -516,7 +526,59 @@
 // The bar covers the end of the page, which still has to be reached.
 .is-watching { padding-bottom: 10rem; }
 
+// While a question is open, only what is behind the value keeps its colour.
+.is-asking .literate__code {
+  .line:not(.is-source, .is-part, .is-now),
+  .line:not(.is-source, .is-part, .is-now) * { color: var(--fg-3); font-weight: 400; }
+  .is-source { background: linear-gradient(90deg, var(--accent-soft), transparent 70%); }
+  .is-source::before { opacity: 1; color: var(--fg); }
+}
+
+// A changed run beside the one that was.
+.is-changed .literate__code {
+  .is-other { box-shadow: inset 2px 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+  .is-begun { background: linear-gradient(90deg, var(--accent-soft), transparent 70%); }
+  .is-gone,
+  .is-gone * { color: var(--fg-3); }
+  .is-now { box-shadow: inset 2px 0 var(--accent); }
+}
+.literate__code samp del,
+.run-bar__now del { color: var(--fg-3); font-weight: 400; text-decoration-color: var(--accent); }
+.run-bar__now small { color: var(--fg-3); font-family: var(--font-sans); font-weight: 400; }
+
+// What a test has an eye on, and what it has not.
+.is-watching .literate__code {
+  .is-checked::before { color: var(--fg); }
+  .is-unchecked { background: linear-gradient(90deg, var(--accent-soft), transparent 70%); }
+  .is-unchecked::before { opacity: 1; color: var(--fg); font-weight: 600; }
+}
+
+// The line that somebody would like to see running.
+.literate__code .is-sought { box-shadow: inset 2px 0 var(--fg-3); background: linear-gradient(90deg, var(--line), transparent 70%); }
+
+::highlight(run-gone) { text-decoration: line-through; }
+::highlight(run-doubt) { text-decoration: underline 2px dotted var(--accent); }
+::highlight(run-why) { background-color: var(--accent-soft); text-decoration: underline 1px var(--accent); }
 ::highlight(run-now) { background-color: var(--accent); color: #0b0b0c; }
+
+// From the lines that a value was made from to its own.
+.threads {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+
+  @include motion {
+    path { stroke-dasharray: 1; animation: thread-runs var(--dur-4) var(--ease-out) backwards; }
+  }
+}
+@keyframes thread-runs { from { stroke-dashoffset: 1; } }
 
 .run-bar {
   position: fixed;
@@ -529,7 +591,7 @@
 
   @include motion { animation: run-bar-rise var(--dur-3) var(--ease-out); }
 
-  .container { display: grid; gap: var(--s-1); }
+  .container { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-1); }
 
   &__test {
     display: flex;
@@ -541,17 +603,23 @@
     min-height: 2rem;
 
     label { min-width: 0; max-width: min(36rem, 100%); }
-    select { field-sizing: content; max-width: 100%; padding-right: var(--s-5); border: 0; background: none; color: var(--fg); font: 500 0.9375rem/1.5 var(--font-sans); text-overflow: ellipsis; cursor: pointer; }
+    // The browser sets the words of a choice a little to the right.
+    select { field-sizing: content; max-width: 100%; margin-left: -4px; padding-right: var(--s-5); border: 0; background: none; color: var(--fg); font: 500 0.9375rem/1.5 var(--font-sans); text-overflow: ellipsis; cursor: pointer; }
     option { background: var(--bg-raised); color: var(--fg); }
     [data-state='failed'] { color: var(--fg); box-shadow: inset 0 -1px var(--accent); }
+
+    @include up($bp-md) { flex-wrap: nowrap; }
   }
 
-  &__more { color: var(--fg); font-size: 0.875rem; font-weight: 500; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
+  @include down($bp-md) { &:has(.why) &__test > :not(label, .run-bar__close) { display: none; } }
+
+  &__more { flex: none; color: var(--fg); font-size: 0.875rem; font-weight: 500; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
 
   &__close {
     position: absolute;
     top: var(--s-1);
-    right: max(var(--gutter), (100vw - var(--container)) / 2);
+    // The cross ends where everything else does, and not the room around it.
+    right: calc(max(var(--gutter), (100vw - var(--container)) / 2) - 13px);
     display: grid;
     place-items: center;
     width: 40px;
@@ -561,30 +629,165 @@
     font-size: 1.25rem;
   }
 
+  // However long the code is, its value stays in sight.
   &__now {
-    overflow: hidden;
+    display: flex;
+    gap: 1ch;
     white-space: nowrap;
-    text-overflow: ellipsis;
     font-family: var(--font-mono);
     font-size: 0.9375rem;
     color: var(--fg-3);
 
-    code { font: inherit; color: var(--fg-2); }
-    samp { font: inherit; font-weight: 600; color: var(--fg); }
+    code,
+    samp,
+    button { overflow: hidden; text-overflow: ellipsis; font: inherit; }
+    code { flex: 0 2 auto; min-width: 0; color: var(--fg-2); }
+    samp { flex: none; max-width: 75%; font-weight: 600; color: var(--fg); }
+    button { display: block; max-width: 100%; min-height: 24px; color: inherit; outline-offset: -2px; }
+
+    @include down($bp-md) {
+      samp { max-width: 55%; }
+      // Two values need a row of their own.
+      &:has(del, small) { flex-wrap: wrap; row-gap: 0; }
+      &:has(del, small) > span:not([class]) { display: none; }
+      &:has(del, small) code { flex: 1 1 0; }
+      &:has(del, small) samp { order: 1; flex: 0 0 100%; max-width: 100%; }
+    }
+    @include hover { button:hover { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; } }
+  }
+  &__now &__asks { display: flex; flex: none; gap: var(--s-4); margin-left: auto; }
+  &__now &__why { flex: none; overflow: visible; color: var(--fg); font: 500 0.875rem/1.5 var(--font-sans); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
+  // What was cut short there, as far as it goes.
+  &__whole {
+    max-height: 30vh;
+    margin: 0;
+    padding-block: var(--s-2);
+    overflow: auto;
+    border-block: 1px solid var(--line);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: 0.8125rem/1.6 var(--font-mono);
+    color: var(--fg);
+  }
+
+  &__line,
+  &__time { white-space: nowrap; }
+  &__line {
+    input { width: 5ch; padding: 0; border: 0; border-bottom: 1px solid var(--line-strong); border-radius: 0; background: none; color: var(--fg); font: inherit; text-align: center; }
   }
 
   &__control {
-    grid-template-columns: auto minmax(96px, 1fr) 15rem;
+    grid-template-columns: auto minmax(96px, 1fr) auto auto;
 
     > div { display: flex; gap: var(--s-4); }
+    // What was never seen on this page has no time of its own.
+    > :empty:not(input) { display: none; }
+    &:not(:has(> input)) { grid-template-columns: 1fr auto; }
+    @include up($bp-md) { &:has(> output:empty) { grid-template-columns: auto minmax(96px, 1fr) auto; } }
     button { display: inline-flex; align-items: center; gap: var(--s-1); min-height: 24px; color: var(--fg); font-size: 0.875rem; font-weight: 500; white-space: nowrap; }
-    button:disabled { opacity: 0.35; }
+    [aria-disabled='true'] { opacity: 0.35; cursor: default; }
 
     @include down($bp-md) {
       grid-template-columns: 1fr auto;
-      gap: var(--s-2) var(--s-3);
-      input { grid-column: 1 / -1; grid-row: 1; }
+      gap: var(--s-1) var(--s-3);
+      > input,
+      > form { grid-row: 1; }
+      button { min-height: 36px; }
+      // With smaller letters some phones would enlarge the page as soon as the number is touched.
+      form input { font-size: 1rem; }
     }
+    // On the smallest ones the times do not fit beside the buttons.
+    @media (max-width: 359px) { > div, > output { grid-column: 1 / -1; } }
   }
 }
+// Where a value is from. Each of the values in it can be asked about as well.
+.why {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-2);
+  max-height: min(44vh, 26rem);
+  overflow: hidden auto;
+  padding-block: var(--s-2);
+  border-block: 1px solid var(--line);
+  overscroll-behavior: contain;
+
+  // It is only where a reader is taken to, and nothing that can be pressed.
+  &:focus-visible { outline: none; border-top-color: var(--fg); border-radius: 0; }
+
+  // On a small screen the code needs the room more than what is known about the test.
+  @include down($bp-md) { max-height: 38vh; }
+  @include motion { animation: why-opens var(--dur-3) var(--ease-out); }
+
+  code,
+  samp { font: 0.8125rem/1.6 var(--font-mono); }
+  code { color: var(--fg-2); }
+  samp { font-weight: 600; color: var(--fg); }
+  p { max-width: none; }
+  a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+
+  &__back { display: inline-flex; align-items: center; justify-self: start; gap: var(--s-1); min-height: 24px; color: var(--fg); font-size: 0.875rem; font-weight: 500; }
+  &__root { overflow-wrap: anywhere; outline: none; }
+  &__go { justify-self: start; }
+  &__wait { &::after { content: ''; display: block; width: 100%; height: 2px; margin-top: var(--s-2); transform: scaleX(var(--progress)); transform-origin: left; background: var(--accent); } }
+
+  dl,
+  ul { display: grid; grid-template-columns: minmax(0, 1fr); }
+  dl { gap: var(--s-2); }
+  &__value {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 1ch;
+    width: calc(100% + 2 * var(--s-2));
+    min-height: 28px;
+    margin-inline: calc(-1 * var(--s-2));
+    padding: 2px var(--s-2);
+    border-radius: var(--radius-s);
+    color: var(--fg-3);
+    text-align: left;
+    outline-offset: -2px;
+
+    code { min-width: 0; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    samp { overflow-wrap: anywhere; }
+    > span { font-size: 0.875rem; white-space: nowrap; }
+    .t-meta { margin-left: auto; }
+
+    @include hover { &:hover { background: var(--accent-soft); } }
+    @include down($bp-md) {
+      min-height: 40px;
+      // Each has two rows, whether its code is long or not.
+      &:not(:has(samp)) { padding-block: var(--s-1); code { flex: 0 0 100%; } }
+    }
+  }
+
+  @include up($bp-md) {
+    dl > div { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); align-items: baseline; }
+    &__value { flex-wrap: nowrap; code { flex: 0 1 auto; } samp { flex: 0 1 auto; max-width: 50%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } }
+  }
+}
+// The question stands in one row, and what is typed reads on from it.
+.what-if {
+  outline: none;
+
+  form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); }
+  label { display: flex; align-items: baseline; gap: 1ch; min-width: 0; white-space: nowrap; }
+  label:first-of-type { flex: 1 1 18rem; }
+  input[name='text'] {
+    flex: 1;
+    min-width: 0;
+    margin-left: -6px;
+    padding: 2px 6px;
+    border: 0;
+    border-bottom: 1px solid var(--accent);
+    outline-offset: -2px;
+    border-radius: 0;
+    background: none;
+    color: var(--fg);
+    font: 600 1rem/1.6 var(--font-mono);
+  }
+  [type='checkbox'] { accent-color: var(--accent); }
+  dd { overflow-wrap: anywhere; color: var(--fg); }
+  &__idea { min-height: 24px; margin-left: 1.5ch; color: var(--fg); font: 500 0.8125rem/1.6 var(--font-mono); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 4px; }
+}
+@keyframes why-opens { from { opacity: 0; transform: translateY(8px); } }
 @keyframes run-bar-rise { from { transform: translateY(100%); } }

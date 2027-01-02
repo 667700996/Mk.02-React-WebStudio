@@ -30,7 +30,7 @@ const KINDS = [
   'Int8Array', 'Uint8Array', 'Uint8ClampedArray', 'Int16Array', 'Uint16Array', 'Int32Array', 'Uint32Array', 'Float16Array', 'Float32Array', 'Float64Array',
   'BigInt64Array', 'BigUint64Array',
 ];
-/** Not every machine below has all of them: shared memory is kept from pages that are not shut off from others. */
+/** Not every machine below has all of them. */
 const below = <Host>(name: string) => (globalThis as unknown as Record<string, Host | undefined>)[name];
 type Methods = Record<string, (...args: readonly unknown[]) => Value | object>;
 /** Calls a method of the machine below by its name. */
@@ -166,12 +166,12 @@ export function addMemory(machine: Machine) {
 function addStores(machine: Machine) {
   const { realm } = machine;
   const stores = [
-    { name: 'ArrayBuffer', traits: ['byteLength', 'maxByteLength', 'resizable', 'detached'], changes: { resize: 1, transfer: 0, transferToFixedLength: 0 } },
-    { name: 'SharedArrayBuffer', traits: ['byteLength', 'maxByteLength', 'growable'], changes: { grow: 1 } },
+    { name: 'ArrayBuffer', traits: { byteLength: 'byteLength', maxByteLength: 'maxByteLength', resizable: 'resizable', detached: 'detached' }, changes: { resize: 1, transfer: 0, transferToFixedLength: 0 } },
+    // There is nobody here to share with, so this is memory like any other. Many pages could not get real shared memory from their browser.
+    { name: 'SharedArrayBuffer', traits: { byteLength: 'byteLength', maxByteLength: 'maxByteLength', growable: 'resizable' }, changes: {} },
   ];
+  const Host = ArrayBuffer as unknown as HostBuffer;
   for (const { name, traits, changes } of stores) {
-    const Host = below<HostBuffer>(name);
-    if (!Host) continue;
     const line = (realm[name] = new Obj(realm.object));
     const bytesOf = (self: Value, what: string) => (self instanceof Store && self.kind === name ? self.bytes
       : machine.fail('TypeError', `Method ${name}.prototype.${what} called on incompatible receiver ${nameOf(self)}`));
@@ -185,7 +185,7 @@ function addStores(machine: Machine) {
     tell(machine, maker, Symbol.species, (self) => self);
     line.put(Symbol.toStringTag, name, CONFIGURABLE);
 
-    for (const trait of traits) if (trait in Host.prototype) tell(machine, line, trait, (self) => bytesOf(self, trait)[trait as 'byteLength']);
+    for (const [trait, its] of Object.entries(traits)) if (its in Host.prototype) tell(machine, line, trait, (self) => bytesOf(self, trait)[its as 'byteLength']);
     for (const [change, length] of Object.entries(changes)) {
       if (!(change in Host.prototype)) continue;
       machine.equip(line, { [change]: [length, (_, self, [size]) => {
@@ -195,6 +195,13 @@ function addStores(machine: Machine) {
         return moved && new Store(line, name, moved);
       }] });
     }
+    if (name === 'SharedArrayBuffer' && 'resize' in Host.prototype) machine.equip(line, { grow: [1, (_, self, [size]) => {
+      const bytes = bytesOf(self, 'grow');
+      const wanted = toWhole(machine, size);
+      if (bytes.resizable && wanted < bytes.byteLength) machine.fail('RangeError', `SharedArrayBuffer.prototype.grow: Invalid length parameter`);
+      machine.borrow(() => bytes.resize(wanted));
+      return undefined;
+    }] });
     machine.equip(line, { slice: [2, (_, self, [start, end]) => {
       const bytes = bytesOf(self, 'slice');
       const from = toPlace(machine, start, bytes.byteLength);

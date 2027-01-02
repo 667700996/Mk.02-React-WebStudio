@@ -6,12 +6,12 @@ The README's measured figures, those in [Performance](../README.md#-performance)
 
 ## Repository commands
 
-* **610 tests:** `npm test` (and `PROPERTY_RUNS=1000 npm test`, as CI runs it)
+* **674 tests:** `npm test` (and `PROPERTY_RUNS=1000 npm test`, as CI runs it)
 * **Script times (lint 1.6&nbsp;s, typecheck 1.1&nbsp;s, test 0.5&nbsp;s, build 8.9&nbsp;s, check 11.4&nbsp;s):** `time npm run <script>`, idle machine, warm cache, after one discarded run. The four steps sum to 12.0&nbsp;s unrounded; their rounded values add to 12.1. These times are from before the shader tests; with them, `npm test` took 19&nbsp;s on 2026-12-29 while other work was using the machine, and 26&nbsp;s with `PROPERTY_RUNS=1000`
 * **Hot-path medians:** `npm run bench`, three runs on an idle machine. The bench labels the literate run 2,718 lines because splitting each file on newlines also counts the empty string after its final newline; `wc -l` counts 2,703. Both are for the 15 modules listed at the pinned commit; the comments have since been found by the [parser](#source-pages), which the bench runs beforehand
 * **Page and bundle sizes:** the route table printed by `npm run build`, and gzip with `-9n` on each file in `.next/` for the last two rows of the README's Bundle table
-* **1,015 prerendered routes:** the `routes` of `.next/prerender-manifest.json` after `npm run build`
-* **Home page JavaScript, 127.9&nbsp;kB:** the scripts in `.next/server/app/index.html` except the `noModule` polyfills, each compressed by gzip with `-9n`, summed: what the page loads before the field starts. The field's two chunks, below, come on top
+* **1,374 prerendered routes:** the `routes` of `.next/prerender-manifest.json` after `npm run build`
+* **Home page JavaScript, 128.0&nbsp;kB:** the scripts in `.next/server/app/index.html` except the `noModule` polyfills, each compressed by gzip with `-9n`, summed: what the page loads before the field starts. The field's two chunks, below, come on top
 * **Field chunk sizes:** `gzip -9nc .next/static/chunks/<chunk>.js | wc -c` for the two chunks the worker loads; `-n` leaves the file name out of the header, as a server does
 
 ## Accessibility audit
@@ -40,7 +40,7 @@ import { readFileSync } from 'node:fs';
 
 const AXE = readFileSync('node_modules/axe-core/axe.min.js', 'utf8');
 const BASE = 'http://localhost:3124';
-const routes = ['/', '/trace', '/shader', '/decide', '/silicon', '/exact', '/work/halo', '/work/flux', '/work/axiom', '/about', '/blog',
+const routes = ['/', '/trace', '/shader', '/decide', '/silicon', '/compile', '/exact', '/work/halo', '/work/flux', '/work/axiom', '/about', '/blog',
   '/contact', '/colophon', '/source', '/source/spring', '/privacy', '/terms'];
 
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME, headless: 'new' });
@@ -65,7 +65,7 @@ console.log(`${routes.length} routes × 2 themes: ${violations} violations`);
 await browser.close();
 ```
 
-The 17 routes cover every page template except the 404 page: home, the five labs, case study, about, blog index, contact, colophon, source index, source module and the legal pages. The post template is not covered, because the site has no posts. The other `/source/[slug]` pages share the source-module template. Of those, 14 were audited as well on 2026-12-29, among them the three that run code, after that code had run; so was `/trace` while it explained a pixel. On 2027-01-01 two long ones followed, `/source/decide-solver` and `/source/exact-plot-picture`, with a name held by the keyboard, and `/source` while it was searched.
+The 18 routes cover every page template except the 404 page: home, the six labs, case study, about, blog index, contact, colophon, source index, source module and the legal pages. The post template is not covered, because the site has no posts. The other `/source/[slug]` pages share the source-module template. Of those, 14 were audited as well on 2026-12-29, among them the three that run code, after that code had run; so was `/trace` while it explained a pixel. On 2027-01-01 two long ones followed, `/source/decide-solver` and `/source/exact-plot-picture`, with a name held by the keyboard, and `/source` while it was searched.
 
 ## Field and Web Vitals
 
@@ -99,7 +99,7 @@ Other programs were running all the while, with a load average of 12 to 17, and 
 
 <a id="hud-js"></a>The HUD's JS row (143 in the README's HUD screenshot, labelled kB) is not the build's figure. It adds up the body size of every script the page fetched, as sent, and divides by 1,024, so its kB are KiB ([`vitals.ts:89-93`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L89-L93), [`vitals.ts:172`](https://github.com/667700996/Mk.02-React-WebStudio/blob/19121afd75c7b293d6a5fd585e7f426bd23b4e5c/src/lib/vitals.ts#L172)). On 2027-01-01, in a fresh profile, the home page showed 143. The scripts of that load break down as follows:
 
-* the scripts loaded before the field starts, 127.9&nbsp;kB: 124.9&nbsp;KiB;
+* the scripts loaded before the field starts, 128.0&nbsp;kB: 125.0&nbsp;KiB;
 * the chunk of the field that the page itself asks for: 7.1&nbsp;KiB;
 * the HUD, which comes when it is opened: 3.0&nbsp;KiB;
 * the page chunks of `/source`, `/about` and `/contact`, which Next.js prefetches for the links in view: 7.7&nbsp;KiB in that load (another load may prefetch fewer of these chunks; without that of `/contact` it showed 140);
@@ -244,14 +244,87 @@ Measured on 2027-01-01 in Node 22.18.0 on the M4, in processor time as above. Si
 
 ## Source pages
 
-Measured on 2027-01-01 in Node 22.18.0 on the M4, in processor time as above, five runs in one process, median. The files were all those under `src`, `tests` and `scripts` that end in `.ts` or `.tsx`: 457 files with 59,062 lines. TypeScript is the version in `node_modules`, 5.9.3.
+Measured on 2027-01-02 in Node 22.18.0 on the M4, in processor time as above, five runs in one process, median. The files were all those under `src`, `tests` and `scripts` that end in `.ts` or `.tsx`: 586 files with 78,842 lines. TypeScript is the version in `node_modules`, 5.9.3.
 
 | Step | Here | TypeScript |
 | :-- | --: | --: |
-| Parse every file | 373&nbsp;ms | 572&nbsp;ms (`createSourceFile`, with parents set) |
-| Find what every name means | 1,186&nbsp;ms, parsing included | 11,999&nbsp;ms (`createProgram`, then `getSymbolAtLocation` for every identifier; three runs) |
+| Parse every file | 396&nbsp;ms | 470&nbsp;ms (`createSourceFile`, with parents set) |
+| Find what every name means | 1,294&nbsp;ms, parsing included | 13,877&nbsp;ms (`createProgram`, then `getSymbolAtLocation` for every identifier; three runs) |
 
 The two do not do the same work. TypeScript reads the declarations of every library as well and works out types, without which it cannot answer. The linker knows no types, so it says nothing about members of objects.
+
+### The machine that runs them
+
+Measured on 2027-01-01 as above, but while other programs kept the computer busy, five runs after one to warm up, median of the processor time. *V8* is Node.js itself, and *V8 without its compiler* is `node --jitless`, which only interprets. Reading and compiling the program is part of every time:
+
+| Program | Steps | The machine | V8 without its compiler | V8 |
+| :-- | --: | --: | --: | --: |
+| A loop of 300,000 rounds with `*`, `+` and `%` | 6.0&nbsp;million | 212&nbsp;ms | 8.6&nbsp;ms | 2.3&nbsp;ms |
+| `fib(22)`, 57,313 calls | 1.0&nbsp;million | 46&nbsp;ms | 3.1&nbsp;ms | 0.5&nbsp;ms |
+| 40,000 entries sorted into a `Map` of objects | 1.8&nbsp;million | 124&nbsp;ms | 13.8&nbsp;ms | 5.1&nbsp;ms |
+| 8,000 numbers sorted by a function | 1.2&nbsp;million | 81&nbsp;ms | 7.9&nbsp;ms | 3.9&nbsp;ms |
+
+What it costs to write down every value of one file, until the 400,000 places are full, with a test that its page offers:
+
+| File | Steps | Only run | With the values | To show a moment |
+| :-- | --: | --: | --: | --: |
+| `src/decide/sat/solver.ts` | 14.4&nbsp;million | 1,295&nbsp;ms | 2,097&nbsp;ms | 5.1&nbsp;ms |
+| `src/mirror/machine/machine.ts` | 6.8&nbsp;million | 1,123&nbsp;ms | 2,431&nbsp;ms | 4.7&nbsp;ms |
+| `src/lib/shader/interpret.ts` | 2.6&nbsp;million | 497&nbsp;ms | 1,800&nbsp;ms | 6.3&nbsp;ms |
+| `src/lib/spring.ts` | 1.0&nbsp;million | 107&nbsp;ms | 331&nbsp;ms | 6.7&nbsp;ms |
+
+### Asking why
+
+Measured on 2027-01-02 in Node 22.18.0 on the M4, in processor time of the process, while other programs kept it very busy (load averages of 13 to 69 on ten cores). On a quiet machine all of these times are shorter. To know where a value is from, the run is repeated up to there and every step is followed. The same programs as above, only run and followed from the beginning to the end, median of seven, in three rounds:
+
+| Program | Steps | Events | Only run | Followed | Times as long |
+| :-- | --: | --: | --: | --: | --: |
+| A loop of 300,000 rounds | 6.0&nbsp;million | 2,700,011 | 165&nbsp;ms | 788&nbsp;ms | 4.7 to 4.9 |
+| `fib(22)` | 1.0&nbsp;million | 601,791 | 40&nbsp;ms | 174&nbsp;ms | 4.3 to 4.5 |
+| 40,000 entries in a `Map` of objects | 1.7&nbsp;million | 684,997 | 80&nbsp;ms | 380&nbsp;ms | 4.4 to 4.8 |
+| 8,000 numbers sorted by a function | 1.3&nbsp;million | 638,447 | 75&nbsp;ms | 284&nbsp;ms | 3.6 to 3.8 |
+
+Five files with a test that their pages offer, median of five after one to warm up. *Begin* is the moment with which the page begins, and *end* the last one. The answer names the places. What the values there were is known at once for numbers and texts, and for lists and objects the run is repeated once more. *Next* is an answer with its values about the first thing that the one before has named:
+
+| File | Steps | Events until *begin* | Answer | Values | Next | Events until *end* | Answer | Values | Next | Memory |
+| :-- | --: | --: | --: | --: | --: | --: | --: | --: | --: | --: |
+| `src/lib/spring.ts` | 1.0&nbsp;million | 854 | 40&nbsp;ms | 49&nbsp;ms | 3&nbsp;ms | 268,653 | 624&nbsp;ms | 0&nbsp;ms | 41&nbsp;ms | 101&nbsp;MB |
+| `src/lib/shader/interpret.ts` | 2.6&nbsp;million | 662,759 | 1,440&nbsp;ms | 1,695&nbsp;ms | 86&nbsp;ms | 1,054,957 | 2,069&nbsp;ms | 1,637&nbsp;ms | 61&nbsp;ms | 131&nbsp;MB |
+| `src/decide/sat/solver.ts` | 14.4&nbsp;million | 2,345,657 | 2,663&nbsp;ms | 0&nbsp;ms | 56&nbsp;ms | 7,458,807 | 5,392&nbsp;ms | 7,294&nbsp;ms | 92&nbsp;ms | 122&nbsp;MB |
+| `src/mirror/machine/machine.ts` | 7.0&nbsp;million | 2,730,743 | 4,268&nbsp;ms | 4,042&nbsp;ms | 123&nbsp;ms | 3,207,108 | 4,312&nbsp;ms | 3,541&nbsp;ms | 5,392&nbsp;ms | 138&nbsp;MB |
+| `src/mirror/pattern/traits.ts` | 30.0&nbsp;million | 133,660 | 727&nbsp;ms | 511&nbsp;ms | 40&nbsp;ms | 14,650,682 | 11,194&nbsp;ms | 12,408&nbsp;ms | 123&nbsp;ms | 291&nbsp;MB |
+
+Where *next* takes as long as the answer before it, the event asked about was older than the two million that are kept. And all pages that have a test, once each with up to 1.5&nbsp;million steps, and every twelfth of them with up to 30&nbsp;million, asked at the end:
+
+| | Pages | Answer, median | 90% | Slowest | With values, median | Slowest | Next, median | Slowest |
+| :-- | --: | --: | --: | --: | --: | --: | --: | --: |
+| At the moment with which the page begins | 253 | 0.17&nbsp;s | 1.43&nbsp;s | 2.2&nbsp;s | 0.34&nbsp;s | 4.0&nbsp;s | 6&nbsp;ms | 1.7&nbsp;s |
+| The same in a second round | 253 | 0.15&nbsp;s | 1.18&nbsp;s | 1.7&nbsp;s | 0.31&nbsp;s | 3.4&nbsp;s | 5&nbsp;ms | 1.6&nbsp;s |
+| At the end of a long run | 22 | 3.3&nbsp;s | 16.1&nbsp;s | 16.9&nbsp;s | 5.5&nbsp;s | 34.1&nbsp;s | 75&nbsp;ms | 10.7&nbsp;s |
+
+### Asking what if
+
+Measured on 2027-01-02 in Node 22.18.0 on the M4, in processor time of the process, while other programs kept it very busy (load averages of 60 to 120 on ten cores). Every twelfth page with a test ran the first test that it offers for up to 2.5&nbsp;million steps, 22 pages in all, and most of these tests were stopped there. Then the value in the middle of what was seen became `undefined`, and a line that did not run was asked about. Each was done three times, and the median counts. Two such rounds gave:
+
+| | Pages | First round, median | Slowest | Second round, median | Slowest |
+| :-- | --: | --: | --: | --: | --: |
+| The test alone | 22 | 325&nbsp;ms | 906&nbsp;ms | 329&nbsp;ms | 995&nbsp;ms |
+| *What if?* | 22 | 3,483&nbsp;ms | 6,566&nbsp;ms | 3,833&nbsp;ms | 6,504&nbsp;ms |
+| The same, as a multiple of the test alone | 22 | 10.8 | 22.9 | 10.4 | 24.7 |
+| *Why not?* | 17 | 275&nbsp;ms | 1,357&nbsp;ms | 310&nbsp;ms | 1,171&nbsp;ms |
+| *What does it check?*, all lines one after the other | 5 | 1,209&nbsp;ms | 1,643&nbsp;ms | 1,283&nbsp;ms | 1,565&nbsp;ms |
+| One line of these, as a multiple of the test alone | 5 | 0.8 | | 0.7 | |
+
+A page shares the lines of *What does it check?* among several workers. With more steps an answer takes longer: the test of `src/exact/numbers/float.ts` has 8.5&nbsp;million, and *What if?* took 9.7&nbsp;s there.
+
+The simple way would be to run the test twice, write down every value in words and hold the two lists against each other. Of every third page those 18 count here whose test passes within 2.5&nbsp;million steps. The value in the middle was made one more, its opposite or `undefined`, whichever fitted:
+
+| | Median | Lines called different, in all |
+| :-- | --: | --: |
+| The simple way | 63&nbsp;ms | 162 |
+| *What if?* | 137&nbsp;ms | 30 |
+
+Page by page *What if?* took 1.8&nbsp;times as long in the median. The simple way holds the first value against the first and the second against the second, so one value more moves all that follow.
 
 ## Chip prover
 
@@ -267,6 +340,18 @@ Measured on 2027-01-01 in Node 22.18.0 on the M4, while other programs ran on it
 | A divider | 433&nbsp;ms | 467&nbsp;ms |
 
 The README has the first round. The random tries ran 200,000&nbsp;ticks with 32&nbsp;runs at once, three times over, after 20,000 to warm up: 10.7, 11.0 and 11.0&nbsp;million ticks for the lock in a second of processor time. The adders came to between 5.6 and 6.2&nbsp;million and the divider to between 4.4 and 5.0&nbsp;million. `npm run bench` times the same searches on the clock.
+
+## Proven optimiser
+
+Measured on 2027-01-02 in Node 22.18.0 on the M4, while other programs ran on it, so the times are processor time of the process. Each function of `/compile` ran five times in one process, from its text to the last proof, and the median counts: a picture 498&nbsp;ms, a power 28&nbsp;ms, a check sum 125&nbsp;ms, a weekday 43&nbsp;ms, digits 16&nbsp;ms. The two whose rule is wrong took 2 and 4&nbsp;ms. To compare the check sum with what the optimiser makes of it, both written out by hand in JavaScript, for all 2³² inputs took 94.7 seconds of processor time in one run. Of the rules to try, each for one type and as the median of three, the slowest were:
+
+| Rule | i32 | u32 | i64 | u64 |
+| :-- | --: | --: | --: | --: |
+| `x / C * C + x % C => x if C != 0` | 183&nbsp;ms | 169&nbsp;ms | 533&nbsp;ms | 554&nbsp;ms |
+| `(x & y) * 2 + (x ^ y) => x + y` | 157&nbsp;ms | 63&nbsp;ms | 162&nbsp;ms | 148&nbsp;ms |
+| `x % C => x & (C - 1) if popcount(C) == 1` | 100&nbsp;ms | 135&nbsp;ms | 72&nbsp;ms | 158&nbsp;ms |
+
+On the same day functions at random were hunted for false proofs. Each had a wrong rule used on it that fails for one number, and after each step 40 inputs were run, most of them with that number. Of 10,515 functions 6,320 had a step refuted, 3,566 had all steps proven, and the other 629 had one that stayed unsettled or none at all. No step was called the same that was not, and every difference that was claimed showed. Of about 194,000 terms with 8 and 16 bits, each came to what it should. The slowest function took 52&nbsp;s on the clock while eight such hunts ran side by side.
 
 ## Exact pictures
 

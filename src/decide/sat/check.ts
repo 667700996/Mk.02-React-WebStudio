@@ -56,14 +56,20 @@ export function checkProof(formula: Formula, words: Int32Array, goal: readonly L
   const sizes: number[] = [];
   const because: (readonly number[])[] = [];
   const gone: boolean[] = [];
-  /** Where a clause that is to be forgotten can be found. */
-  const byPrint = new Map<number, number[]>();
+  /** Where a clause that is to be forgotten can be found. Short proofs forget none, so it is only made for the first. */
+  let byPrint: Map<number, number[]> | null = null;
   let trailed = 0;
   let followed = 0;
   /** The clause that is false under what holds for good, once there is one. */
   let end = -1;
 
   const literalsOf = (id: number) => clauses.data.subarray(starts[id], starts[id] + sizes[id]);
+  const remember = (id: number, prints: Map<number, number[]>) => {
+    const print = fingerprint(literalsOf(id));
+    const alike = prints.get(print);
+    if (alike) alike.push(id);
+    else prints.set(print, [id]);
+  };
   const settle = (l: Literal, reason: number) => {
     values[l] = 1;
     values[l ^ 1] = -1;
@@ -140,17 +146,16 @@ export function checkProof(formula: Formula, words: Int32Array, goal: readonly L
 
   /** Takes a clause in, for good, with all that comes of it. */
   function hold(from: ArrayLike<number>, reason: readonly number[]) {
+    const literals: Literal[] = [];
+    for (let i = 0; i < from.length; i++) if (!literals.includes(from[i])) literals.push(from[i]);
     // The two that are watched must be the last to become false.
-    const literals = [...new Set(Array.from(from))].sort((a, b) => values[b] - values[a]);
+    if (trailed) literals.sort((a, b) => values[b] - values[a]);
     const id = starts.push(clauses.size) - 1;
     sizes.push(literals.length);
     because.push(reason);
     gone.push(false);
     for (const l of literals) clauses.push(l);
-    const print = fingerprint(literals);
-    const alike = byPrint.get(print);
-    if (alike) alike.push(id);
-    else byPrint.set(print, [id]);
+    if (byPrint) remember(id, byPrint);
     if (end >= 0 || literals.some((l) => literals.includes(l ^ 1))) return;
     const [a, b] = literals;
     if (literals.length > 1) {
@@ -199,6 +204,10 @@ export function checkProof(formula: Formula, words: Int32Array, goal: readonly L
     step += 1;
     if (step % 256 === 0) onStep?.(step);
     if (removed) {
+      if (!byPrint) {
+        byPrint = new Map();
+        for (let id = 0; id < starts.length; id++) remember(id, byPrint);
+      }
       const ids = byPrint.get(fingerprint(literals)) ?? [];
       // What holds for good keeps its reason, whatever the search has forgotten.
       const at = ids.findIndex((id) => sizes[id] === literals.length && literalsOf(id).every((l) => literals.includes(l) && !(values[l] > 0 && reasons[l >> 1] === id)));

@@ -37,16 +37,34 @@ export function add(gates: Logic, a: Word, b: Word, carry: Literal = NO): Word {
   return [...sum, carry];
 }
 
-/** Rows of partial products, added one after the other, as on paper. As wide as both together. */
-export function multiply(gates: Logic, a: Word, b: Word): Word {
+/** Rows of partial products, added one after the other, as on paper. As wide as both together, or only the lowest `width` bits. */
+export function multiply(gates: Logic, a: Word, b: Word, width = a.length + b.length): Word {
   let sum: Word = [];
   const done: Literal[] = [];
-  for (const factor of b) {
-    const total = add(gates, sum, a.map((l) => gates.and(l, factor)));
+  for (const factor of b.slice(0, width)) {
+    const left = width - done.length;
+    const total = add(gates, sum.slice(0, left), a.slice(0, left).map((l) => gates.and(l, factor)));
     done.push(total[0]);
     sum = total.slice(1);
   }
-  return [...done, ...sum].slice(0, a.length + b.length);
+  return [...done, ...sum].slice(0, width);
+}
+
+/** What is left and how often it goes, digit by digit from the highest, as on paper. By zero everything goes, and nothing is taken away. */
+export function divide(gates: Logic, a: Word, b: Word): { quotient: Word; rest: Word } {
+  const width = a.length;
+  const quotient: Literal[] = [];
+  // What is left is smaller than what it is divided by. So for a small number known beforehand a few bits are enough.
+  const room = b.findLastIndex((l) => l !== NO) + 1 || width;
+  let rest: Word = [];
+  for (let i = width - 1; i >= 0; i--) {
+    const next = [a[i], ...rest];
+    const goes = not(less(gates, next, b));
+    const taken = add(gates, next, Array.from({ length: next.length }, (_, k) => not(b[k] ?? NO)), YES);
+    rest = next.map((l, k) => gates.choose(goes, taken[k], l)).slice(0, room);
+    quotient.unshift(goes);
+  }
+  return { quotient, rest: a.map((_, i) => rest[i] ?? NO) };
 }
 
 export const equalWords = (gates: Logic, a: Word, b: Word): Literal =>

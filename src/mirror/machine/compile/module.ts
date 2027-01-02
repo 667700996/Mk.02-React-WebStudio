@@ -1,9 +1,10 @@
 /** A whole module in steps, with a list of what it needs and what it gives away. */
 
 import { parse } from '../../language/parse.ts';
-import type { ModuleName, Statement } from '../../language/syntax.ts';
+import type { ModuleName, Program, Statement } from '../../language/syntax.ts';
 import type { FunctionCode, SourceFile } from '../frame.ts';
 import { createCompiler } from './compiler.ts';
+import { guestOf, refusalOf, type Change, type Guest } from './guest.ts';
 import { createExpressions } from './expressions.ts';
 import { createFunctions } from './functions.ts';
 import { createPatterns } from './patterns.ts';
@@ -25,12 +26,23 @@ export type ModuleCode = {
 
 const textOf = (name: ModuleName) => (name.type === 'Identifier' ? name.name : String(name.value));
 
-/** `isWatched`: whether every expression tells what it came to. */
-export function compileModule(path: string, source: string, isWatched = false): ModuleCode {
-  const { program } = parse(source, path.endsWith('x'));
-  const file: SourceFile = { path, source, spans: [] };
-  const variables = variablesOf(program);
-  const compiler = createCompiler(file, variables, isWatched);
+/** `isWatched`: whether every expression tells what it came to. `change`: what may take the place of one of them, if the machine says so. */
+export function compileModule(path: string, source: string, isWatched = false, change: Change | null = null): ModuleCode {
+  const isJsx = path.endsWith('x');
+  const { program } = parse(source, isJsx);
+  if (!change) return write(path, source, program, isWatched, null);
+  const guest = guestOf(source, change, isJsx);
+  try {
+    return write(path, source, program, isWatched, guest);
+  } catch (error) {
+    throw refusalOf(error, change.text, guest.source.length - change.text.length - 2);
+  }
+}
+
+function write(path: string, source: string, program: Program, isWatched: boolean, guest: Guest | null): ModuleCode {
+  const file: SourceFile = { path, source: guest?.source ?? source, spans: [] };
+  const variables = variablesOf(program, guest);
+  const compiler = createCompiler(file, variables, isWatched, guest);
   for (const create of [createExpressions, createPatterns, createFunctions, createStatements]) Object.assign(compiler.parts, create(compiler, compiler.parts));
 
   const needs: string[] = [];

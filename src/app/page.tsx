@@ -13,7 +13,7 @@ import ProjectArtwork from '@/components/work/ProjectArtwork';
 import { lineOf } from '@/lib/flowLine';
 import { deliveryContract, practice, proofs, stack } from '@/lib/homeContent';
 import { labs, type LabAddress } from '@/lib/labs';
-import { broken, flowing, plotted, seated, shaded, type Still } from '@/lib/labStills';
+import { broken, flowing, optimised, plotted, seated, shaded, type Still } from '@/lib/labStills';
 import { portfolioProjects, type PortfolioProject } from '@/lib/portfolioProjects';
 import { reveal } from '@/lib/reveal';
 import { siteConfig } from '@/lib/siteConfig';
@@ -77,7 +77,7 @@ function Hero() {
   );
 }
 
-const STILLS: Record<LabAddress, () => Still | Promise<Still>> = { '/exact': plotted, '/decide': seated, '/silicon': broken, '/shader': shaded, '/trace': flowing };
+const STILLS: Record<LabAddress, () => Still | Promise<Still>> = { '/exact': plotted, '/decide': seated, '/silicon': broken, '/compile': optimised, '/shader': shaded, '/trace': flowing };
 
 async function Labs() {
   const stills = await Promise.all(labs.map(({ href }) => STILLS[href]()));
@@ -91,7 +91,7 @@ async function Labs() {
           <span className="t-mute">why it is so.</span>
         </h2>
         <p className="labs__intro t-body" {...reveal(1)}>
-          Five engines written for this site, a compiler, a prover and a debugger among them. They run in your browser, and
+          Six engines written for this site, a compiler, a prover and a debugger among them. They run in your browser, and
           whatever they answer, they show the reasons for.
         </p>
         <ul className="labs">

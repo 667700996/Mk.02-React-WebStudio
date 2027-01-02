@@ -10,7 +10,7 @@ import BreakIt from '@/components/trace/BreakIt';
 import LiveValues from '@/components/trace/LiveValues';
 import { canonical, ogImage, openGraph } from '@/lib/deployment';
 import { siteConfig } from '@/lib/siteConfig';
-import { allModules, findModule, readModule, trials, type ModuleLink } from '@/lib/sourceAtlas';
+import { allModules, findModule, readModule, testsFor, type ModuleLink } from '@/lib/sourceAtlas';
 import { sourceSystems } from '@/lib/sourceIndex';
 import { simulation } from '@/lib/trace/faults';
 import '@/styles/source.scss';
@@ -58,7 +58,7 @@ export default async function SourcePage({ params }: Params) {
   const { sections, stats, needs, neededBy, leadOf } = readModule(entry);
   const system = sourceSystems[entry.system];
   const live = entry.chosen?.live;
-  const choices = live ? [] : trials().choicesFor(entry.path);
+  const choices = live ? [] : testsFor(entry.path);
   const inSystem = allModules().filter((each) => each.system === entry.system);
   const next = inSystem[(inSystem.indexOf(entry) + 1) % inSystem.length];
 

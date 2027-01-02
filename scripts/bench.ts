@@ -15,6 +15,8 @@ import { frameAround } from '../src/exact/plot/frames.ts';
 import { machinesFor, picture } from '../src/exact/plot/picture.ts';
 import { taped } from '../src/exact/plot/tape.ts';
 import { usualRows } from '../src/exact/plot/usual.ts';
+import { EXAMPLES as FUNCTIONS } from '../src/compile/examples.ts';
+import { lookInto } from '../src/compile/inquiry.ts';
 import { EXAMPLES } from '../src/silicon/examples.ts';
 import { compile } from '../src/silicon/language/build.ts';
 import { settle } from '../src/silicon/prove/claims.ts';
@@ -112,6 +114,7 @@ const results = [
     hearing.conclude();
   }, { batches: 20 }),
   ...EXAMPLES.map(({ name, text }) => bench(`silicon · ${name.toLowerCase()}, from the text to the answer`, 'ms', () => [...settle(compile(text))], { batches: 9 })),
+  ...FUNCTIONS.map(({ name, text, rule }) => bench(`compile · ${name.toLowerCase()}, each step proven`, 'ms', () => lookInto(text, rule), { batches: 9 })),
   bench('silicon · a lock tried at random, 1,000 ticks of 32 at once', 'ms', () => createTries(lock).go(1000), { batches: 30 }),
   ...FORMULAS.map((formula) => {
     const { tape, frame } = plotOf(formula);

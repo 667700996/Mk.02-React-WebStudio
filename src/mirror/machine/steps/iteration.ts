@@ -5,22 +5,23 @@
  * generators that nobody has tampered with the same can be had without all these objects, and nobody can tell the difference.
  */
 
-import { isCallable, List, HOLE, Obj, type Value } from '../values.ts';
+import { ENUMERABLE, isCallable, List, HOLE, Obj, type Key, type Value } from '../values.ts';
 import { Leaving, Thrown, type Frame, type Machine, type StepBody, type Wake } from '../frame.ts';
 import { attempt, endsOf, newPromise, whenSettled } from '../jobs.ts';
 import { resultOf } from '../sleepers.ts';
 
 /** Something that is being gone through. It lies on the stack like a value, but no program ever sees it. */
-type Walk = { next(): boolean; value: Value; close(): void; isDone: boolean };
+type Walk = { next(): boolean; value: Value; close(): void; isDone: boolean; /** For one through a plain list: which, and where it is. */ list?: List; at?: number };
 
 function ofList(list: List): Walk {
-  let i = 0;
   return {
+    list,
+    at: 0,
     value: undefined,
     isDone: false,
     next() {
-      if (this.isDone || i >= list.items.length) return !(this.isDone = true);
-      const value = list.items[i++];
+      if (this.isDone || this.at! >= list.items.length) return !(this.isDone = true);
+      const value = list.items[this.at!++];
       this.value = value === HOLE ? undefined : value;
       return true;
     },
@@ -63,7 +64,7 @@ function ofIterator(machine: Machine, stepper: Stepper): Walk & Stepper {
   };
 }
 
-function stepperOf(machine: Machine, value: Value, isAsync = false): Stepper {
+export function stepperOf(machine: Machine, value: Value, isAsync = false): Stepper {
   const at = value === undefined || value === null ? undefined : (value instanceof Obj ? value : machine.kindOf(value));
   let open = isAsync ? at?.get(machine, Symbol.asyncIterator, value) : undefined;
   const isLifted = isAsync && (open === undefined || open === null);
@@ -89,7 +90,7 @@ function closing(machine: Machine, { iterator, isDone, isLifted }: Walk & Steppe
 }
 
 /** Lets something be asked that may have to be waited for. Of an iterator that knows nothing of waiting, its value is waited for. */
-function asked(machine: Machine, isLifted: boolean, ask: () => Value): Value {
+export function asked(machine: Machine, isLifted: boolean, ask: () => Value): Value {
   if (!isLifted) return ask();
   const promise = newPromise(machine);
   const { resolve, reject } = endsOf(machine, promise);
@@ -107,18 +108,43 @@ export function walkOver(machine: Machine, value: Value): Walk {
   return ofIterator(machine, stepperOf(machine, value));
 }
 
-/** The names that `for (… in …)` goes through, those of the objects behind included. */
-function namesIn(machine: Machine, value: Value): Value[] {
-  const names: Value[] = [];
-  const seen = new Set<unknown>();
-  for (let at = value === undefined || value === null ? null : machine.objectOf(value); at; at = at.proto) {
+/** Whether somebody else answers for it. */
+const isProxy = (value: Obj) => value.follow !== Obj.prototype.follow;
+
+/**
+ * The names that `for (… in …)` goes through, those of the objects behind included. They are gathered at the beginning, but one that is
+ * gone when its turn comes is left out. A proxy is asked about each of them only then.
+ */
+function ofNames(machine: Machine, value: Value): Walk {
+  const from = value === undefined || value === null ? null : machine.objectOf(value);
+  const names: Key[] = [];
+  const seen = new Set<Key>();
+  for (let at = from; at; at = at.proto) {
     for (const key of at.keys()) {
       if (typeof key === 'symbol' || seen.has(key)) continue;
       seen.add(key);
-      if (at.own(key)!.flags & 2) names.push(String(key));
+      if (isProxy(at) || at.own(key)!.flags & ENUMERABLE) names.push(key);
     }
   }
-  return names;
+  const isThere = (key: Key) => {
+    for (let at = from; at; at = at.proto) {
+      const own = at.own(key);
+      if (own) return !isProxy(at) || (own.flags & ENUMERABLE) !== 0;
+    }
+    return false;
+  };
+  let i = 0;
+  return {
+    value: undefined,
+    isDone: false,
+    next() {
+      while (i < names.length && !isThere(names[i])) i++;
+      if (i >= names.length) return !(this.isDone = true);
+      this.value = String(names[i++]);
+      return true;
+    },
+    close() {},
+  };
 }
 
 const walkAt = (frame: Frame, below = 0) => frame.stack[frame.stack.length - 1 - below] as unknown as Walk;
@@ -126,7 +152,7 @@ const lay = (frame: Frame, walk: Walk) => frame.push(walk as unknown as Value);
 
 export const ITERATION = {
   WALK: (frame) => lay(frame, walkOver(frame.machine, frame.pop())),
-  WALK_NAMES: (frame) => lay(frame, ofList(frame.machine.list(namesIn(frame.machine, frame.pop())))),
+  WALK_NAMES: (frame) => lay(frame, ofNames(frame.machine, frame.pop())),
   /** Always asks the iterator itself. `n`: 1 if it may be one whose results have to be waited for. */
   WALK_ASKING: (frame, n) => lay(frame, ofIterator(frame.machine, stepperOf(frame.machine, frame.pop(), n === 1))),
   /** Lays down the next value, or goes to `n` when there is none. */
@@ -191,9 +217,6 @@ export const ITERATION = {
   CHECK_CLOSED(frame) {
     const result = frame.pop();
     if (!(result instanceof Obj)) frame.machine.fail('TypeError', `${String(result)} is not an object`);
-  },
-  THROW_ON(frame) {
-    throw frame.pop();
   },
 
   /**

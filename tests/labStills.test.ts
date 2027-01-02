@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { broken, flowing, HEIGHT, plotted, seated, shaded, WIDTH, type Still } from '../src/lib/labStills.ts';
+import { broken, flowing, HEIGHT, optimised, plotted, seated, shaded, WIDTH, type Still } from '../src/lib/labStills.ts';
 
 /** Where the pen comes to stand, one place after the other. */
 function placesOf(path: string): [number, number][] {
@@ -21,7 +21,7 @@ function placesOf(path: string): [number, number][] {
 }
 
 test('each still says what it shows, is the same at every build, and keeps within its frame', async () => {
-  for (const make of [flowing, shaded, seated, broken, plotted] as (() => Still | Promise<Still>)[]) {
+  for (const make of [flowing, shaded, seated, broken, optimised, plotted] as (() => Still | Promise<Still>)[]) {
     const still = await make();
     assert.ok(still.says.length > 20);
     assert.deepEqual(await make(), still);

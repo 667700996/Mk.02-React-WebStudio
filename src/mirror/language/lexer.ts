@@ -29,10 +29,13 @@ export type Token = {
 /** A mistake in a program, or a part of the language that is not read here, and where. */
 export class SourceError extends Error {
   readonly at: number;
+  /** What is wrong, without the place. */
+  readonly reason: string;
   constructor(words: string, source: string, at: number) {
     const before = source.slice(0, at).split(/\r\n|[\n\r\u{2028}\u{2029}]/u);
     super(`${before.length}:${before[before.length - 1].length + 1} ${words}`);
     this.at = at;
+    this.reason = words;
   }
 }
 

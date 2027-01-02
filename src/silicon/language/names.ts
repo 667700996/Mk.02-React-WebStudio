@@ -6,8 +6,9 @@
  */
 
 import type { Word } from '../../decide/sat/words.ts';
+import { TextError, type Span } from '../../ground/text/reading.ts';
 import type { Register, Wire } from '../logic/circuit.ts';
-import { CircuitError, type Expression, type Span } from './syntax.ts';
+import { type Expression } from './syntax.ts';
 import { calculate, log2, WIDEST, type Bits, type Value } from './values.ts';
 
 export type Holder =
@@ -25,17 +26,17 @@ export function find(name: string, scope: Scope, span: Span) {
     const found = at.names.get(name);
     if (found) return found;
   }
-  throw new CircuitError(`Nothing is called ${name} here.`, span);
+  throw new TextError(`Nothing is called ${name} here.`, span);
 }
 
 export function declare(scope: Scope, { name, ...span }: { name: string } & Span, what: { value: Value } | { holder: Holder }) {
-  if (scope.names.has(name)) throw new CircuitError(`There is something called ${name} already.`, span);
+  if (scope.names.has(name)) throw new TextError(`There is something called ${name} already.`, span);
   scope.names.set(name, what);
 }
 
 export function known(expression: Expression, scope: Scope): bigint {
   const value = constant(expression, scope);
-  if (value === null) throw new CircuitError('This has to be known while the chip is built, and it depends on a wire.', expression);
+  if (value === null) throw new TextError('This has to be known while the chip is built, and it depends on a wire.', expression);
   return value;
 }
 
@@ -67,6 +68,6 @@ function constant(expression: Expression, scope: Scope): bigint | null {
 
 export function widthOf(expression: Expression, scope: Scope): number {
   const width = known(expression, scope);
-  if (width < 1n || width > BigInt(WIDEST)) throw new CircuitError(`There cannot be ${width} of these. It has to be from 1 to ${WIDEST}.`, expression);
+  if (width < 1n || width > BigInt(WIDEST)) throw new TextError(`There cannot be ${width} of these. It has to be from 1 to ${WIDEST}.`, expression);
   return Number(width);
 }

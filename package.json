@@ -14,7 +14,8 @@
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"tests/**/*.test.ts\"",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "affected": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/affected.ts",
-    "bench": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/bench.ts"
+    "bench": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/bench.ts",
+    "rehearse": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/rehearse.ts"
   },
   "dependencies": {
     "gray-matter": "^4.0.3",

@@ -56,7 +56,7 @@ function simply(frame: Frame, value: Value, key: Key): Value {
   return frame.machine.kindOf(value).get(frame.machine, key, value);
 }
 
-export function read(frame: Frame, value: Value, name: Value): Value {
+function read(frame: Frame, value: Value, name: Value): Value {
   if (value instanceof List && typeof name === 'number') {
     const found = value.items[name];
     if (found !== undefined && found !== HOLE) return found;
@@ -88,7 +88,8 @@ function refused(frame: Frame, target: Value, key: Key): never {
 function remove(frame: Frame, target: Value, key: Key) {
   const { machine } = frame;
   if (target === undefined || target === null) machine.fail('TypeError', 'Cannot convert undefined or null to object');
-  if (target instanceof Obj && !target.delete(key)) machine.fail('TypeError', `Cannot delete property '${String(key)}' of ${nameOf(target)}`);
+  const isKept = target instanceof Obj ? !target.delete(key) : typeof target === 'string' && (key === 'length' || (typeof key === 'number' && key < target.length));
+  if (isKept) machine.fail('TypeError', `Cannot delete property '${String(key)}' of ${nameOf(target)}`);
   frame.push(true);
 }
 
@@ -255,7 +256,7 @@ export const PROPERTIES = {
 export function templateOf(frame: Frame, cooked: Value[], raw: Value[]): List {
   const fix = (list: List) => {
     list.items.forEach((value, i) => list.define(i, { value, flags: ENUMERABLE, has: OPEN }));
-    list.isOpen = false;
+    list.isOpen = list.isLoose = false;
     return list;
   };
   const list = frame.machine.list(cooked);

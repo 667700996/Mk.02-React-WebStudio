@@ -66,6 +66,8 @@ export function createWriter(file: SourceFile) {
       label.at = words.length;
       for (const at of label.asked) words[at] = label.at;
     },
+    /** How long the row is by now. */
+    size: () => words.length,
     finish: () => ({ words: Int32Array.from(words), places: Int32Array.from(places), constants, sites, codes }),
   };
 }

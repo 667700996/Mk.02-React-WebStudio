@@ -60,14 +60,27 @@ export class EventTarget {
 const spelled = (text: string) =>
   encodeURIComponent(text).replace(/[!'()~]/g, (sign) => `%${sign.charCodeAt(0).toString(16).toUpperCase()}`).replace(/%20/g, '+');
 
-const read = (text: string) =>
-  text.replace(/\+/g, ' ').replace(/(?:%[\da-f]{2})+/gi, (bytes) => {
-    try {
-      return decodeURIComponent(bytes);
-    } catch {
-      return String.fromCodePoint(0xfffd);
+/** What bytes mean as UTF-8. Of a letter that is not whole as much is taken as could still become one, and for that a sign of its own is put. */
+function decoded(bytes: readonly number[]): string {
+  let text = '';
+  for (let i = 0; i < bytes.length; ) {
+    const first = bytes[i++];
+    const more = first < 0x80 ? 0 : first < 0xc2 ? -1 : first < 0xe0 ? 1 : first < 0xf0 ? 2 : first < 0xf5 ? 3 : -1;
+    // After a few first bytes not every second one is possible: it would be a longer way to write a shorter letter, or no letter at all.
+    let [least, most] = [first === 0xe0 ? 0xa0 : first === 0xf0 ? 0x90 : 0x80, first === 0xed ? 0x9f : first === 0xf4 ? 0x8f : 0xbf];
+    let letter = more > 0 ? first & (0x3f >> more) : first;
+    let left = more;
+    for (; left > 0 && bytes[i] >= least && bytes[i] <= most; left--) {
+      letter = letter * 64 + (bytes[i++] & 0x3f);
+      [least, most] = [0x80, 0xbf];
     }
-  });
+    text += String.fromCodePoint(left === 0 ? letter : 0xfffd);
+  }
+  return text;
+}
+
+const read = (text: string) =>
+  text.replace(/\+/g, ' ').replace(/(?:%[\da-f]{2})+/gi, (bytes) => decoded(bytes.slice(1).split('%').map((byte) => parseInt(byte, 16))));
 
 export class URLSearchParams {
   #pairs: [string, string][];

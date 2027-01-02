@@ -3,15 +3,19 @@
 import assert from 'node:assert/strict';
 import { createContext, runInContext } from 'node:vm';
 import { createMachine } from '../../src/mirror/machine/builtins/all.ts';
-import { Thrown } from '../../src/mirror/machine/frame.ts';
+import type { Change } from '../../src/mirror/machine/compile/guest.ts';
+import { Thrown, type Frame, type Machine } from '../../src/mirror/machine/frame.ts';
+import { NUMBER_OF } from '../../src/mirror/machine/steps.ts';
 import { createProgram } from '../../src/mirror/machine/program.ts';
+import { shadowOf, Tracer } from '../../src/mirror/why/tracer.ts';
+import { unmoved } from './meddling.ts';
 
 /** A simple value as a text that hides nothing. What an object holds is for the program to say. */
 const shown = (value: unknown) => (typeof value === 'object' && value ? 'object' : typeof value === 'function' ? 'function'
   : typeof value === 'bigint' ? `${value}n` : Object.is(value, -0) ? '-0' : typeof value === 'string' ? JSON.stringify(value) : String(value));
 
 /** For the program: shows a value with all that is in it, and says what was thrown. */
-const TOOLS = `
+export const TOOLS = `
 const show = (value, seen = []) => {
   if (typeof value === 'bigint') return value + 'n';
   if (typeof value === 'symbol') return 'symbol';
@@ -36,12 +40,27 @@ const attempt = (run) => { try { tell(run()); } catch (error) { log('thrown', sh
 
 const ENDED = 'ended by something thrown';
 
-function inMachine(text: string, steps: number): string[] {
+/** One who follows a run keeps an event for every value. After each step there have to be as many of them as there are values. */
+class Careful extends Tracer {
+  override step(frame: Frame, pc: number) {
+    const { isEntry } = frame;
+    super.step(frame, pc);
+    const { top } = this.machine;
+    // Whoever was entered from a built-in function gives back to a frame that is still in the middle of its own step.
+    if (!top || (top !== frame && isEntry)) return;
+    const { stack, tries } = shadowOf(top);
+    assert.ok(stack.length === top.stack.length && tries.length === top.handlers.length && !stack.includes(undefined as unknown as number), `${Object.keys(NUMBER_OF)[frame.words[pc]]} in ${frame.code.name}`);
+  }
+}
+
+/** `prepare`: may set somebody beside the machine, and then says what may take the place of a value. */
+export function inMachine(text: string, steps: number, prepare: (machine: Machine) => Change | null = () => null): string[] {
   const machine = createMachine(steps);
+  const change = prepare(machine);
   const lines: string[] = [];
   machine.globals.put('log', machine.native('log', 0, (_, __, args) => void lines.push(args.map(shown).join(' '))));
   try {
-    createProgram(machine, { resolve: (name) => name, read: () => TOOLS + text }).start('main');
+    createProgram(machine, { resolve: (name) => name, read: () => TOOLS + text, isWatched: () => change !== null, changeIn: () => change }).start('main');
   } catch (error) {
     if (!(error instanceof Thrown)) throw error;
     lines.push(ENDED);
@@ -64,7 +83,7 @@ const tick = () => {
   return true;
 };
 `;
-function inHost(text: string): string[] {
+export function inHost(text: string): string[] {
   const lines: string[] = [];
   // In a context of this kind everything that waits only for what is there already is done before the call comes back.
   const world = createContext({ log: (...args: unknown[]) => void lines.push(args.map(shown).join(' ')) }, { microtaskMode: 'afterEvaluate' });
@@ -76,5 +95,12 @@ function inHost(text: string): string[] {
 
 /** The program may wait with `await`, and is over when nothing is left to be done. */
 export function agree(text: string, steps = 3_000_000) {
-  assert.deepEqual(inMachine(text, steps), inHost(text));
+  const lines = inHost(text);
+  assert.deepEqual(inMachine(text, steps), lines);
+  const follow = (machine: Machine) => {
+    machine.follower = new Careful(machine);
+    return null;
+  };
+  assert.deepEqual(inMachine(text, steps, follow), lines, 'It was followed, and came out differently');
+  unmoved(TOOLS + text);
 }

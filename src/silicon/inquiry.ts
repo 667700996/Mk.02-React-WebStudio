@@ -6,8 +6,8 @@
  * answer to an earlier question.
  */
 
+import { TextError } from '../ground/text/reading.ts';
 import { compile } from './language/build.ts';
-import { CircuitError } from './language/syntax.ts';
 import { CONSTANT, type Circuit } from './logic/circuit.ts';
 import type { Drawing } from './logic/drawing.ts';
 import type { Film } from './logic/simulate.ts';
@@ -67,7 +67,7 @@ export function readChip(text: string): Chip | Refusal {
     const circuit = compile(text);
     return { text, circuit, film: openingOf(circuit, USUAL) };
   } catch (error) {
-    if (!(error instanceof CircuitError)) throw error;
+    if (!(error instanceof TextError)) throw error;
     return { text, complaint: error.message, at: error.at, end: error.end };
   }
 }

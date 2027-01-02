@@ -7,10 +7,11 @@
  */
 
 import { SourceError } from '../language/lexer.ts';
+import type { Change } from './compile/guest.ts';
 import { compileModule, type ModuleCode } from './compile/module.ts';
 import { toText } from './convert.ts';
 import { attempt, endsOf, newPromise, pledgeOf } from './jobs.ts';
-import { Frame, type Machine } from './frame.ts';
+import { Frame, type FunctionCode, type Machine } from './frame.ts';
 import { startWaiting } from './sleepers.ts';
 import { UNSET } from './steps/variables.ts';
 import { ACCESSOR, Cell, ENUMERABLE, Func, Obj, OPEN, type Value } from './values.ts';
@@ -22,7 +23,28 @@ export type Library = {
   read(path: string): string | Record<string, Value>;
   /** Whether its expressions are to tell what they come to. */
   isWatched?(path: string): boolean;
+  /** What may take the place of a value in it. */
+  changeIn?(path: string): Change | null;
 };
+
+/** Every function begins without anything that one of another machine has found out about its objects, or has made, such as the texts of a template. */
+const renewed = (code: FunctionCode): FunctionCode => ({
+  ...code,
+  constants: [...code.constants],
+  sites: code.sites.map(({ key }) => ({ key, shape: null, place: 0, holder: null, holderShape: null })),
+  codes: code.codes.map(renewed),
+});
+/** What was compiled before, by path. Whoever runs one test after another needs most files again. */
+const compiled = new Map<string, ModuleCode>();
+function compile(path: string, text: string, isWatched: boolean, change: Change | null): ModuleCode {
+  // Hardly anybody asks for the same change twice.
+  if (change) return compileModule(path, text, isWatched, change);
+  const name = `${path}${isWatched ? ', watched' : ''}`;
+  const known = compiled.get(name);
+  const made = known?.file.source === text ? known : compileModule(path, text, isWatched);
+  compiled.set(name, made);
+  return { ...made, code: renewed(made.code) };
+}
 
 type Linked = { path: string; cells: Map<string, Cell>; code: ModuleCode | null; needs: Linked[]; slots: (Value | Cell)[]; isDone: boolean; everything: Obj | null };
 
@@ -40,7 +62,7 @@ export function createProgram(machine: Machine, library: Library) {
       linked.isDone = true;
       return linked;
     }
-    const code = (linked.code = compileModule(path, text, library.isWatched?.(path) ?? false));
+    const code = (linked.code = compile(path, text, library.isWatched?.(path) ?? false, library.changeIn?.(path) ?? null));
     linked.slots = new Array(code.code.slots).fill(undefined);
     for (const [name, each] of code.exports) {
       if (!('slot' in each)) continue;

@@ -10,6 +10,7 @@ import { SourceError } from '../../language/lexer.ts';
 import type { ArrowFunctionExpression, ClassParts, Expression, FunctionDeclaration, FunctionExpression, Key, Node, Binding, Span, Statement } from '../../language/syntax.ts';
 import type { Capture, FunctionCode, SourceFile } from '../frame.ts';
 import type { Step } from '../steps.ts';
+import type { Guest } from './guest.ts';
 import type { Home, Variable, Variables } from './variables.ts';
 import { createWriter, type Label, type Writer } from './writer.ts';
 
@@ -35,6 +36,7 @@ export type Scope = {
   controls: Control[];
   isAsync: boolean;
   isGenerator: boolean;
+  guest: FunctionCode['guest'];
 };
 
 export type AnyFunction = FunctionExpression | ArrowFunctionExpression | FunctionDeclaration;
@@ -65,8 +67,10 @@ export type Parts = {
   classOf(node: ClassParts & Span, name: string): void;
 };
 
-export function createCompiler(file: SourceFile, variables: Variables, isWatched: boolean) {
+export function createCompiler(file: SourceFile, variables: Variables, isWatched: boolean, guest: Guest | null = null) {
   const parts = {} as Parts;
+  /** Until the guest has its place. */
+  let isExpected = guest !== null;
   const compiler = {
     file,
     variables,
@@ -89,16 +93,16 @@ export function createCompiler(file: SourceFile, variables: Variables, isWatched
     },
 
     /** Opens a new function, lets `run` write it, and returns what was written. */
-    within(home: Home, shape: Omit<FunctionCode, 'words' | 'places' | 'constants' | 'sites' | 'codes' | 'captures' | 'slots' | 'file'>, run: () => void): FunctionCode {
+    within(home: Home, shape: Omit<FunctionCode, 'words' | 'places' | 'constants' | 'sites' | 'codes' | 'captures' | 'slots' | 'file' | 'guest'>, run: () => void): FunctionCode {
       const outer = compiler.here as Scope | null;
       const scope: Scope = {
-        home, outer, writer: createWriter(file), captures: [], free: new Map(), controls: [], isAsync: shape.isAsync, isGenerator: shape.isGenerator,
+        home, outer, writer: createWriter(file), captures: [], free: new Map(), controls: [], isAsync: shape.isAsync, isGenerator: shape.isGenerator, guest: null,
       };
       compiler.here = scope;
       scope.writer.from(shape.span);
       run();
       compiler.here = outer as Scope;
-      return { ...shape, ...scope.writer.finish(), captures: scope.captures, slots: variables.in(home).length, file };
+      return { ...shape, ...scope.writer.finish(), captures: scope.captures, slots: variables.in(home).length, file, guest: scope.guest };
     },
 
     /** Where a function finds a cell of one further out. Each function in between hands it on. */
@@ -149,9 +153,40 @@ export function createCompiler(file: SourceFile, variables: Variables, isWatched
     },
     /** Lets whoever watches know what an expression came to. */
     note(node: Node) {
-      if (isWatched) compiler.emit('NOTE', file.spans.push({ at: node.at, end: node.end }) - 1);
+      if (!compiler.isWatched) return;
+      const { writer } = compiler.here;
+      const before = writer.from(node);
+      const place = file.spans.push({ at: node.at, end: node.end }) - 1;
+      compiler.emit('NOTE', place);
+      if (isExpected && place === guest!.place) {
+        const end = seat(guest!.node);
+        compiler.emit('NOTE', place);
+        writer.put(end);
+      }
+      writer.from(before);
+    },
+    /** What is given to a variable can only be another if that is said before it gets there. `finish`: what has to be done to it then. */
+    beforeGiving(node: Node, finish = () => {}) {
+      if (!isExpected || node.at !== guest!.at || node.end !== guest!.end) return;
+      const end = seat(guest!.node, true);
+      finish();
+      compiler.write.put(end);
     },
   };
+  /** Takes the value on top away and lets the guest make another from it, unless it is not wanted now. Whoever asks for this says where that ends. */
+  function seat(node: Expression, isBefore = false): Label {
+    isExpected = false;
+    const { here } = compiler;
+    const end = here.writer.label();
+    here.guest = { from: here.writer.size(), end, isBefore };
+    here.writer.jump('UNLESS_CHANGED', end);
+    compiler.open(variables.it!, true);
+    compiler.set(variables.it!);
+    compiler.isWatched = false;
+    parts.expression(node);
+    compiler.isWatched = true;
+    return end;
+  }
   return compiler;
 }
 export type Compiler = ReturnType<typeof createCompiler>;

@@ -1,14 +1,15 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 type ChoicesProps<T extends string> = {
   label: string;
-  options: ReadonlyArray<readonly [value: T, label: string]>;
+  options: ReadonlyArray<readonly [value: T, label: ReactNode]>;
   value: T;
+  className?: string;
   onChoose: (value: T) => void;
 };
 
 /** One of a few, as a radio group: a single tab stop, with the arrow keys moving inside it. */
-export default function Choices<T extends string>({ label, options, value, onChoose }: ChoicesProps<T>) {
+export default function Choices<T extends string>({ label, options, value, className = 'choices', onChoose }: ChoicesProps<T>) {
   const rowRef = useRef<HTMLDivElement>(null);
   // Where they stand in one row that is wider than the page, the one that is chosen stays in sight. Nothing else is moved.
   useEffect(() => {
@@ -19,7 +20,7 @@ export default function Choices<T extends string>({ label, options, value, onCho
     row.scrollLeft = left - (row.clientWidth - chosen.offsetWidth) / 2;
   }, [value]);
   return (
-    <div className="choices" role="radiogroup" aria-label={label} ref={rowRef}>
+    <div className={className} role="radiogroup" aria-label={label} ref={rowRef}>
       {options.map(([option, text], index) => (
         <button
           key={option}

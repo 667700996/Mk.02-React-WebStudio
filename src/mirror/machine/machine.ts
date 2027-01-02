@@ -10,7 +10,7 @@
  */
 
 import { nameOf, toObject } from './convert.ts';
-import { Frame, Leaving, OutOfSteps, Thrown, type ErrorKind, type Machine, type Method, type Pause, type Realm, type Wake, type FunctionCode } from './frame.ts';
+import { Frame, Leaving, OutOfSteps, Thrown, type ErrorKind, type Follower, type Machine, type Method, type Pause, type Realm, type Wake, type FunctionCode } from './frame.ts';
 import { createJobs } from './jobs.ts';
 import { handleOf, startWaiting } from './sleepers.ts';
 import { BODIES } from './steps.ts';
@@ -41,6 +41,8 @@ export class Engine implements Machine {
   calls = 0;
   /** Is told of every value of every expression, if the code was written to be watched. */
   watcher: ((frame: Frame, place: number, value: Value) => void) | null = null;
+  changer: Machine['changer'] = null;
+  follower: Follower | null = null;
   private nested = 0;
 
   constructor(steps = Infinity) {
@@ -134,13 +136,13 @@ export class Engine implements Machine {
 
   /** Calls from outside the frames and waits for what comes back. */
   call(turn: Value, self: Value, args: Value[]): Value {
-    if (turn instanceof Native) return turn.run(this, self, args, undefined);
+    if (turn instanceof Native) return this.follower ? this.follower.native(turn, self, args, () => turn.run(this, self, args, undefined)) : turn.run(this, self, args, undefined);
     if (!(turn instanceof Func)) return this.fail('TypeError', `${nameOf(turn)} is not a function`);
     return this.enter(turn, self, args, undefined);
   }
   construct(maker: Value, args: Value[], target: Obj = maker as Obj): Obj {
     if (!isConstructor(maker)) return this.fail('TypeError', `${nameOf(maker)} is not a constructor`);
-    if (maker instanceof Native) return maker.run(this, undefined, args, target) as Obj;
+    if (maker instanceof Native) return (this.follower ? this.follower.native(maker, undefined, args, () => maker.run(this, undefined, args, target)) : maker.run(this, undefined, args, target)) as Obj;
     const func = maker as Func;
     return this.enter(func, this.newborn(func, target), args, target) as Obj;
   }
@@ -195,12 +197,14 @@ export class Engine implements Machine {
     frame.caller = this.top;
     frame.depth = (this.top?.depth ?? 0) + 1;
     if (frame.depth > DEEP) this.fail('RangeError', 'Maximum call stack size exceeded');
+    this.follower?.entered(frame, this.top);
     this.top = frame;
   }
 
   /** Lays a frame on top and takes steps until that is gone again. */
   private run(frame: Frame): Value {
-    const base = this.top;
+    const { top: base, follower } = this;
+    const before = follower?.begin();
     if (this.nested > NESTED) this.fail('RangeError', 'Maximum call stack size exceeded');
     this.nested++;
     this.lay(frame);
@@ -211,15 +215,18 @@ export class Engine implements Machine {
             const { pc, words } = at;
             at.pc = pc + 2;
             if (--this.steps < 0) throw new OutOfSteps('The program has used up its steps');
-            BODIES[words[pc]](at, words[pc + 1]);
+            if (follower) follower.step(at, pc);
+            else BODIES[words[pc]](at, words[pc + 1]);
           }
         } catch (error) {
+          follower?.failed(before!, error as object);
           this.unwind(error, base);
         }
       }
     } finally {
       this.nested--;
       this.top = base;
+      follower?.end(before!);
     }
     return this.result;
   }
@@ -237,6 +244,7 @@ export class Engine implements Machine {
         frame.push(isCatch ? thrown.value : (thrown as unknown as Value));
         frame.pc = at;
         this.top = frame;
+        this.follower?.caught(frame);
         return;
       }
       frame.pause = null;
@@ -271,7 +279,8 @@ export class Engine implements Machine {
   /** A new function, with the variables around it that it speaks of. */
   close(frame: Frame, code: FunctionCode): Func {
     const cells = code.captures.map(({ isOwn, at }) => (isOwn ? (frame.slots[at] as Cell) : frame.cells[at]));
-    const made = new Func(this.realm.function, code, cells, code.isArrow ? frame.context : null);
+    const kind = code.isGenerator ? (code.isAsync ? 'AsyncGeneratorFunction' : 'GeneratorFunction') : code.isAsync ? 'AsyncFunction' : 'function';
+    const made = new Func(this.realm[kind], code, cells, code.isArrow ? frame.context : null);
     made.shape = OF_FUNCTIONS;
     made.values = [code.length, code.name];
     if (code.isClass) return made;

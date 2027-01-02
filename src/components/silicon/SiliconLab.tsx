@@ -2,10 +2,10 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
+import CodeField from '@/components/code/CodeField';
 import Because from '@/components/silicon/Because';
 import { namesOf } from '@/components/silicon/chipState';
 import ClaimList, { type ClaimLine } from '@/components/silicon/ClaimList';
-import CodeField from '@/components/silicon/CodeField';
 import Gates, { type GatesHandle } from '@/components/silicon/Gates';
 import Tried from '@/components/silicon/Tried';
 import { MOST, useBench } from '@/components/silicon/useBench';
@@ -17,6 +17,7 @@ import { followAddress, writeAddress } from '@/lib/linkedFlow';
 import { answerTo } from '@/silicon/answer';
 import { EXAMPLES } from '@/silicon/examples';
 import { NO_CHIP, type Chip } from '@/silicon/inquiry';
+import { tokensOf } from '@/silicon/language/syntax';
 import type { Wire } from '@/silicon/logic/circuit';
 import { rowsOf } from '@/silicon/logic/run';
 
@@ -132,6 +133,7 @@ export default function SiliconLab({ first }: { first: Chip }) {
         <CodeField
           label="The chip"
           text={text}
+          tokensOf={tokensOf}
           lit={lit}
           wrong={wrong}
           describedBy={`${id}-about ${id}-wrong`}

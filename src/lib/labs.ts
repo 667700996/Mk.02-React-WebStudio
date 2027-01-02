@@ -1,4 +1,4 @@
-/** The five rooms in which this site's own engines can be tried, in the order in which they are shown. */
+/** The six rooms in which this site's own engines can be tried, in the order in which they are shown. */
 export const labs = [
   {
     href: '/exact',
@@ -17,6 +17,12 @@ export const labs = [
     name: 'Can it fail?',
     about: 'Describe a chip and say what it must never do. The page finds the shortest way to break it, or proves that nothing can.',
     keywords: 'hardware circuit gates verilog hdl chip model checking induction waveform silicon',
+  },
+  {
+    href: '/compile',
+    name: 'Is it still the same?',
+    about: 'Write a function and watch an optimiser at work. Each step is proven for every input, and so is a rule of your own, or refuted.',
+    keywords: 'compiler optimiser optimizer ssa loop induction equivalence rewrite rule peephole division proof function',
   },
   {
     href: '/shader',

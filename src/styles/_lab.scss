@@ -2,10 +2,10 @@
 @use 'mixins' as *;
 
 // A finger needs more room than the eye.
-:is(.silicon, .decide, .exact) .choices button { @media (pointer: coarse) { height: 40px; padding-inline: 12px; } }
+:is(.silicon, .decide, .exact, .compile) .choices button { @media (pointer: coarse) { height: 40px; padding-inline: 12px; } }
 
 // On a phone the questions to begin with stand in one row that goes on beyond the page, so that the picture is on the first screen.
-:is(.silicon__intro, .decide-ask, .exact__ask) > .choices {
+:is(.silicon__intro, .decide-ask, .exact__ask, .compile__intro) > .choices {
   @include down($bp-sm) {
     width: 100vw;
     margin-inline: calc(-1 * var(--gutter));

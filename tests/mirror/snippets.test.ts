@@ -37,7 +37,7 @@ const PROGRAMS: Record<string, string[]> = {
     'type of = of;', 'of(of);', 'for (const of of of) of;', 'for (let of of xs);', 'for (let async of of);', 'declare(a);',
     'declare\nlet x;', 'namespace(a);', 'module.a = 1;', 'abstract\nclass A {}', 'let\nx = 1;', 'x.let = x.static + x.await;',
     'let as = 1, satisfies = as as any satisfies any;', 'x = as\nas;', 'let is: is;', 'import type from "a";',
-    'import type, { b } from "a";', 'import type { a } from "a";', 'import { type a, type } from "a";', 'import { type as b } from "a";',
+    'import type, { b } from "a";', 'import type { a } from "a";', 'import { type a, type } from "a";', 'import { type as b } from "a";', 'import { type as as b } from "a";', 'import { type as as } from "a";', 'import { type as } from "a";', 'export { type as as if, type as, type type } from "a";',
     'import * as from from "from";', 'export { a as default, b as "c d" }; let a, b;', 'export * as "x y" from "a";',
     'import { "x y" as z } from "a";', 'import a from "a" with { type: "json" };', 'x = import.meta.url;', 'import("a").then(b);',
     'function f() { return new.target; }', 'x = a.delete.new.class;', 'x = { if: 1, new: 2, true: 3 }.if;', 'global.x = 1;',

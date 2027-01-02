@@ -6,8 +6,8 @@
  * tightly than those. Where the text cannot go on as it does, the message says what was expected there.
  */
 
-import { CircuitError, orTooDeep, type Chip, type Expression, type Operator, type Port, type Program, type Span, type Statement, type Target } from './syntax.ts';
-import { tokensOf, valueOf, type Token } from './tokens.ts';
+import { createReader, orTooDeep, TextError, valueOf } from '../../ground/text/reading.ts';
+import { tokensOf, type Chip, type Expression, type Operator, type Port, type Program, type Statement, type Target } from './syntax.ts';
 
 /** How tightly each operator binds. Those on one level are taken from left to right. */
 const LEVELS: readonly (readonly Operator[])[] = [['implies'], ['or'], ['and'], ['==', '!=', '<', '<=', '>', '>='], ['|'], ['^'], ['&'], ['<<', '>>', '>>>'], ['+', '-'], ['*', '/', '%']];
@@ -17,37 +17,9 @@ const COMPARISONS = 3;
 const ABOVE_BAR = COMPARISONS + 2;
 
 export function parse(text: string): Program {
-  const tokens = tokensOf(text);
-  let next = 0;
+  const { peek, last, fail, meets, take, expect, list, pass, name, from } = createReader(tokensOf(text));
   /** Inside `<…>` a closing bracket ends the list and compares nothing. */
   let angled = false;
-
-  const peek = () => tokens[next];
-  const last = () => tokens[next - 1];
-  const spell = ({ kind, text: spelt }: Token) => (kind === 'end' ? 'the text ends' : `there is “${spelt}”`);
-  const fail = (expected: string): never => {
-    throw new CircuitError(`${expected} was expected here, but ${spell(peek())}.`, peek().kind === 'end' && next ? last() : peek());
-  };
-  const meets = (sign: string) => peek().text === sign && peek().kind !== 'end';
-  const take = (sign: string) => meets(sign) && Boolean((next += 1));
-  const expect = (sign: string) => {
-    if (!take(sign)) fail(`“${sign}”`);
-  };
-  const name = (what: string): string => {
-    if (peek().kind !== 'name') fail(what);
-    return tokens[next++].text;
-  };
-  const from = (at: number): Span => ({ at, end: last().end });
-  /** Things with commas between them, and one after the last if you like. */
-  function list<T>(closing: string, one: () => T): T[] {
-    const found: T[] = [];
-    while (!meets(closing)) {
-      found.push(one());
-      if (!take(',')) break;
-    }
-    expect(closing);
-    return found;
-  }
 
   function expression(level = 0): Expression {
     const { at } = peek();
@@ -56,12 +28,12 @@ export function parse(text: string): Program {
       const operator = peek().text as Operator;
       const own = levelOf.get(operator);
       if (own === undefined || own < level || (angled && operator === '>')) return left;
-      next += 1;
+      pass();
       // “If this, then if that, then …”: only here the right side comes first.
       const right = expression(operator === 'implies' ? own : own + 1);
       left = { kind: 'binary', operator, left, right, ...from(at) };
       if (own === COMPARISONS && levelOf.get(peek().text) === COMPARISONS && !(angled && meets('>'))) {
-        throw new CircuitError('Comparisons cannot be chained. Say both, with “and” between them.', peek());
+        throw new TextError('Comparisons cannot be chained. Say both, with “and” between them.', peek());
       }
     }
   }
@@ -103,7 +75,7 @@ export function parse(text: string): Program {
     const token = peek();
     const { at } = token;
     if (token.kind === 'number') {
-      next += 1;
+      pass();
       return { kind: 'number', value: valueOf(token.text), ...from(at) };
     }
     if (take('(')) return free(() => {
@@ -125,12 +97,12 @@ export function parse(text: string): Program {
   /** Whether `<` begins a list of sizes: then a bracket for the inputs follows the `>` that closes it. */
   function opensSizes(): boolean {
     let depth = 0;
-    for (let i = next; i < tokens.length; i++) {
-      const { text: sign } = tokens[i];
+    for (let ahead = 0; peek(ahead).kind !== 'end'; ahead++) {
+      const sign = peek(ahead).text;
       if (sign === '(' || sign === '[') depth += 1;
       else if (sign === ')' || sign === ']') depth -= 1;
       if (depth < 0 || sign === ';' || sign === '{' || sign === '}') return false;
-      if (depth === 0 && sign === '>') return tokens[i + 1].text === '(';
+      if (depth === 0 && sign === '>') return peek(ahead + 1).text === '(';
     }
     return false;
   }
@@ -204,8 +176,9 @@ export function parse(text: string): Program {
       expect(';');
       return { kind: 'give', target, value, later, ...from(at) };
     }
-    if (peek().kind !== 'word') fail('A statement');
-    next += 1;
+    const begins = ['let', 'wire', 'reg', 'memory', 'if', 'for', 'always', 'never', 'assume'];
+    if (!begins.includes(word)) fail('A statement');
+    pass();
     switch (word) {
       case 'let': return given(at);
       case 'wire':
@@ -235,16 +208,11 @@ export function parse(text: string): Program {
         const to = expression();
         return { kind: 'for', name: called, from: begin, to, body: block(), ...from(at) };
       }
-      case 'always':
-      case 'never':
-      case 'assume': {
+      default: {
         const value = expression();
         expect(';');
-        return { kind: 'claim', mode: word, value, ...from(at) };
+        return { kind: 'claim', mode: word as 'always' | 'never' | 'assume', value, ...from(at) };
       }
-      default:
-        next -= 1;
-        return fail('A statement');
     }
   }
 

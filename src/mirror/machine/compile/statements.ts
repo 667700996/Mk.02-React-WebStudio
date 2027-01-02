@@ -3,25 +3,10 @@
 import type { Binding, Statement, VariableDeclaration } from '../../language/syntax.ts';
 import type { Label } from './writer.ts';
 import type { Compiler, Parts } from './compiler.ts';
-import type { Variable } from './variables.ts';
+import { placesIn, type Variable } from './variables.ts';
 
-/** The names of a pattern, by where they stand. */
-function placesIn(pattern: Binding): number[] {
-  switch (pattern.type) {
-    case 'Identifier':
-      return [pattern.at];
-    case 'AssignmentPattern':
-      return placesIn(pattern.left);
-    case 'RestElement':
-      return placesIn(pattern.argument);
-    case 'ArrayPattern':
-      return pattern.elements.flatMap((each) => (each ? placesIn(each) : []));
-    case 'ObjectPattern':
-      return pattern.properties.flatMap((each) => placesIn(each.type === 'RestElement' ? each : (each.value as Binding)));
-    default:
-      return [];
-  }
-}
+/** These take their names themselves, for `break` and for `continue`. What is named twice hands the first name on. */
+const LOOPS = new Set<Statement['type']>(['ForStatement', 'ForInStatement', 'ForOfStatement', 'WhileStatement', 'DoWhileStatement', 'SwitchStatement', 'LabeledStatement']);
 
 export function createStatements(compiler: Compiler, parts: Parts): Partial<Parts> {
   const { emit, variables } = compiler;
@@ -44,7 +29,8 @@ export function createStatements(compiler: Compiler, parts: Parts): Partial<Part
     }
     for (const node of nodes) {
       if (node.type !== 'FunctionDeclaration' || !node.body) continue;
-      parts.closure(node, node.id?.name ?? 'default');
+      // It is made here, but what stands for it is where it is written.
+      compiler.standingFor(node, () => parts.closure(node, node.id?.name ?? 'default'));
       compiler.set(node.id ? variables.of(node.id.at)! : variables.defaultOf());
     }
   }
@@ -149,7 +135,8 @@ export function createStatements(compiler: Compiler, parts: Parts): Partial<Part
       cases.forEach(({ test }, i) => {
         if (!test) return;
         parts.expression(test);
-        write().jump('CASE', doors[i]);
+        // With `switch (true)` it is the case that asks.
+        compiler.standingFor(discriminant.type === 'Literal' ? test : discriminant, () => void write().jump('CASE', doors[i]));
       });
       emit('DROP');
       const usual = cases.findIndex(({ test }) => !test);
@@ -165,6 +152,7 @@ export function createStatements(compiler: Compiler, parts: Parts): Partial<Part
   function goThrough(node: Extract<Statement, { type: 'ForOfStatement' | 'ForInStatement' }>, labels: string[]) {
     const isWaiting = node.type === 'ForOfStatement' && node.await;
     const [again, exit, over, thrown] = [label(), label(), label(), label()];
+    if (node.left.type === 'VariableDeclaration' && node.left.kind !== 'var') for (const each of namesOf(node.left)) if (each.isEarly) compiler.open(each, true);
     parts.expression(node.right);
     if (isWaiting) emit('WALK_ASKING', 1);
     else emit(node.type === 'ForInStatement' ? 'WALK_NAMES' : 'WALK');
@@ -175,7 +163,7 @@ export function createStatements(compiler: Compiler, parts: Parts): Partial<Part
       emit('AWAIT');
       emit('WOKEN');
     }
-    write().jump(isWaiting ? 'UNPACK' : 'STEP', over);
+    compiler.standingFor({ at: node.at, end: node.body.at }, () => write().jump(isWaiting ? 'UNPACK' : 'STEP', over));
     const leave = () => {
       emit('END_TRY');
       if (!isWaiting) return emit('CLOSE');
@@ -214,6 +202,9 @@ export function createStatements(compiler: Compiler, parts: Parts): Partial<Part
     own.forEach((each) => compiler.open(each, true));
     if (init?.type === 'VariableDeclaration') declare(init);
     else if (init) parts.effect(init);
+    // What was made while they began keeps the variables of then. The first round has its own already.
+    const renew = () => own.forEach((each) => each.isShared && emit('RENEW', each.slot));
+    renew();
     write().put(first);
     if (test) {
       parts.expression(test);
@@ -221,7 +212,7 @@ export function createStatements(compiler: Compiler, parts: Parts): Partial<Part
     }
     compiler.inside({ labels, exit, again, isOpen: true }, () => statement(node.body));
     write().put(again);
-    for (const each of own) if (each.isShared) emit('RENEW', each.slot);
+    renew();
     if (update) parts.effect(update);
     write().jump('JUMP', first);
     write().put(exit);
@@ -251,8 +242,7 @@ export function createStatements(compiler: Compiler, parts: Parts): Partial<Part
         case 'VariableDeclaration':
           return node.declare ? undefined : declare(node);
         case 'BlockStatement':
-          if (!labels.length) return block(node.body);
-          break;
+          return block(node.body);
         case 'IfStatement': {
           const [other, end] = [label(), label()];
           parts.expression(node.test);
@@ -273,8 +263,14 @@ export function createStatements(compiler: Compiler, parts: Parts): Partial<Part
           return loop(node, labels);
         case 'SwitchStatement':
           return choose(node, labels);
-        case 'LabeledStatement':
-          return statement(node.body, [...labels, node.label.name]);
+        case 'LabeledStatement': {
+          const names = [...labels, node.label.name];
+          if (LOOPS.has(node.body.type)) return statement(node.body, names);
+          // Something with a name that is no loop can only be left.
+          const exit = label();
+          compiler.inside({ labels: names, exit }, () => statement(node.body));
+          return write().put(exit);
+        }
         case 'BreakStatement':
         case 'ContinueStatement':
           return jumpOut(node);
@@ -302,13 +298,7 @@ export function createStatements(compiler: Compiler, parts: Parts): Partial<Part
         case 'TSEnumDeclaration':
         case 'TSModuleDeclaration':
           return 'declare' in node && node.declare ? undefined : compiler.fail('Only what goes away with the types is known here, and this does not', node);
-        default:
-          return;
       }
-      // Something with a name that is no loop can only be left.
-      const exit = label();
-      compiler.inside({ labels, exit }, () => block((node as Extract<Statement, { type: 'BlockStatement' }>).body));
-      write().put(exit);
     });
   }
 

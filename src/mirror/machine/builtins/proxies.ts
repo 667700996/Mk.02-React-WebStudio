@@ -23,6 +23,7 @@ import {
 /** What a proxy stands for. Once it has been revoked both are gone. `lay` is how a program gives a property to an object. */
 type Pair = { machine: Machine; target: Obj | null; handler: Obj | null; lay: Value };
 type Change = Partial<Property> & { has: number };
+export const revoked = new WeakSet<Obj>();
 
 const ALL = OPEN | ACCESSOR;
 /** A name as the program sees it. */
@@ -220,6 +221,8 @@ class ProxiedFunction extends Native {
     veil(this, pair);
   }
 }
+/** Whether to ask it for anything is to ask the program. */
+export const isProxy = (value: Value): boolean => value instanceof Proxied || value instanceof ProxiedFunction;
 for (const [name, how] of Object.entries(Object.getOwnPropertyDescriptors(Proxied.prototype))) {
   if (name !== 'constructor') Object.defineProperty(ProxiedFunction.prototype, name, how);
 }
@@ -237,9 +240,11 @@ export function addProxies(machine: Machine) {
   machine.equip(maker, { revocable: [2, (_, __, args) => {
     const pair = pairOf(args);
     const made = machine.object();
-    made.put('proxy', proxyOf(pair));
+    const proxy = proxyOf(pair);
+    made.put('proxy', proxy);
     made.put('revoke', machine.native('', 0, () => {
       pair.target = pair.handler = null;
+      revoked.add(proxy);
       return undefined;
     }));
     return made;

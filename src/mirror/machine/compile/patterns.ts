@@ -39,8 +39,7 @@ export function createPatterns(compiler: Compiler, parts: Parts): Partial<Parts>
             compiler.get(variable, true);
             emit('DROP');
           }
-          if (!isNew && (variable.kind === 'const' || variable.kind === 'import')) emit('IS_FIXED');
-          // The name of a function inside itself can be written, which does nothing.
+          if (!isNew && variables.isFixed(node.at)) emit('IS_FIXED');
           else compiler.set(variable);
         },
       };
@@ -74,7 +73,7 @@ export function createPatterns(compiler: Compiler, parts: Parts): Partial<Parts>
     value(where?.size ?? 0);
     if (usual) {
       const end = write().label();
-      write().jump('IF_MISSING', end);
+      compiler.standingFor(inner, () => write().jump('IF_MISSING', end));
       parts.expression(usual, inner.type === 'Identifier' && isNameless(usual) ? inner.name : '');
       write().put(end);
     }

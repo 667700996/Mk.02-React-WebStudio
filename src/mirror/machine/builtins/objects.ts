@@ -4,6 +4,7 @@ import { nameOf, toKey, toLength, toObject, toText } from '../convert.ts';
 import { method, type ErrorKind, type Machine } from '../frame.ts';
 import {
   Accessor, ACCESSOR, CONFIGURABLE, ENUMERABLE, Func, HIDDEN, isCallable, Native, Obj, WRITABLE, type Key, type Property, type Value,
+  type NativeBody,
 } from '../values.ts';
 
 /** A name as the program sees it: what is kept as a number here is a text there. */
@@ -45,7 +46,7 @@ function define(machine: Machine, target: Obj, key: Key, from: Value) {
   if (!target.define(key, understood(machine, from))) machine.fail('TypeError', `Cannot define property: ${String(key)}`);
 }
 
-const visible = (machine: Machine, target: Obj) => target.keys().filter((key) => typeof key !== 'symbol' && (target.own(key)?.flags ?? 0) & ENUMERABLE);
+const visible = (target: Obj) => target.keys().filter((key) => typeof key !== 'symbol' && (target.own(key)?.flags ?? 0) & ENUMERABLE);
 
 /** Makes every property of an object as loose as `keep` allows, and lets no other come. */
 function fasten(machine: Machine, target: Obj, keep: number) {
@@ -62,6 +63,12 @@ const isFast = (target: Obj, free: number) =>
     return !(flags & (flags & ACCESSOR ? free & ~WRITABLE : free));
   });
 
+/** The symbols that are given out by name. All who ask for the same name get the same one. */
+const shared = new Map<string, symbol>();
+const nameFor = (symbol: Value) => [...shared].find(([, each]) => each === symbol)?.[0];
+/** Whether it is one of its kind, so that something can be kept for as long as it is there. */
+export const isUnique = (value: Value) => value instanceof Obj || (typeof value === 'symbol' && nameFor(value) === undefined);
+
 export function addObjects(machine: Machine) {
   const { realm, globals } = machine;
   const given = (value: Value) => toObject(machine, value);
@@ -72,15 +79,15 @@ export function addObjects(machine: Machine) {
   }, {
     keys: [1, (_, __, [value]) => {
       const from = given(value);
-      return machine.list(visible(machine, from).map(shown));
+      return machine.list(visible(from).map(shown));
     }],
     values: [1, (_, __, [value]) => {
       const from = given(value);
-      return machine.list(visible(machine, from).map((key) => from.get(machine, key)));
+      return machine.list(visible(from).map((key) => from.get(machine, key)));
     }],
     entries: [1, (_, __, [value]) => {
       const from = given(value);
-      return machine.list(visible(machine, from).map((key) => machine.list([shown(key), from.get(machine, key)])));
+      return machine.list(visible(from).map((key) => machine.list([shown(key), from.get(machine, key)])));
     }],
     fromEntries: [1, (_, __, [entries]) => {
       const made = machine.object();
@@ -207,11 +214,26 @@ export function addObjects(machine: Machine) {
   ), CONFIGURABLE | ACCESSOR);
 
   // Written out as the text of a function, which then is a program like any other.
-  machine.offer('Function', 1, realm.function, (_, __, args) => {
+  const written = (head: string): NativeBody => (_, __, args) => {
     const texts = args.map((each) => toText(machine, each));
     const body = texts.pop() ?? '';
-    return machine.evaluate(`export default (function anonymous(${texts.join(',')}\n) {\n${body}\n})`);
-  });
+    return machine.evaluate(`export default (${head} anonymous(${texts.join(',')}\n) {\n${body}\n})`);
+  };
+  const maker = machine.offer('Function', 1, realm.function, written('function'));
+  // The other kinds of functions have classes as well, but those have to be asked for through one of their functions.
+  for (const [name, head, handles] of [
+    ['AsyncFunction', 'async function', null], ['GeneratorFunction', 'function*', realm.generator], ['AsyncGeneratorFunction', 'async function*', realm.asyncGenerator],
+  ] as const) {
+    const behind = (realm[name] = new Obj(realm.function));
+    const own = machine.native(name, 1, written(head), true);
+    own.proto = maker;
+    own.put('prototype', behind, 0);
+    behind.put('constructor', own, CONFIGURABLE);
+    behind.put(Symbol.toStringTag, name, CONFIGURABLE);
+    if (!handles) continue;
+    behind.put('prototype', handles, CONFIGURABLE);
+    handles.put('constructor', behind, CONFIGURABLE);
+  }
   const callable = (value: Value, what: string) => (isCallable(value) ? value : machine.fail('TypeError', `Function.prototype.${what} was called on ${nameOf(value)}, which is not a function`));
   const listed = (value: Value): Value[] => {
     if (value === undefined || value === null) return [];
@@ -262,7 +284,6 @@ export function addObjects(machine: Machine) {
 function addSymbols(machine: Machine) {
   const { realm } = machine;
   realm.symbol = new Obj(realm.object);
-  const shared = new Map<string, symbol>();
   const made = machine.offer('Symbol', 0, realm.symbol, (_, __, [about], target) => (target
     ? machine.fail('TypeError', 'Symbol is not a constructor') : Symbol(about === undefined ? undefined : toText(machine, about))), {
     for: [1, (_, __, [name]) => {
@@ -270,9 +291,9 @@ function addSymbols(machine: Machine) {
       if (!shared.has(key)) shared.set(key, Symbol(key));
       return shared.get(key);
     }],
-    keyFor: [1, (_, __, [symbol]) => [...shared].find(([, each]) => each === symbol)?.[0]],
+    keyFor: [1, (_, __, [symbol]) => nameFor(symbol)],
   });
-  for (const name of ['iterator', 'asyncIterator', 'hasInstance', 'toPrimitive', 'toStringTag', 'species', 'isConcatSpreadable', 'match', 'matchAll', 'replace', 'search', 'split'] as const) {
+  for (const name of ['iterator', 'asyncIterator', 'hasInstance', 'toPrimitive', 'toStringTag', 'species', 'isConcatSpreadable', 'match', 'matchAll', 'replace', 'search', 'split', 'unscopables'] as const) {
     made.put(name, Symbol[name], 0);
   }
   const symbol = (self: Value): symbol => (typeof self === 'symbol' ? self : self instanceof Obj && self.kind === 'symbol' ? (self.inner as symbol)
@@ -343,5 +364,6 @@ function addReflect(machine: Machine, { define: lay, listed }: Ways) {
       return found ? describe(machine, found) : undefined;
     }],
   });
+  reflect.put(Symbol.toStringTag, 'Reflect', CONFIGURABLE);
   machine.globals.put('Reflect', reflect, HIDDEN);
 }

@@ -120,6 +120,8 @@ export class Obj {
   inner: unknown = undefined;
   /** What only the class that made it may see, by its private names. */
   secrets: Map<PrivateName, Property> | null = null;
+  /** What somebody who follows the run has to say about it. */
+  mark: object | null = null;
 
   constructor(proto: Obj | null, kind = 'Object') {
     this.proto = proto;
@@ -340,7 +342,8 @@ export class List extends Obj {
   resize(asked: Value) {
     const { items } = this;
     const length = Number(asked);
-    if (length >>> 0 !== length || length > LONGEST) throw new RangeError('Invalid array length');
+    if (length >>> 0 !== length) throw new RangeError('Invalid array length');
+    if (length > LONGEST) throw new RangeError(`This machine makes no list longer than ${LONGEST}`);
     if (length < items.length) items.length = length;
     while (items.length < length) items.push(HOLE);
   }
@@ -360,6 +363,8 @@ export class PrivateName {
 /** A variable that more than one function can reach. */
 export class Cell {
   value: Value;
+  /** For whoever follows the run: what wrote it. */
+  mark = 0;
   constructor(value: Value) {
     this.value = value;
   }
@@ -372,9 +377,11 @@ export type Context = {
   target: Value;
   args: Value[];
   /** What it calls `arguments`, once it has asked for them. */
-  list?: List;
+  list?: Obj;
   /** The function itself, whose home says where `super` begins. */
   callee: Func;
+  /** For whoever follows the run: where `self` is from. */
+  mark?: number;
 };
 
 export class Func extends Obj {

@@ -65,6 +65,7 @@ function settle(machine: Machine, promise: Obj, state: State, value: Value) {
   const pledge = promise.inner as Pledge;
   const { waiting } = pledge;
   Object.assign(pledge, { state, value, waiting: [] });
+  machine.follower?.settled(promise, value, state === 'broken');
   for (const each of waiting) machine.jobs.add(() => (state === 'kept' ? each.kept : each.broken)(value));
 }
 
@@ -112,9 +113,12 @@ export function promised(machine: Machine, value: Value): Obj {
   return promise;
 }
 
-export function whenSettled(machine: Machine, value: Value, kept: Waiting['kept'], broken: Waiting['broken']) {
-  const pledge = pledgeOf(promised(machine, value))!;
+export function whenSettled(machine: Machine, value: Value, onKept: Waiting['kept'], onBroken: Waiting['broken']) {
+  const promise = promised(machine, value);
+  const pledge = pledgeOf(promise)!;
   pledge.isHeard = true;
+  const heard = machine.follower?.waits(promise);
+  const [kept, broken] = heard ? [heard(onKept), heard(onBroken)] : [onKept, onBroken];
   if (pledge.state === 'pending') pledge.waiting.push({ kept, broken });
   else machine.jobs.add(() => (pledge.state === 'kept' ? kept : broken)(pledge.value));
 }

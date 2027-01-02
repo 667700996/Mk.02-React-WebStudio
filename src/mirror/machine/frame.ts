@@ -41,6 +41,11 @@ export type FunctionCode = {
   isDerived: boolean;
   file: SourceFile;
   span: Span;
+  /**
+   * The steps that put something else in the place of a value, if there are any here: where they begin, and the first after them. `isBefore`:
+   * whether it is done before the value is given to a variable, and so before it is told.
+   */
+  guest: { from: number; end: { readonly at: number }; isBefore: boolean } | null;
 };
 /** `spans`: the expressions whose values are noted, if the code was written to be watched. */
 export type SourceFile = { path: string; source: string; spans: Span[] };
@@ -78,6 +83,10 @@ export interface Machine {
   calls: number;
   /** Is told of every value of every expression, if the code was written to be watched. */
   watcher: ((frame: Frame, place: number, value: Value) => void) | null;
+  /** Is asked whenever something else could take the place of the value on top, and says whether it is to. */
+  changer: ((frame: Frame) => boolean) | null;
+  /** Takes the steps of the machine and keeps in mind what comes from what. */
+  follower: Follower | null;
 
   object(): Obj;
   list(items?: Value[]): List;
@@ -115,6 +124,26 @@ export interface Machine {
   isPlainList(list: List): boolean;
   copyInto(target: Obj, source: Value, except: readonly Key[]): void;
   each(source: Value, visit: (value: Value) => void): void;
+}
+
+/** Somebody who goes along with a run, may look at everything and must change nothing. */
+export interface Follower {
+  /** Takes the step at this place. */
+  step(frame: Frame, pc: number): void;
+  /** A frame was laid on top of another. */
+  entered(frame: Frame, caller: Frame | null): void;
+  /** Calls a built-in function for another one. */
+  native(turn: Native, self: Value, args: Value[], run: () => Value): Value;
+  /** Stand before and after a run that lies in another. */
+  begin(): object;
+  end(before: object): void;
+  /** A step was broken off, and somewhere above it that was caught. */
+  failed(before: object, error: object): void;
+  caught(frame: Frame): void;
+  /** A promise has its answer. */
+  settled(promise: Obj, value: Value, isBroken: boolean): void;
+  /** Somebody waits for a promise. What is done with its answer goes through what comes back. */
+  waits(promise: Obj): (run: (value: Value) => void) => (value: Value) => void;
 }
 
 /** `n` is the number that stands behind the step. */
@@ -168,6 +197,8 @@ export class Frame {
   pause: Pause | null = null;
   /** Numbers it among all calls of this run. */
   readonly call: number;
+  /** What somebody who follows the run has to say about it. */
+  mark: object | null = null;
 
   constructor(
     machine: Machine, code: FunctionCode, cells: Cell[], context: Context, args: Value[], isEntry: boolean, makes: boolean,

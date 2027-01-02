@@ -6,7 +6,7 @@
  * rows from bottom to top, and only what both agree on is told.
  */
 
-import { many } from '../../ground/plural.ts';
+import { listed, many } from '../../ground/plural.ts';
 import { ABOVE, AT, BELOW, parse, type Condition } from '../formula/parse.ts';
 import { common, compare, fraction, minus, over, plus, superscript, times as product, type Fraction } from '../numbers/fraction.ts';
 import { widthOf } from '../plot/frames.ts';
@@ -156,7 +156,7 @@ function eventsOf(spots: readonly Spot[]): string {
     tips ? `ends in a tip at ${many(tips, 'point')}` : '',
     turns ? `turns at ${meets || tips ? many(turns, 'other point') : many(turns, 'point')}` : meets || tips ? 'turns nowhere else' : 'never turns back',
   ].filter(Boolean);
-  const all = `It ${says.slice(0, -1).join(', ')}${says.length > 1 ? ' and ' : ''}${says[says.length - 1]}, however far one goes.`;
+  const all = `It ${listed(says)}, however far one goes.`;
   return through ? `${all} At ${many(through, 'point')} both slopes are zero, and still it runs on without a corner.` : all;
 }
 

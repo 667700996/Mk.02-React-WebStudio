@@ -11,13 +11,14 @@
  * What is found is not believed. It is asked once more, and only counts if both proofs pass the checkers.
  */
 
+import { createAsker } from '../../decide/sat/asker.ts';
 import type { Literal } from '../../decide/sat/formula.ts';
 import { createGates, type Gates } from '../../decide/sat/gates.ts';
 import { trimmed, type Circuit } from '../logic/circuit.ts';
 import type { Film } from '../logic/simulate.ts';
 import { certify, met, type Wish } from './certify.ts';
 import { guessesFor } from './guess.ts';
-import { createAsker, createUnrolling } from './unroll.ts';
+import { createUnrolling } from './unroll.ts';
 
 export type Finding =
   /** No claim is broken within so many ticks of the start. */

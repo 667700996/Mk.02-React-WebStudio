@@ -20,7 +20,7 @@ export const siteConfig: SiteConfig = {
   name: 'Commonline',
   tagline: 'Make complexity feel inevitable.',
   description:
-    'Commonline is the portfolio of Hwan: three interface concepts, and five labs that show the reasons for every answer.',
+    'Commonline is the portfolio of Hwan: three interface concepts, and six labs that show the reasons for every answer.',
   author: 'Hwan',
   email: 'hwan@onnuripg.com',
   repository: 'https://github.com/667700996/Mk.02-React-WebStudio',

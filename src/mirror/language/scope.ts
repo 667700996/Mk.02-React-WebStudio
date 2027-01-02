@@ -79,7 +79,10 @@ function find(from: Scope, name: string, space: Space): Declared | null {
   return null;
 }
 
-export function namesOf(program: Program): Names {
+/** An expression from somewhere else. Its names mean what they would mean if it stood in the place of another, from `at` to `end`. */
+export type Visitor = Span & { node: Node };
+
+export function namesOf(program: Program, visitor: Visitor | null = null): Names {
   const declarations: Declared[] = [];
   const occurrences: Occurrence[] = [];
   const members: Names['members'] = [];
@@ -129,6 +132,14 @@ export function namesOf(program: Program): Names {
     return declared;
   }
 
+  let isHere = false;
+  /** Lets the visitor in, if this is where it is to stand. */
+  function receive({ at, end }: Span) {
+    if (isHere || at !== visitor?.at || end !== visitor.end) return;
+    isHere = true;
+    visit(visitor.node);
+  }
+
   const visitAll = (nodes: readonly (Node | null)[]) => {
     for (const node of nodes) if (node) visit(node);
   };
@@ -138,6 +149,7 @@ export function namesOf(program: Program): Names {
   function give(pattern: Binding, kind: DeclaredKind, whole: Span, exported = false) {
     if (pattern.type === 'Identifier') {
       declare(pattern, kind, whole, exported);
+      receive(pattern);
       maybe(pattern.annotation);
     } else if (pattern.type === 'AssignmentPattern') {
       give(pattern.left, kind, whole, exported);
@@ -305,6 +317,7 @@ export function namesOf(program: Program): Names {
   }
 
   function visit(node: Node): void {
+    receive(node);
     switch (node.type) {
       case 'Identifier':
       case 'PrivateIdentifier':

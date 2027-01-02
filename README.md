@@ -58,9 +58,9 @@ The clip was recorded on 2026-12-31 from a production build in Chrome 159 on an 
 <p align="center">
 <a href="#four-paths"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/particles-dark.svg"><img src="docs/media/metrics/particles-light.svg" width="134" alt="65,536 particles at the top quality tier, simulated on the GPU each frame"></picture></a>
 <a href="#agreement"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/twin-dark.svg"><img src="docs/media/metrics/twin-light.svg" width="134" alt="0.001 px median distance between the GPU's particles and the CPU's, after 600 frames on an Apple M4"></picture></a>
-<a href="#-quality-and-correctness"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/tests-dark.svg"><img src="docs/media/metrics/tests-light.svg" width="134" alt="610 tests, with 1,000 runs per property in CI"></picture></a>
-<a href="#-accessibility"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/axe-dark.svg"><img src="docs/media/metrics/axe-light.svg" width="134" alt="0 accessibility violations found by an automated axe-core audit of 17 routes in both themes, at a 1440×900 viewport"></picture></a>
-<a href="#bundle"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/js-dark.svg"><img src="docs/media/metrics/js-light.svg" width="134" alt="127.9 kB of gzipped JavaScript that the home page of the production build loads before the field starts; the field loads up to 12.5 kB more after first paint"></picture></a>
+<a href="#-quality-and-correctness"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/tests-dark.svg"><img src="docs/media/metrics/tests-light.svg" width="134" alt="674 tests, with 1,000 runs per property in CI"></picture></a>
+<a href="#-accessibility"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/axe-dark.svg"><img src="docs/media/metrics/axe-light.svg" width="134" alt="0 accessibility violations found by an automated axe-core audit of 18 routes in both themes, at a 1440×900 viewport"></picture></a>
+<a href="#bundle"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/js-dark.svg"><img src="docs/media/metrics/js-light.svg" width="134" alt="128.0 kB of gzipped JavaScript that the home page of the production build loads before the field starts; the field loads up to 12.5 kB more after first paint"></picture></a>
 <a href="package.json"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/metrics/deps-dark.svg"><img src="docs/media/metrics/deps-light.svg" width="134" alt="8 npm runtime dependencies, dev dependencies aside, with no UI kit and no animation library"></picture></a>
 </p>
 
@@ -71,9 +71,9 @@ The clip was recorded on 2026-12-31 from a production build in Chrome 159 on an 
 
 - **65,536 particles.** The top tier of the [quality governor](#a-quality-governor-not-a-guess), simulated on the GPU each frame ([Four paths](#four-paths)).
 - **0.001&nbsp;px from the GPU.** The median distance between the GPU's particles and the CPU's, after 600 frames from the same start on an Apple M4 ([Agreement](#agreement)).
-- **610 tests.** `npm test` runs them all, and CI sets 1,000 runs per property ([Quality and correctness](#-quality-and-correctness)).
-- **0 axe violations.** An automated axe-core audit covered 17 routes in both themes, at a 1440×900 viewport ([procedure](docs/measurements.md#accessibility-audit)).
-- **127.9&nbsp;kB of home page JavaScript.** The gzip size of what the production build loads before the field starts; the field loads up to 12.5&nbsp;kB more after first paint ([Bundle](#bundle)).
+- **674 tests.** `npm test` runs them all, and CI sets 1,000 runs per property ([Quality and correctness](#-quality-and-correctness)).
+- **0 axe violations.** An automated axe-core audit covered 18 routes in both themes, at a 1440×900 viewport ([procedure](docs/measurements.md#accessibility-audit)).
+- **128.0&nbsp;kB of home page JavaScript.** The gzip size of what the production build loads before the field starts; the field loads up to 12.5&nbsp;kB more after first paint ([Bundle](#bundle)).
 - **8 dependencies.** The npm runtime dependencies in [`package.json`](package.json), dev dependencies aside, with no UI kit and no animation library.
 
 </details>
@@ -94,7 +94,7 @@ _Every section, grouped by what you came for._
 
 ◆&nbsp;**Understand it**<br>
 [Architecture](#-architecture)&nbsp;· [Deep&nbsp;dives](#-deep-dives)&nbsp;· [Data&nbsp;model&nbsp;and&nbsp;formats](#-data-model-and-formats)<br>
-<sub>[GPU&nbsp;particle&nbsp;field](#a-gpu-particle-field-off-the-main-thread)&nbsp;· [Shader&nbsp;debugger](#a-shader-debugger-on-the-cpu)&nbsp;· [Your&nbsp;own&nbsp;shader](#a-debugger-for-your-own-shader)&nbsp;· [A&nbsp;machine&nbsp;that&nbsp;proves&nbsp;a&nbsp;no](#a-machine-that-proves-a-no)&nbsp;· [A&nbsp;chip&nbsp;that&nbsp;cannot&nbsp;fail](#a-chip-that-cannot-fail)&nbsp;· [A&nbsp;picture&nbsp;without&nbsp;guessing](#a-picture-without-guessing)&nbsp;· [Quality&nbsp;governor](#a-quality-governor-not-a-guess)&nbsp;· [Springs&nbsp;compiled&nbsp;to&nbsp;CSS](#springs-compiled-to-css)&nbsp;· [Literate&nbsp;source](#literate-source)&nbsp;· [Instruments](#instruments)</sub>
+<sub>[GPU&nbsp;particle&nbsp;field](#a-gpu-particle-field-off-the-main-thread)&nbsp;· [Shader&nbsp;debugger](#a-shader-debugger-on-the-cpu)&nbsp;· [Your&nbsp;own&nbsp;shader](#a-debugger-for-your-own-shader)&nbsp;· [A&nbsp;machine&nbsp;that&nbsp;proves&nbsp;a&nbsp;no](#a-machine-that-proves-a-no)&nbsp;· [A&nbsp;chip&nbsp;that&nbsp;cannot&nbsp;fail](#a-chip-that-cannot-fail)&nbsp;· [An&nbsp;optimiser&nbsp;on&nbsp;trial](#an-optimiser-on-trial)&nbsp;· [A&nbsp;picture&nbsp;without&nbsp;guessing](#a-picture-without-guessing)&nbsp;· [Quality&nbsp;governor](#a-quality-governor-not-a-guess)&nbsp;· [Springs&nbsp;compiled&nbsp;to&nbsp;CSS](#springs-compiled-to-css)&nbsp;· [Literate&nbsp;source](#literate-source)&nbsp;· [Instruments](#instruments)</sub>
 
 ◆&nbsp;**Check it**<br>
 [Performance](#-performance)&nbsp;· [Quality&nbsp;and&nbsp;correctness](#-quality-and-correctness)&nbsp;· [Accessibility](#-accessibility)
@@ -104,7 +104,7 @@ _Every section, grouped by what you came for._
 
 ## ◆ At a glance
 
-_Nine systems written for this site do the work, from the particle field to a picture that is proven pixel by pixel._
+_Ten systems written for this site do the work, from the particle field to a picture that is proven pixel by pixel._
 
 | Part | What it does |
 | :-- | :-- |
@@ -112,20 +112,22 @@ _Nine systems written for this site do the work, from the particle field to a pi
 | **Shader debugger** | Compiles the field's own GLSL and WGSL for the CPU, runs them in step with the GPU, foretells one particle's path, stops at a condition and says beforehand when, explains one pixel's colour, shows what any value was computed from, maps any value over the whole canvas, proves that both languages compute the same, differentiates the flow to show where it tears, puts a flow of the visitor's own in force, proves for each line the limits that no value can pass, and rewrites the shader in whole numbers so that every GPU gives the same bits. On a page of its own it takes a fragment shader of the visitor's, loops and all, changes its numbers to match when the picture is pulled at, and draws it up to four billion times as large, where a GPU's own numbers have long run out.<br><sub>Source: [`src/lib/shader`](src/lib/shader), [`src/lib/trace`](src/lib/trace) · Tests: [`shader.test.ts`](tests/shader.test.ts), [`trace.test.ts`](tests/trace.test.ts), [`picture.test.ts`](tests/picture.test.ts), [`faults.test.ts`](tests/faults.test.ts), [`write.test.ts`](tests/write.test.ts), [`prove.test.ts`](tests/prove.test.ts), [`derive.test.ts`](tests/derive.test.ts), [`folds.test.ts`](tests/folds.test.ts), [`law.test.ts`](tests/law.test.ts), [`exact.test.ts`](tests/exact.test.ts), [`watch.test.ts`](tests/watch.test.ts), [`ranges.test.ts`](tests/ranges.test.ts), [`fragment.test.ts`](tests/fragment.test.ts), [`edges.test.ts`](tests/edges.test.ts), [`handles.test.ts`](tests/handles.test.ts), [`pairs.test.ts`](tests/pairs.test.ts), [`loupe.test.ts`](tests/loupe.test.ts)</sub> |
 | **Decision machine** | Answers questions with too many cases to try, with an example or with a proof that there is none. It learns a rule from every contradiction, two separate programs check its proofs, and the page draws the web of the question while the search goes through it.<br><sub>Source: [`src/decide`](src/decide), [`src/ground`](src/ground) · Tests: [`tests/decide`](tests/decide), [`tests/ground`](tests/ground)</sub> |
 | **Chip prover** | Builds a chip from its text, gate by gate, and settles what it claims about itself: with the shortest inputs that break it, or with a proof that none ever will. Any value on the page can be asked why it is what it is.<br><sub>Source: [`src/silicon`](src/silicon) · Tests: [`tests/silicon`](tests/silicon)</sub> |
+| **Proven optimiser** | Takes work out of a function step by step, and proves after each step that nothing has changed, for every input and however often its loops go round. A rule of the visitor's is used as well, and if it is wrong, the page finds the number that shows it.<br><sub>Source: [`src/compile`](src/compile) · Tests: [`tests/compile`](tests/compile)</sub> |
 | **Proven plotter** | Draws where a formula is true, and proves for every pixel that there is a point in it or that there is none. What can neither be proven nor ruled out is left open and marked. The proof holds at any depth, far below what a processor's own numbers can tell apart. For curves made of whole powers and their quotients it settles the whole plane as well, and names every point at which one turns, crosses itself or meets another.<br><sub>Source: [`src/exact`](src/exact) · Tests: [`tests/exact`](tests/exact)</sub> |
 | **Quality governor** | Chooses the particle count by timing real frames: it learns a frame budget from the fastest recent frames and backs off from a tier that failed.<br><sub>Source: [`governor.ts`](src/lib/field/governor.ts) · Tests: [`governor.test.ts`](tests/governor.test.ts)</sub> |
 | **Springs → CSS** | Solves damped springs in closed form at build time and prints them as CSS `linear()` easings, so no animation JavaScript runs per frame.<br><sub>Source: [`spring.ts`](src/lib/spring.ts) · Tests: [`spring.test.ts`](tests/spring.test.ts)</sub> |
-| **Literate source** | Reads every file of the site with a TypeScript parser and a linker of its own, and typesets it as prose beside code. A name leads to its definition and says how often it is used, and a map shows what rests on what.<br><sub>Source: [`src/mirror`](src/mirror), [`src/atlas`](src/atlas) · Tests: [`tests/mirror`](tests/mirror), [`tests/atlas`](tests/atlas)</sub> |
+| **Literate source** | Reads every file of the site with a TypeScript parser and a linker of its own, and typesets it as prose beside code. A name leads to its definition and says how often it is used. One press runs a real test of the file in a JavaScript machine of its own, and every line shows its value at any moment. Ask *Why?*, and it leads from there back to where the value began. Ask *What if?*, and the test runs again with something else in the place of a value, beside the run as it was.<br><sub>Source: [`src/mirror`](src/mirror), [`src/atlas`](src/atlas) · Tests: [`tests/mirror`](tests/mirror), [`tests/atlas`](tests/atlas)</sub> |
 | **Instruments** | Shows a HUD with the Web Vitals and a frame histogram of your own visit, a fuzzy command menu and a layout grid.<br><sub>Source: [`vitals.ts`](src/lib/vitals.ts) · Tests: [`vitals.test.ts`](tests/vitals.test.ts), [`fuzzy.test.ts`](tests/fuzzy.test.ts)</sub> |
 
 The site also holds three concept case studies. It can publish posts with an RSS feed too, but it has none, so its Insights page stays out of the menus. Unfamiliar terms are in the [Glossary](#-glossary).
 
 ### Hard problems, and what solved them
 
-The code had to solve fourteen problems; each entry gives the fix and where to check it. The [Deep dives](#-deep-dives) tell the longer story.
+The code had to solve fifteen problems; each entry gives the fix and where to check it. The [Deep dives](#-deep-dives) tell the longer story.
 
 - **A port of a shader is a different program.** The same formula in ordinary JavaScript numbers soon moves the particles elsewhere, because a GPU rounds to 32 bits. So the shader itself is compiled. Code: [`interpret.ts`](src/lib/shader/interpret.ts) · [A shader debugger on the CPU](#a-shader-debugger-on-the-cpu)
 - **No two makes of GPU need to round alike.** So a result cannot be printed in advance, unless the shader has no floats. The compiler rewrites it in whole numbers, floating point included, and the run then ends at the same checksum on the GPU as on the processor. Code: [`exact.ts`](src/lib/shader/exact.ts) · [The same bits on every GPU](#exact)
+- **An optimiser may be wrong for one number in four billion.** So none of its steps is believed. Somebody who knows nothing of the step compares the two programs, guesses what stays equal from one round of a loop to the next, and proves it for every input. Code: [`same.ts`](src/compile/proof/same.ts) · [An optimiser on trial](#an-optimiser-on-trial)
 - **A year without an accident proves nothing.** So the shader is run once with everything it could be given, rounded as badly as WGSL allows. The limits that come out lead back to where they started, and hence no particle can get lost for 4.2 years. Programs written against the first version of that proof broke it in four ways, and now stand among its tests. Code: [`ranges.ts`](src/lib/shader/ranges.ts) · [What can never happen](#limits)
 - **A GPU shows a colour and never how it came about.** So one call is put into the visitor's text, and the GPU's own compiler draws any line, in any round of its loop, over the whole picture. The interpreter gives every line at one pixel, and both must meet there. Code: [`overhear.ts`](src/lib/trace/overhear.ts) · [A debugger for your own shader](#a-debugger-for-your-own-shader)
 - **Two pixels never differ in one thing alone.** Side by side, the runs of two pixels disagree in nearly every number, so a comparison does not say why there is an edge between them. The page moves the two together until all numbers agree except the decisions. Then it flips these one after the other and sees which one the edge hangs on. Code: [`edges.ts`](src/lib/trace/edges.ts) · [What makes an edge](#edges)
@@ -150,11 +152,11 @@ Each reason names the place to check it, on a local copy ([Quick start](#-quick-
 - **It shows its working.** `/trace` follows one particle through the shader, value by value, and draws where it will go. The GPU's memory is read back twice a second, and the page prints by how much the forecast missed on your machine. Name a condition, and it says when that will come true and stops there. Ask about a pixel instead, and it lists the particles whose ink is in it. Choose "Limits", and it proves which values no particle can ever reach. Write another flow, and all of this goes on with yours ([A shader debugger on the CPU](#a-shader-debugger-on-the-cpu)).
 - **It works on your code too.** Paste a fragment shader into `/shader`, choose a pixel and read every line's value there, or ask the picture which line makes each of its edges ([A debugger for your own shader](#a-debugger-for-your-own-shader)).
 - **It sizes itself to your machine.** The home page carries from 4,096 to 65,536 particles, and the count follows the frames your machine delivers. Press <kbd>P</kbd> and watch it change ([A quality governor, not a guess](#a-quality-governor-not-a-guess)).
-- **Its source is part of the site.** `/source` has a page for every file, shaders included, made from the files on disk. Point at a name to see what it is, or follow it to its definition ([Literate source](#literate-source)).
+- **Its source is part of the site.** `/source` has a page for every file, shaders included, made from the files on disk. Point at a name to see what it is, or follow it to its definition. Press *Run it*, and a test runs beside the code, with the value of every line. Press *Why?*, and the page shows where a value came from, step by step, across files. Press *What if?*, write down another value, and see what would have become of it ([Literate source](#literate-source)).
 - **You can try to break it.** `/source/trace-faults` lets you change the simulation's WGSL and looks for a particle that moves differently than in the GLSL. It then cuts that particle down to the simplest one that still does ([Property tests without a framework](#property-tests-without-a-framework)).
 - **Its motion is solved, not scripted.** Each spring has an exact solution, compiled to a CSS `linear()` easing, and an independent RK4 integrator checks it. The colophon at `/colophon` plots every curve beside its stops ([Springs compiled to CSS](#springs-compiled-to-css)).
 - **Its renderer can be swapped while you watch.** Two complete GPU backends and one that needs no GPU sit behind one interface. Open `/?field=webgl2` or `/?field=wasm`, then compare the HUD's rows for GPU or CPU time and frame p95 ([Usage](#-usage)).
-- **It stays light, and its claims come with their checks.** The site has 8 runtime dependencies, no UI kit and no animation library ([`package.json`](package.json), [Performance](#-performance)). `npm test` runs 610 tests, and a failing property prints the seed that replays it.
+- **It stays light, and its claims come with their checks.** The site has 8 runtime dependencies, no UI kit and no animation library ([`package.json`](package.json), [Performance](#-performance)). `npm test` runs 674 tests, and a failing property prints the seed that replays it.
 
 <p align="right"><a href="#-contents">↑&nbsp;Contents</a> · <a href="#top">↑&nbsp;Back&nbsp;to&nbsp;top</a></p>
 
@@ -181,6 +183,9 @@ The screenshots are 1440 pixels wide at 2× density, and GitHub shows the set th
     <td colspan="2" valign="top"><a href="docs/media/silicon-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/silicon-dark.webp"><img src="docs/media/silicon-light.webp" width="100%" alt="Can it fail? On the left the text of a lock as a chip, with the words that had a part in it lit, and the answer Yes, at tick 11. On the right eleven sheets of gates one behind the other, with everything that led to the open lock in orange, above a table of what each register held at every tick"></picture></a><br><sub><b>Can it fail?</b> <code>/silicon</code>, with a lock that says it never opens. One sheet is one tick, and orange is all that had to happen for the lock to open at the eleventh.</sub></td>
   </tr>
   <tr>
+    <td colspan="2" valign="top"><a href="docs/media/compile-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/compile-dark.webp"><img src="docs/media/compile-light.webp" width="100%" alt="Is it still the same? On the left a function that adds up the shades of a picture in two loops, and the numbers it is run with. On the right the answer Yes, always, and a row of bars that go down like stairs from 5,682 to 2,238, one for each step of the optimiser. Below them the program after the second step: two lines have left the loops and are marked, and the line that they came from is struck through"></picture></a><br><sub><b>Is it still the same?</b> <code>/compile</code>, with a function after the second of five steps. A bar is the work that is left, and a full dot is a proof for all 2⁹⁶ inputs.</sub></td>
+  </tr>
+  <tr>
     <td colspan="2" valign="top"><a href="docs/media/exact-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/exact-dark.webp"><img src="docs/media/exact-light.webp" width="100%" alt="Where is it true? Above, the formula exp(sin(x) + cos(y)) = sin(exp(x + y)). Its picture: closed curves on the left that come closer and closer towards the upper right, until many of them run through every pixel and whole diamonds are filled. Their borders are orange, where the usual way of drawing leaves pixels out"></picture></a><br><sub><b>Where is it true?</b> <code>/exact</code>, with lines that crowd together until hundreds run through one pixel. Orange is what the usual way of drawing leaves out.</sub></td>
   </tr>
   <tr>
@@ -197,7 +202,7 @@ The screenshots are 1440 pixels wide at 2× density, and GitHub shows the set th
   </tr>
   <tr>
     <td valign="top"><a href="docs/media/case-study-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/case-study-dark.webp"><img src="docs/media/case-study-light.webp" alt="HALO case study: a spatial mission interface with orbits drawn around a central body and a labelled object OBJ-07"></picture></a><br><sub><b>Case study.</b> <kbd>←</kbd> / <kbd>→</kbd> step between cases with shared-element view transitions.</sub></td>
-    <td valign="top"><a href="docs/media/source-module-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/source-module-dark.webp"><img src="docs/media/source-module-light.webp" alt="Literate source page for the WebGPU renderer: prose on the left, highlighted TypeScript on the right with line numbers"></picture></a><br><sub><b>Literate source.</b> <code>/source/field-webgpu</code>, rendered from the file on disk at build time.</sub></td>
+    <td valign="top"><a href="docs/media/source-module-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/source-module-dark.webp"><img src="docs/media/source-module-light.webp" alt="Source page of squares.ts after one of its tests has run: prose on the left, TypeScript on the right with the value of each line beside it. Line 78 is marked, with the new value 2 beside the old value 1 struck through. The panel below asks what if it had been it + 1, and answers that the test would fail"></picture></a><br><sub><b>Literate source.</b> <code>/source/exact-formula-squares</code>, rendered from the file on disk at build time. One of its tests has run in the page, and <i>What if?</i> has run it again with one value changed.</sub></td>
   </tr>
   <tr>
     <td valign="top"><a href="docs/media/colophon-springs-light.webp"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/media/colophon-springs-dark.webp"><img src="docs/media/colophon-springs-light.webp" alt="Colophon section “Springs, compiled to CSS” with three plotted springs, Snappy, Gentle and Bouncy, each with stiffness, damping, mass, damping ratio, settling time, overshoot and stop count"></picture></a><br><sub><b>Colophon: springs.</b> Each token plotted from its closed form, with its <code>linear()</code> stops.</sub></td>
@@ -304,12 +309,13 @@ The query string chooses the field's path:
 - **`/?field=webgl2,main`.** WebGL2, on the main thread.
 - **`/?field=wasm`.** No GPU at all: the same shaders as WebAssembly, always in a worker.
 
-Five pages are workshops of their own:
+Six pages are workshops of their own:
 
 - **`/trace`.** The debugger of the site's own shaders. `/trace?field=webgl2` compares with WebGL2, and `/trace?field=cpu` leaves the GPU out and draws what the CPU computes. Further down, "Run it here" compares your GPU with the processor, bit by bit ([The same bits on every GPU](#exact)).
 - **`/shader`.** The debugger for a fragment shader of your own. "Edges" stops the picture and writes on each edge the number of the line that makes it. In "Drag" you pull at the picture, and the code changes to match. In "Zoom" a click goes closer, as do two fingers, and a drag moves the picture. "Copy link" puts the shader behind the `#`, which a browser does not send to a server ([A debugger for your own shader](#a-debugger-for-your-own-shader)).
 - **`/decide`.** Questions with too many cases to try. Choose one, change its numbers, and turn its web while the search runs ([A machine that proves a no](#a-machine-that-proves-a-no)).
 - **`/silicon`.** Chips as text. Change a word, and the claims are settled again. Click a number or a gate to see what made it so, and change what went in ([A chip that cannot fail](#a-chip-that-cannot-fail)).
+- **`/compile`.** A function as text, and what an optimiser makes of it. Choose a step to see which lines changed and how that is proven, and give it numbers to run with. Below stands a rule of your own, with the types that it is true for. A link carries both ([An optimiser on trial](#an-optimiser-on-trial)).
 - **`/exact`.** A formula in x and y, and where it is true. Click a pixel for its proof, drag the plane, or fall into a pixel until it is 10⁻⁴⁰ wide. Below, a curve made of whole powers, or of quotients of them, is settled in the whole plane ([A picture without guessing](#a-picture-without-guessing)).
 
 <p align="right"><a href="#-contents">↑&nbsp;Contents</a> · <a href="#top">↑&nbsp;Back&nbsp;to&nbsp;top</a></p>
@@ -373,10 +379,11 @@ _Each system is taken apart in the same order: why it exists, how it works, what
 - [**A debugger for your own shader**](#a-debugger-for-your-own-shader): any line of a pasted fragment shader, as a number and as a picture.
 - [**A machine that proves a no**](#a-machine-that-proves-a-no): yes with an example, or no with a proof that two other programs check.
 - [**A chip that cannot fail**](#a-chip-that-cannot-fail): a hardware language whose claims are broken or proven for ever.
+- [**An optimiser on trial**](#an-optimiser-on-trial): an optimiser takes work out of a function, and each step is proven for every input.
 - [**A picture without guessing**](#a-picture-without-guessing): a formula drawn with a proof for every pixel.
 - [**A quality governor, not a guess**](#a-quality-governor-not-a-guess): the particle count, set by timing real frames.
 - [**Springs compiled to CSS**](#springs-compiled-to-css): exact spring physics, shipped as `linear()` easings.
-- [**Literate source**](#literate-source): the site's own code as pages, read by its own parser, with its names linked.
+- [**Literate source**](#literate-source): the site's own code as pages, read and run by its own parser and machine, with a value beside every line.
 - [**Instruments**](#instruments): a HUD, a command menu and a layout grid.
 
 ### A GPU particle field, off the main thread
@@ -1122,6 +1129,61 @@ The simple way is to try. It runs beside the search on the page, 32 chips at a t
 
 <p align="right"><a href="#-deep-dives">↑&nbsp;Deep&nbsp;dives</a> · <a href="#-contents">↑&nbsp;Contents</a> · <a href="#top">↑&nbsp;Back&nbsp;to&nbsp;top</a></p>
 
+### An optimiser on trial
+
+_A function is written as text at `/compile`, an optimiser takes work out of it, and each of its steps is proven for every input that there is._
+
+**Source.** [`build.ts`](src/compile/graph/build.ts) · [`optimise.ts`](src/compile/optimise.ts) · [`same.ts`](src/compile/proof/same.ts) · [`terms.ts`](src/compile/proof/terms.ts) · [`watch.ts`](src/compile/proof/watch.ts) · [`apart.ts`](src/compile/proof/apart.ts) · [`judge.ts`](src/compile/rules/judge.ts) · [`divide.ts`](src/compile/passes/divide.ts) · [`write.ts`](src/compile/text/write.ts)<br>
+**Tests.** [`tests/compile`](tests/compile)
+
+<details>
+<summary><b>Read the deep dive</b></summary>
+
+<br>
+
+**Why.** Every program goes through an optimiser before it runs, and hardly anyone looks at what came out. A mistake in there is hard to find, because the text of the program is right. One number in four billion is enough, and no test will try it.
+
+**Principle.** A function becomes a graph in which each value is made once ([`build.ts`](src/compile/graph/build.ts)). Eight kinds of step change it, such as moving something out of a loop, or multiplying where there was a division ([`passes`](src/compile/passes)). No step says why it should be right. The graphs before and after are handed to a part of the program that does not know what was done ([`same.ts`](src/compile/proof/same.ts)).
+
+**Loops.** Nobody can go through all rounds of a loop, as there may be billions. So both programs are cut at the heads of their loops. They run side by side on a few inputs, and whatever was equal every time is written down: this variable here is that product there ([`watch.ts`](src/compile/proof/watch.ts)). These are guesses. Then it is asked of each piece between two cuts whether they still hold at its end if they held at its beginning. Those that fail are dropped, and the rest is asked again. What is left holds for ever, and it has to be enough for both to end in the same way. From something impossible anything would follow, so a proof counts only if all that it takes for given was so at moments that there really were.
+
+**Writing it alike.** Most questions need no search. Sums, products, shifts and divisions are brought into one form, in which `(x + y) * 2` and `y + x + (x << 1) - x + y` are the same thing ([`terms.ts`](src/compile/proof/terms.ts)). What does not fit is given to the search of [the machine that proves a no](#a-machine-that-proves-a-no), from the inside out, and its proofs have to pass two checkers.
+
+**Dividing.** A processor takes much longer to divide than to multiply. To divide a number of 32 bits by ten, it is enough to multiply it by 0x33333333, to add that number once more, and to drop the lower 33 bits. That such a product is right for all four billion numbers is settled by a handful of comparisons at the places where it would go wrong first, and the optimiser looks for its number with the same test ([`divide.ts`](src/compile/passes/divide.ts)).
+
+**If it is wrong.** That a proof fails does not make two programs different. So an input is looked for. Random numbers come first, then those that the programs name themselves: `x * 5 == 123456789` says what `x` has to be. At last both programs are followed with the inputs left open. What is found is run, and smaller numbers that show the same are told instead if there are any ([`apart.ts`](src/compile/proof/apart.ts)). If there is neither a proof nor an input, the page says that it is not settled.
+
+**A rule of your own.** The book of the optimiser holds rules such as `x % C => x & (C - 1) if C & (C - 1) == 0 and C != 0`. A visitor can add one. Both of its sides are functions, so the same question settles it, for each type of number on its own ([`judge.ts`](src/compile/rules/judge.ts)). `x / 2 => x >> 1` is true for numbers without a sign and wrong for −1. Used on a function all the same, it shows what becomes of it.
+
+**What it costs.** In Node on an Apple M4, in processor time, medians of five runs, with all proofs checked. Work is a rough count: a division is twelve, a multiplication three, a decision two and most other things one.
+
+| Function | Steps | Work before | Work after | Proven in |
+| :-- | --: | --: | --: | --: |
+| A picture, 16 by 9 points | 5 | 5,682 | 2,238 | 0.50&nbsp;s |
+| A power, to the 1,000th | 1 | 351 | 131 | 0.03&nbsp;s |
+| A check sum of one letter | 3 | 82 | 42 | 0.13&nbsp;s |
+| A weekday | 3 | 93 | 56 | 0.04&nbsp;s |
+| Digits of 987,654,321 | 2 | 255 | 120 | 0.02&nbsp;s |
+
+The simple way is to try every input. For the check sum, which has only one, JavaScript went through all 4,294,967,296 of them in 95 seconds of processor time and found no difference either. That is some 750 times as long as the proof takes, and for the three inputs of the picture it would be 2⁶⁴ times as long again.
+
+**The listing.** What the page shows after each step is written from the graph, in the language that it came from and without a single jump ([`write.ts`](src/compile/text/write.ts)). So it can be read in again, and it means the same. A value keeps its name through all steps, which is why each line can glide to its new place.
+
+**Tests.** In [`tests/compile`](tests/compile):
+
+- Functions at random are run by somebody who walks along the text and has never heard of graphs. The graph comes to the same, and so does every graph that the optimiser makes of it, and so do their listings once they are read in again.
+- In other functions at random one thing is broken, as an optimiser might do it. Whatever is then called the same is the same on many inputs, and each difference that is claimed shows when it is run.
+- A rule that is wrong for one number only is used on functions at random, with variables around it that take an induction to understand. It is never proven for a function in which that number shows.
+- Terms and circuits come to what the machine comes to, for every operation and for random values, also where a product of 64 bits looks like a division.
+- Each rule of the book is proven for exactly those types that it is used for, and refuted for the others.
+- The factors for some 400 divisors are tried at the numbers where they would go wrong first.
+
+**Limits.** The language has whole numbers of 32 and 64 bits and no memory, so there are no arrays and no pointers. A division of 64 bits stays a division. How much time the saved work is worth on a processor is not measured. Steps that change how a loop is counted can stay unsettled, and so can long products of unknowns. The search for a proof ends after a set amount of work, which takes some ten seconds of processor time, and so does the one for a difference. Two programs that both go on for ever count as the same, and that one of them goes on for ever where the other does not is never claimed, since no run could show it. What is left to trust is the way from the text to the graph, the one form for terms, the step from one round to the next, and the last checker.
+
+</details>
+
+<p align="right"><a href="#-deep-dives">↑&nbsp;Deep&nbsp;dives</a> · <a href="#-contents">↑&nbsp;Contents</a> · <a href="#top">↑&nbsp;Back&nbsp;to&nbsp;top</a></p>
+
 ### A picture without guessing
 
 _At `/exact` a formula in x and y is drawn with a proof for every pixel: there is a point in it, or there is none._
@@ -1422,7 +1484,7 @@ At 1,000 property runs this harness found the 17.7&nbsp;s spring listed under [H
 
 ### Literate source
 
-_The site reads its own code, with a parser and a linker of its own, and typesets every file as a page on which the names lead to their definitions._
+_The site reads its own code and runs it, with a parser, a linker and a JavaScript machine of its own, and typesets every file as a page on which the names lead to their definitions, the lines show their values, and each value can say why it is what it is._
 
 **Source.** [`src/mirror`](src/mirror) · [`src/atlas`](src/atlas) · [`literate.ts`](src/lib/literate.ts) · [`sourceAtlas.ts`](src/lib/sourceAtlas.ts) · [`src/app/source`](src/app/source)<br>
 **Tests.** [`tests/mirror`](tests/mirror) · [`tests/atlas`](tests/atlas) · [`literate.test.ts`](tests/literate.test.ts)
@@ -1433,15 +1495,18 @@ The flowchart follows a file from the disk to its page and to the map:
 %%{init: {'theme':'base','fontFamily':'Helvetica, Arial, sans-serif','look':'classic','themeCSS':'.edgeLabel p { padding: 1px 5px; margin: 0; } .labelBkg { border-radius: 3px; } .flowchart-link { stroke-width: 2px; } .transition { stroke-width: 2px; }','themeVariables':{'fontSize':'14px','primaryColor':'#f4f4f2','primaryTextColor':'#111112','primaryBorderColor':'#8b8b92','lineColor':'#8b8b92','secondaryColor':'#ffe3d6','tertiaryColor':'#f4f4f2','clusterBkg':'transparent','clusterBorder':'#8b8b92','titleColor':'#5c5c62','edgeLabelBackground':'#ffffff','textColor':'#111112'}}}%%
 flowchart LR
   accTitle: From a file to its page
-  accDescr: Every file under src is read at build time. The parser makes a tree, the tokens and the comments of it. The scopes tell for each name which declaration it means inside the file. The linker follows imports from file to file until it finds where a name is defined. From the tokens, the comments and the links come the pages, one for each file, and from the imports alone the map. TypeScript's own parser and checker look at the same files in the tests and must agree.
+  accDescr: Every file under src is read at build time, and by the machine again when a visitor asks. The parser makes a tree, the tokens and the comments of it. The scopes tell for each name which declaration it means inside the file. The linker follows imports from file to file until it finds where a name is defined. From the tokens, the comments and the links come the pages, one for each file, and from the imports alone the map. The machine turns the tree into steps, runs a test of the file with them and puts the values beside the lines of the page, and it can follow any of them back to where it came from, or run the test again with another value and compare both runs. TypeScript's own parser and checker look at the same files in the tests and must agree, and so must Node.js about what programs do.
   files["every file<br/>under src"] --> parser["parser"]:::sig
   parser -- "tree" --> scopes["scopes"]:::sig
   scopes -- "names" --> linker["linker"]:::sig
   parser -- "tokens,<br/>comments" --> pages(["a page<br/>for each file"])
   linker -- "definitions,<br/>uses" --> pages
   linker -- "imports" --> map(["the map"])
+  parser -- "tree" --> machine["machine"]:::sig
+  machine -- "values, and<br/>why they are so,<br/>when asked" --> pages
   judge["TypeScript,<br/>in the tests only"]:::soft -. "must agree" .- parser
   judge -. "must agree" .- linker
+  node["Node.js,<br/>in the tests only"]:::soft -. "must agree" .- machine
   classDef sig fill:#ff4f00,stroke:#ff4f00,color:#111112
   classDef soft fill:#ffe3d6,stroke:#ff4f00,color:#111112
 ```
@@ -1461,15 +1526,51 @@ flowchart LR
 
 **What a page shows.** Comments in column 0 become prose beside the code they stand above, and the code keeps its line numbers. A comment inside a function goes into the margin as well, right beside what it describes, if that is at least as high as its words are ([`margin.ts`](src/lib/margin.ts)). It follows the reader down to where that code ends. On a narrow screen it stands above it. A name that is defined elsewhere leads there. Resting on a name, or tapping it, shows its first line, what its comment says and how often it is used; the other places on the page where it stands light up. With the keyboard, <kbd>Tab</kbd> enters the code and the arrow keys go from name to name. Above the code stand the files that it needs and those that need it. Names in the prose are links as well, if the file defines them, takes them from another, or if they can mean only one thing in the whole site.
 
-**The map.** [`/source`](src/app/source/page.tsx) draws every file as a dot and every import as a line that runs down. A file stands below everything that it needs, and the places are chosen so that all lines together are as short as they can be ([`map.ts`](src/atlas/map.ts)). Pointing at a dot lights up what the file needs and what needs it. On a phone a finger that slides over it does the same. The search above it finds every file, by its name or by what it says of itself, and every exported name. Below follow 84 modules with a summary written by hand, in reading order ([`sourceIndex.ts`](src/lib/sourceIndex.ts)).
+**Run it.** A test is the best example there is of what a file does. So every page of which some test shows anything has a button that runs one, the real one from [`tests/`](tests), in a Web Worker. Beside each line stands its value, and lines that did not run turn grey. *Step*, *Back* and the slider go to any moment, *This line again* goes to the next time the same line ran, and so does a click on any line, or its number typed into the bar. A number with `≈` in front is rounded. The values that are underlined belong to calls that are still open at that moment, and the others were left by calls that are over ([`record.ts`](src/mirror/trial/record.ts)). A long value is cut short, and pressing it in the bar tells all of it: the same test runs once more, up to that moment. Up to six tests can be chosen, those that are fewest imports away ([`trials.ts`](src/atlas/trials.ts)). `npm run rehearse` tries them, and the one that comes to most of the file stands first ([`rehearse.ts`](src/atlas/rehearse.ts)).
 
-**Cost.** All of this happens while the site is built. To read and link the 457 TypeScript files of this repository takes 1.2&nbsp;s of processor time. TypeScript's checker needs 12&nbsp;s to tell the same names apart, but works out every type on the way. To parse the files takes 0.37&nbsp;s here and 0.57&nbsp;s there ([Measurements](docs/measurements.md)). A reader loads the finished page, and the words for the cards once a name is pointed at.
+**Why?** A value raises the question of where it is from, and the next one the same question again. So beside the value in the bar stands *Why?* (<kbd>W</kbd>). It names the place where the value was worked out, however many variables and calls it has gone through since. Below that it says what it was made from, what said where to look, the decisions without which it would not have been worked out, and the call in which that happened. Each of these is a value too. Press one, and it is asked the same, until the way ends at something that somebody has written down. In the code the lines that the value came through light up, threads in the margin lead to its nearest causes, and what had no part in it steps back ([`WhyPanel.tsx`](src/components/source/WhyPanel.tsx), [`threads.ts`](src/components/source/threads.ts)).
+
+**What if?** The next question is what would have happened otherwise. *What if?* (<kbd>I</kbd>) takes any expression in place of the value, such as `it + 1`, `[]` or `!it`. The old value is called `it`, and every name that is known in that line can be used. The same test then runs again with this one change, or with it every time. The page says whether the test would still pass, which lines come to something else, and which of them run only now or not at all any more. *Next difference* goes from one to the next, here and in the values beside the code, with the old one struck through ([`WhatIfPanel.tsx`](src/components/source/WhatIfPanel.tsx)).
+
+**What does it check?** A test that passes does not say what it has an eye on. This question makes the file wrong on purpose, one line at a time: a number is one more, a yes is a no, a text has a letter too many. Where the test still passes, nobody would notice a mistake, and the page lists these lines. If such a change leaves no other trace in the run, it says that as well ([`doubt.ts`](src/mirror/whatif/doubt.ts)).
+
+**Why not?** A grey line did not run. *Why not?* names what kept it from that: a decision that only ever went the other way, something that was thrown, a function that nobody called, or something that is still being waited for. A decision is also put to the test. It is turned round, the test runs again, and the page says whether the line runs then, or what else is in its way ([`unrun.ts`](src/mirror/whatif/unrun.ts)).
+
+**The machine.** None of this needs `eval` or the debugger of the browser:
+
+- **Steps.** The tree of the parser becomes a list of small steps for a machine with a stack ([`compiler.ts`](src/mirror/machine/compile/compiler.ts), [`machine.ts`](src/mirror/machine/machine.ts)). A call is an object, not a call of the machine itself. So a generator or an `await` is a call that is put aside ([`sleepers.ts`](src/mirror/machine/sleepers.ts)), and the recursion of a program cannot overflow the stack of the page.
+- **Objects.** Prototypes, accessors, private names, symbols, proxies, typed arrays, dates and big integers behave as in the language, and nearly the whole standard library is written for the machine ([`builtins`](src/mirror/machine/builtins)). Numbers are added and functions like `Math.sin` are worked out by the browser.
+- **Patterns.** Regular expressions have an engine of their own, with lookbehind, named groups and sets. It remembers what has failed, so `^(a+)+$` cannot take for ever ([`match.ts`](src/mirror/pattern/match.ts)).
+- **A limit.** A program gets so many steps and no more. One that never ends stops all the same, and *Run on* gives it more.
+- **A witness.** While a file is watched, each of its expressions tells what it came to, for which call. Up to 400,000 of these are kept, and any moment is put together from them when it is asked for.
+
+**How it knows why.** Nothing is guessed from the text of the program:
+
+- **Every value has a number.** Whenever something happens to a value, that gets a number, and what it was made from is written down with it ([`trail.ts`](src/mirror/why/trail.ts)). The numbers move as the values do, through variables, lists, objects and single bytes of memory. For every step of the machine a rule says how ([`rules.ts`](src/mirror/why/rules.ts)), and for the built-in functions it is said what each of them looks at and what it changes ([`library.ts`](src/mirror/why/library.ts)).
+- **Decisions count as well.** That a line ran at all is due to the last decision that could have led around it. Which one that is follows from the places at which the ways of a function come together again ([`regions.ts`](src/mirror/why/regions.ts)). If a variable kept its value only because a decision went the other way, that decision is named too.
+- **Nothing is kept until somebody asks.** The machine does the same in every run. So the run is repeated up to the moment in question, and only then is each step followed. Of the last two million events all is known. For an older one the run is repeated once more ([`inquiry.ts`](src/mirror/trial/inquiry.ts)).
+- **Few of them are told.** Most events only hand a value on. They are passed over until one is found that changed it ([`reasons.ts`](src/mirror/why/reasons.ts)).
+
+**How two runs are compared.** One more round of a loop moves everything after it. So two lists of what happened say little about each other:
+
+- **The change is a guest.** The expression is compiled behind the end of the file and looked up as though it stood where the value does. The file and its steps stay as they are, and until the moment comes both runs do the same ([`guest.ts`](src/mirror/machine/compile/guest.ts)).
+- **They are matched by their structure.** Two values belong together if they are from the same round of the same loop, in the same branch of the same call. Where a decision comes out the other way, each run goes its own way until the place where both ways meet again. If one of them throws, they meet where that is caught, or outside ([`course.ts`](src/mirror/whatif/course.ts), [`beside.ts`](src/mirror/whatif/beside.ts)).
+- **Objects are compared by what is in them at that time.** Later they may hold something else. So a number is worked out at once from everything that can be reached in an object, and only this number is kept ([`digest.ts`](src/mirror/whatif/digest.ts)).
+- **What a line did not get past is in the steps.** From the line one goes back to the decision that it hangs on, and from there to the one before, until there is one that was made ([`hurdle.ts`](src/mirror/whatif/hurdle.ts)).
+
+**The map.** [`/source`](src/app/source/page.tsx) draws every file as a dot and every import as a line that runs down. A file stands below everything that it needs, and the places are chosen so that all lines together are as short as they can be ([`map.ts`](src/atlas/map.ts)). Pointing at a dot lights up what the file needs and what needs it. On a phone a finger that slides over it does the same. The search above it finds every file, by its name or by what it says of itself, and every exported name. Below follow 89 modules with a summary written by hand, in reading order ([`sourceIndex.ts`](src/lib/sourceIndex.ts)).
+
+**Cost.** All of this happens while the site is built. To read and link 586 TypeScript files of this repository takes 1.3&nbsp;s of processor time. TypeScript's checker needs 14&nbsp;s to tell the same names apart, but works out every type on the way. To parse the files takes 0.40&nbsp;s here and 0.47&nbsp;s there ([Measurements](docs/measurements.md)). A reader loads the finished page, and the words for the cards once a name is pointed at. The machine comes only with the first press of the button, with the files that the test needs. It takes 15 to 28&nbsp;million steps a second here. That is 10 to 90&nbsp;times slower than V8, which compiles to machine code, and 6 to 25&nbsp;times slower than V8 without its compiler. To write down 400,000 values adds 0.2 to 1.3&nbsp;s, and to show a moment takes about 5&nbsp;ms. To follow a step costs 4 to 5&nbsp;times as much as to take it. So an answer to *Why?* takes 0.15&nbsp;s in the median of all pages and about 2&nbsp;s on the slowest, asked at the moment with which each page begins. At the very end of up to 30&nbsp;million steps it is 3.3&nbsp;s in the median of 22 pages, and 17&nbsp;s on the slowest. What lists and objects held takes up to as long again, and is told after the answer. Whatever one presses next is there in 5&nbsp;ms in the median. *What if?* runs the test three more times and follows two of these runs, which takes about ten times as long as the test alone: 3.5 to 3.8&nbsp;s in the median of 22 pages with 2.5&nbsp;million steps each, and 6.6&nbsp;s on the slowest. To run a test twice and hold the two lists of values against each other takes half as long where the test is short, but calls 162 lines different where *What if?* finds 30. An answer to *Why not?* takes 0.3&nbsp;s in the median, and to try one mistake for *What does it check?* about as long as the test itself ([Measurements](docs/measurements.md)).
 
 **Tests.** TypeScript is the judge here and nowhere else:
 
-- [Every token, every comment and every node](tests/mirror/agreement.test.ts) of the whole repository is compared with TypeScript's, and so is [every name](tests/atlas/linker.test.ts) and the place that it leads to. At the last count these were 747,334 tokens and comments, 540,464 nodes and 157,442 names.
+- [Every token, every comment and every node](tests/mirror/agreement.test.ts) of the whole repository is compared with TypeScript's, and so is [every name](tests/atlas/linker.test.ts) and the place that it leads to. At the last count these were 861,561 tokens and comments, 623,764 nodes and 181,247 names.
 - [Snippets](tests/mirror/snippets.test.ts) of the corners of the language are changed at random, one token at a time. Both parsers must accept the same texts and give the same trees, or both refuse.
 - [Random programs](tests/mirror/scope.test.ts) full of names that hide each other are linked and held against the checker.
+- [The machine](tests/mirror/machine.test.ts) has to print what Node.js prints, for programs about every part of the language and for random ones. For this version 10,000 random programs were compared, and none differed. The [patterns](tests/mirror/pattern.test.ts), [dates](tests/mirror/dates.test.ts), [proxies](tests/mirror/proxies.test.ts), [iterators](tests/mirror/iterators.test.ts) and [typed arrays](tests/mirror/memory.test.ts) are held against Node.js as well, each on random input.
+- [The values beside the lines](tests/mirror/trial.test.ts) are checked with functions whose values are tied to each other by sums, which must hold at every single moment. The nearest test of every page is run for 300,000 steps, and none may fail.
+- [The reasons](tests/mirror/why.test.ts) are put to the test by changing everything else. Every number that is not named among the reasons of a value is replaced by another one the moment it is made, and the value has to stay as it is. That holds for random programs and, number by number, for all those with which the machine is compared with Node.js. Whatever is said to have been handed on unchanged must be the same value at both ends. The other way round, every number that is named as a source of a value in a set of small programs has to change it when it is another. Programs that do nothing but choose put the decisions to the test: one number or one answer that is not among the reasons is turned round, the program may then go any other way, and the value has to come out the same. In half of these runs only that counts as a reason which can be reached by pressing one answer after the other, so no decision is lost on the way. For this version 28,000 such programs were tried, and none differed. [Every built-in function](tests/mirror/library.test.ts) is called on every kind of object, to see whether it changes anything that it is not known to change.
+- [A changed run](tests/mirror/whatif.test.ts) has to print what Node.js prints if the change is written into the text of the program. Which values of two runs belong together is worked out a second time, from both runs written down as trees, and has to be the same for every value and for everything that one of them has left out. If a value is exchanged for itself, nothing may be different. For this version 6,000 random changes were tried, and none differed. [What is said of lines that did not run](tests/mirror/instead.test.ts) is tried out on random programs. The decision that is said to be in the way is turned round in the text, and the line has to run then, or not, as the page says. If the line lies inside that decision, all others are made by chance, and it must still not run. Every mistake that a test is said to notice or not is written into the text as well, and Node.js has to agree.
 - On [the pages](tests/atlas/pages.test.ts), no line of a file may be missing, every link must lead to the line that gives the name out, and on the map an import may run upwards only where two files need each other. [The margin](tests/atlas/margin.test.ts) may lose no line either, and no note may stand beside code that it is not about.
 
 **Limits.**
@@ -1477,6 +1578,10 @@ flowchart LR
 - **Not all of TypeScript.** Decorators, `with` and the older forms of modules are refused, with a message that says where. This repository uses none of them.
 - **Not the shaders.** The WGSL and GLSL inside template strings are set as text. Their names lead nowhere yet.
 - **No types.** In `a.b`, the page knows `b` only if `a` is a module. What a member of an object is would take a checker.
+- **Not every test.** Those that read from the disk or compare with TypeScript or Node.js cannot run on a page. Many others need more steps than a visitor would wait for. They stop on the way, and the page says that nothing has failed so far.
+- **Not all of the library.** Of `Intl` only numbers and dates are there, with the tables of the browser. `Atomics.wait`, `\p{RGI_Emoji}`, `eval` and what the language keeps only for old pages, such as `RegExp.$1`, are missing. WebAssembly is handed to the browser. The clock and chance are those of the machine, the same in every run.
+- **Why has its limits.** *Why?* does not name a decision that kept something from being put into a list or an object, or a function from being called that would have changed the value. What a built-in function makes counts as made from all that it was given, unless more is known about that function. And what is older than two million events is left out of the count of lines and events.
+- **What if, as far as it was looked.** Of something with more than about 4,000 parts only some are compared, and in a run with very many large values only the first few of each. The page says so if that may have hidden a difference. Of what a function holds on to only numbers, texts and the like are compared, and not the objects. A run that was stopped is compared up to there. A mistake that makes a test take far longer, more than about three times as long, is listed by itself, as nobody knows how it would end.
 - **No room, no margin.** A comment inside a function whose code is shorter than its words stays in the listing, as does one at the end of a line.
 
 </details>
@@ -1647,6 +1752,7 @@ Each script runs with `npm run <name>`; `npm start` and `npm test` also work wit
 | `test` | Runs `node --test "tests/**/*.test.ts"`, with a warning flag |
 | `check` | Runs lint&nbsp;→ typecheck&nbsp;→ test&nbsp;→ build ([The check pipeline](#the-check-pipeline)) |
 | `bench` | Runs `node scripts/bench.ts`, with the same flag ([Hot paths](#hot-paths)) |
+| `rehearse` | Tries the tests that the source pages offer, which takes a few minutes, and writes down which one each page begins with ([Literate source](#literate-source)) |
 
 One more script has no npm name: `node scripts/mutants.ts` seeds faults into the WGSL simulation and lists the ones that the comparison with the GLSL misses.
 
@@ -1791,14 +1897,14 @@ The two APIs time slightly different work. WebGPU's timestamps run from the comp
 | First load of `/trace`, 48.2&nbsp;kB of its own included | 171&nbsp;kB |
 | First load of `/shader`, 45.3&nbsp;kB of its own included | 169&nbsp;kB |
 | Shared by all routes | 104&nbsp;kB |
-| Home page JavaScript before the field starts, root layout included | 127.9&nbsp;kB |
+| Home page JavaScript before the field starts, root layout included | 128.0&nbsp;kB |
 | Field worker entry and loop, fetched after first paint | 12.5&nbsp;kB |
 
-Sizes are gzip. The first-load figure from Next.js leaves out the 7.3&nbsp;kB root-layout chunk; counting it gives the 127.9&nbsp;kB row, polyfills for old browsers aside. The HUD's JS row (143 in the HUD screenshot) counts in KiB and includes scripts fetched later; the [HUD's JS breakdown](docs/measurements.md#hud-js) gives the parts.
+Sizes are gzip. The first-load figure from Next.js leaves out the 7.3&nbsp;kB root-layout chunk; counting it gives the 128.0&nbsp;kB row, polyfills for old browsers aside. The HUD's JS row (143 in the HUD screenshot) counts in KiB and includes scripts fetched later; the [HUD's JS breakdown](docs/measurements.md#hud-js) gives the parts.
 
 The two chunks in the last row are 13.9&nbsp;kB and 19.0&nbsp;kB before compression: the worker's entry with the governor, the loop and the shaders, and both backends. The governor also ships in the home page's own chunk, about 0.7&nbsp;kB gzip, because `Field.tsx` imports its starting-tier function from it. On the main-thread path the page fetches the backends' chunk and one of 5.4&nbsp;kB gzip with the loop and the shaders, and uses the home page chunk's copy of the governor.
 
-The build prerenders 1,015 routes, as listed in its prerender manifest: 466 pages, 453 of them source pages, 451 lists of the names that a source page links to, 93 social cards, the 404 page, `robots.txt`, the favicon, and the feed and the sitemap, which are 404 answers until they have something to list.
+The build prerenders 1,374 routes, as listed in its prerender manifest: 486 pages, 470 of them source pages, 471 lists of names, one for each source page and one for the search, 320 files that the tests on those pages need, 92 social cards, the 404 page, `robots.txt`, the favicon, and the feed and the sitemap, which are 404 answers until they have something to list.
 
 Not measured: Lighthouse, other devices, Firefox and Safari. Lighthouse budgets in CI are on the [Roadmap](#-roadmap).
 
@@ -1806,9 +1912,9 @@ Not measured: Lighthouse, other devices, Firefox and Safari. Lighthouse budgets 
 
 ## ◆ Quality and correctness
 
-_610 tests hold the systems and the code around them in place, and CI runs them all on every push to `main`._
+_674 tests hold the systems and the code around them in place, and CI runs them all on every push to `main`._
 
-By suite: `loop` and `mirror/snippets` 20 each, `fragment` and `ranges` 18 each, `handles` 17, `edges`, `ground/stage`, `mirror/machine`, `shader/language` and `trace` 15 each, `exact/formula`, `exact/picture`, `loupe` and `shader` 14 each, `decide/questions`, `exact` and `ground/layout` 13 each, `decide/sat`, `exact/curve`, `literate`, `silicon/language` and `silicon/run` 12 each, `atlas/pages`, `exact/numbers` and `exact/whole` 11 each, `governor`, `mirror/pattern` and `silicon/claims` 10 each, `law`, `mirror/dates`, `prove` and `spring` 9 each, `atlas/linker`, `exact/edges`, `exact/page`, `mirror/memory`, `pairs`, `picture`, `software` and `watch` 8 each, `exact/roots`, `mirror/proxies`, `silicon/inquiry` and `write` 7 each, `exact/algebra` and `faults` 6 each, `architecture`, `atlas/margin`, `choices`, `folds`, `fuzzy`, `mirror/patterns` and `trace/telling` 5 each, `contact`, `decide/pace`, `derive`, `exact/squares` and `flowLine` 4 each, `color`, `format`, `keyboard`, `labStills`, `mirror/scope` and `storedFlag` 3 each, `decide/web`, `decide/workers`, `ground/collections`, `mirror/agreement` and `vitals` 2 each, `decide/arena` 1. CI runs property tests at 1,000&nbsp;runs ([The check pipeline](#the-check-pipeline)); its triggers are under [Development](#-development).
+By suite: `mirror/machine` 27, `loop` and `mirror/snippets` 20 each, `fragment` and `ranges` 18 each, `handles` 17, `edges`, `ground/stage`, `shader/language` and `trace` 15 each, `exact/formula`, `exact/picture`, `loupe` and `shader` 14 each, `decide/questions`, `exact` and `ground/layout` 13 each, `decide/sat`, `exact/curve`, `literate`, `mirror/trial`, `silicon/language` and `silicon/run` 12 each, `atlas/pages`, `exact/numbers` and `exact/whole` 11 each, `governor`, `mirror/pattern` and `silicon/claims` 10 each, `law`, `mirror/dates`, `mirror/inquiry`, `prove` and `spring` 9 each, `atlas/linker`, `exact/edges`, `exact/page`, `mirror/memory`, `pairs`, `picture`, `software` and `watch` 8 each, `exact/roots`, `mirror/proxies`, `silicon/inquiry` and `write` 7 each, `exact/algebra` and `faults` 6 each, `architecture`, `atlas/margin`, `choices`, `folds`, `fuzzy`, `mirror/instead`, `mirror/patterns`, `mirror/why`, `mirror/world` and `trace/telling` 5 each, `contact`, `decide/pace`, `derive`, `exact/squares`, `flowLine` and `mirror/iterators` 4 each, `color`, `format`, `keyboard`, `labStills`, `mirror/reading`, `mirror/regions`, `mirror/scope`, `mirror/whatif` and `storedFlag` 3 each, `decide/web`, `decide/workers`, `ground/collections`, `mirror/agreement`, `mirror/digest` and `vitals` 2 each, `decide/arena` and `mirror/library` 1 each. CI runs property tests at 1,000&nbsp;runs ([The check pipeline](#the-check-pipeline)); its triggers are under [Development](#-development).
 
 Each of the [Deep dives](#-deep-dives) names what its suite pins, under **Tests**: [A GPU particle field, off the main thread](#a-gpu-particle-field-off-the-main-thread), [A shader debugger on the CPU](#a-shader-debugger-on-the-cpu), [A debugger for your own shader](#a-debugger-for-your-own-shader), [A quality governor, not a guess](#a-quality-governor-not-a-guess), [Springs compiled to CSS](#springs-compiled-to-css), [Literate source](#literate-source) and [Instruments](#instruments). [Not tested](#not-tested) lists behaviours the tests are known to leave uncovered.
 
@@ -1850,7 +1956,7 @@ flowchart TB
 
 ### Not tested
 
-The 610 tests leave described behaviours uncovered in at least twelve areas, from the canvas claim and the shaders to the governor's constants. The index lists them, and it grows as more mutations are run. Each one can be removed or loosened without failing a test, at the default property runs and at CI's 1,000&nbsp;runs.
+The 674 tests leave described behaviours uncovered in at least twelve areas, from the canvas claim and the shaders to the governor's constants. The index lists them, and it grows as more mutations are run. Each one can be removed or loosened without failing a test, at the default property runs and at CI's 1,000&nbsp;runs.
 
 <details>
 <summary><b>The index, by area</b></summary>
@@ -1878,7 +1984,7 @@ At least four changes pass at the default property runs and fail only at CI's 1,
 
 ## ◆ Accessibility
 
-_All motion stops under reduced motion, a button pauses the loops for everyone else, and an axe-core audit of 17 routes in both themes found 0 violations._
+_All motion stops under reduced motion, a button pauses the loops for everyone else, and an axe-core audit of 18 routes in both themes found 0 violations._
 
 It covers at least one route of every page template except the 404 page ([procedure](docs/measurements.md#accessibility-audit)). It is automated, so it finds only what a rule can detect.
 
@@ -1942,27 +2048,27 @@ _The ideas underneath come from earlier work, credited here as the code's own co
 
 ## ◆ Codebase
 
-_All of it fits in 569 files and 77,640 lines, with the atlas behind the source pages, the field, its debugger and the exact pictures as the most commented areas._
+_All of it fits in 630 files and 88,603 lines, with the atlas behind the source pages, the field, its debugger and the exact pictures as the most commented areas._
 
-The count covers the source, style, test and config files as they stood on 2027-01-01. Of those lines, 63,852 are code, 7,256 comments and 6,532 blank.
+The count covers the source, style, test and config files as they stood on 2027-01-02. Of those lines, 72,781 are code, 8,686 comments and 7,136 blank.
 
 | Area (files) | Lines |
 | :-- | :-- |
 | [`src/ground`](src/ground) (25) | 2,487&nbsp;code, 443&nbsp;comments, 195&nbsp;blank |
 | [`src/decide`](src/decide) (17) | 1,583&nbsp;code, 282&nbsp;comments, 158&nbsp;blank |
-| [`src/mirror`](src/mirror) (60) | 9,543&nbsp;code, 1,042&nbsp;comments, 805&nbsp;blank |
-| [`src/atlas`](src/atlas) (6) | 398&nbsp;code, 95&nbsp;comments, 64&nbsp;blank |
+| [`src/mirror`](src/mirror) (87) | 14,570&nbsp;code, 2,027&nbsp;comments, 1,121&nbsp;blank |
+| [`src/atlas`](src/atlas) (9) | 647&nbsp;code, 134&nbsp;comments, 80&nbsp;blank |
 | [`src/silicon`](src/silicon) (25) | 1,930&nbsp;code, 338&nbsp;comments, 202&nbsp;blank |
 | [`src/exact`](src/exact) (39) | 3,863&nbsp;code, 788&nbsp;comments, 362&nbsp;blank |
-| [`src/styles`](src/styles) (15) | 4,855&nbsp;code, 195&nbsp;comments, 980&nbsp;blank |
-| [`src/components`](src/components) (126) | 9,351&nbsp;code, 681&nbsp;comments, 894&nbsp;blank |
-| [`src/app`](src/app) (29) | 2,007&nbsp;code, 16&nbsp;comments, 170&nbsp;blank |
+| [`src/styles`](src/styles) (15) | 5,093&nbsp;code, 218&nbsp;comments, 1,019&nbsp;blank |
+| [`src/components`](src/components) (139) | 10,457&nbsp;code, 824&nbsp;comments, 967&nbsp;blank |
+| [`src/app`](src/app) (30) | 2,018&nbsp;code, 17&nbsp;comments, 172&nbsp;blank |
 | [`src/lib/field`](src/lib/field) (16) | 1,884&nbsp;code, 376&nbsp;comments, 297&nbsp;blank |
 | [`src/lib/shader`](src/lib/shader) (30) | 5,391&nbsp;code, 816&nbsp;comments, 545&nbsp;blank |
 | [`src/lib/trace`](src/lib/trace) (46) | 4,935&nbsp;code, 1,033&nbsp;comments, 537&nbsp;blank |
-| [`src/lib`](src/lib), other (33) | 2,236&nbsp;code, 303&nbsp;comments, 230&nbsp;blank |
-| [`tests`](tests) (88) | 12,899&nbsp;code, 791&nbsp;comments, 1,034&nbsp;blank |
-| config, hooks, scripts, CI (14) | 490&nbsp;code, 57&nbsp;comments, 59&nbsp;blank |
+| [`src/lib`](src/lib), other (33) | 2,284&nbsp;code, 307&nbsp;comments, 234&nbsp;blank |
+| [`tests`](tests) (104) | 15,124&nbsp;code, 1,019&nbsp;comments, 1,185&nbsp;blank |
+| config, hooks, scripts, CI (15) | 515&nbsp;code, 64&nbsp;comments, 62&nbsp;blank |
 
 **Method.** The count runs over `git ls-files` for `.ts .tsx .scss .mdx .md .mjs .yml .json`, excluding `docs/`, READMEs and the lockfile. A line is blank if empty after trimming, and a comment if it starts with `//` or lies inside a block comment. Shader code inside template strings counts as code, and its comment lines as comments. Per-area totals match `wc -l`.
 
@@ -2024,9 +2130,10 @@ treemap-beta
 ├── src/
 │   ├── ground/               containers, the stage for dots and links, graph layouts
 │   ├── decide/               the search, its proofs and their checkers, the questions
-│   ├── mirror/               a parser for TypeScript, with its scopes
+│   ├── mirror/               a parser for TypeScript, and a machine that runs it
 │   ├── atlas/                who defines and who needs what, and the map of it
 │   ├── silicon/              a hardware language, its gates, and proofs about them
+│   ├── compile/              an optimiser, and a proof for each of its steps
 │   ├── exact/                formulas, numbers with two ends, proven pictures, and the algebra of curves
 │   ├── app/                  routes (App Router), the API, feed, sitemap and social cards
 │   ├── assets/fonts/         Geist, for the pages and the social cards

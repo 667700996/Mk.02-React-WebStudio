@@ -4,10 +4,18 @@
  */
 
 import { isLooselyEqual, nameOf, toKey, toNumeric, toSimple, toText, typeOf } from '../convert.ts';
-import type { Frame, StepBody } from '../frame.ts';
+import type { Frame, Machine, StepBody } from '../frame.ts';
 import { isCallable, Obj, PrivateName, type Value } from '../values.ts';
 
 type Numeric = number & bigint;
+
+/** From here on to reckon with a whole number takes so long that it counts as more than one step. */
+const HEAVY = 2n ** 65536n;
+/** What came of one, when its steps are taken off. */
+function paid(machine: Machine, value: number | bigint): number | bigint {
+  if (typeof value === 'bigint' && (value > HEAVY || value < -HEAVY)) machine.steps -= value.toString(16).length >> 2;
+  return value;
+}
 
 /** A step that works on two values. `of` may do as if both were numbers, or both BigInts. */
 const arithmetic = (of: (a: Numeric, b: Numeric) => number | bigint): StepBody => (frame) => {
@@ -17,7 +25,7 @@ const arithmetic = (of: (a: Numeric, b: Numeric) => number | bigint): StepBody =
   const { machine } = frame;
   const left = toNumeric(machine, a) as Numeric;
   const right = toNumeric(machine, b) as Numeric;
-  frame.push(machine.borrow(() => of(left, right)));
+  frame.push(paid(machine, machine.borrow(() => of(left, right))));
 };
 
 const comparison = (of: (a: number, b: number) => boolean): StepBody => (frame) => {
@@ -30,7 +38,7 @@ const comparison = (of: (a: number, b: number) => boolean): StepBody => (frame) 
   frame.push(machine.borrow(() => of(left, right)));
 };
 
-export function add(frame: Frame) {
+function add(frame: Frame) {
   const b = frame.pop();
   const a = frame.pop();
   if ((typeof a === 'number' && typeof b === 'number') || (typeof a === 'string' && typeof b === 'string')) return frame.push((a as string) + (b as string));

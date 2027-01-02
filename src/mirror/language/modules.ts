@@ -32,10 +32,17 @@ export function createModules(cursor: Cursor, grammar: Grammar): Pick<Grammar, '
 
   const moduleName = (): ModuleName => (cursor.token.kind === 'string' ? grammar.literal() : grammar.word());
 
-  /** Takes the `type` before a name, unless it is the name itself. */
+  const isWord = () => ['name', 'keyword', 'string'].includes(cursor.token.kind);
+  /** Takes the `type` before a name, unless it is the name itself. With `as` behind it both can be meant, and what follows decides. */
   function onlyType(): 'type' | 'value' {
-    const next = cursor.ahead();
-    const isSaid = (next.kind === 'name' || next.kind === 'keyword' || next.kind === 'string') && next.text !== 'as';
+    const isSaid = cursor.is('type') && cursor.foresee(() => {
+      cursor.next();
+      if (!cursor.is('as')) return isWord();
+      cursor.next();
+      if (!cursor.is('as')) return !isWord();
+      cursor.next();
+      return isWord();
+    });
     return isSaid && cursor.accept('type') ? 'type' : 'value';
   }
 

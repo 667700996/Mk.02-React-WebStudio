@@ -154,6 +154,9 @@ export function addPatterns(machine: Machine) {
       return pattern.match(text, at, isFixed);
     } catch (error) {
       throw error instanceof TooManySteps ? new OutOfSteps(error.message) : error;
+    } finally {
+      // A search goes on without a step of the machine, but not for free. Its own steps are about so much smaller.
+      machine.steps -= pattern.steps >> 3;
     }
   }
   /** What `exec` does, without the object that it makes of the result. */

@@ -8,6 +8,7 @@
 
 import { isSame, nameOf, toLength, toNumber, toPlace, toText, toWhole } from '../convert.ts';
 import { method, type Machine, type Method } from '../frame.ts';
+import { revoked } from './proxies.ts';
 import { HIDDEN, HOLE, isCallable, isConstructor, isList, List, Obj, type Value } from '../values.ts';
 
 /** Longer lists than this are refused, as by every engine. */
@@ -32,12 +33,12 @@ export function addLists(machine: Machine) {
     return made;
   });
   const madeBy = (maker: Value, args: Value[]): Obj => (isConstructor(maker) && maker !== list ? machine.construct(maker, args) : machine.list());
-  /** A new list of the kind that the class of another one asks for. */
-  function like(from: Obj): Obj {
+  /** A new list of the kind that the class of another one asks for, which hears how long it will be. */
+  function like(from: Obj, length = 0): Obj {
     if (!(from instanceof List)) return machine.list();
     let maker = from.get(machine, 'constructor');
     if (maker instanceof Obj) maker = maker.get(machine, Symbol.species);
-    return maker === undefined || maker === null ? machine.list() : madeBy(maker, [0]);
+    return maker === undefined || maker === null ? machine.list() : madeBy(maker, [length]);
   }
   /** Puts something into a list that was just made, whatever there is to be inherited. */
   const give = (to: Obj, at: number, value: Value) => {
@@ -47,7 +48,11 @@ export function addLists(machine: Machine) {
   list.put(Symbol.species, machine.accessor(machine.native('get [Symbol.species]', 0, (_, self) => self)), 12);
 
   machine.equip(list, {
-    isArray: [1, (_, __, [value]) => isList(value)],
+    isArray: [1, (_, __, [value]) => {
+      // A proxy of a list counts as one, but not when it has been revoked.
+      if (isList(value) && revoked.has(value)) machine.fail('TypeError', 'Cannot perform \'IsArray\' on a proxy that has been revoked');
+      return isList(value);
+    }],
     of: [0, (_, self, args) => {
       const made = madeBy(self, [args.length]);
       args.forEach((value, i) => give(made, i, value));
@@ -215,7 +220,7 @@ export function addLists(machine: Machine) {
       const length = lengthOf(from);
       const at = toPlace(machine, args[0], length);
       const count = args.length === 0 ? 0 : args.length === 1 ? length - at : Math.min(Math.max(toWhole(machine, args[1]), 0), length - at);
-      const taken = like(from);
+      const taken = like(from, count);
       for (let i = 0; i < count; i++) if (from.has(machine, at + i)) give(taken, i, from.get(machine, at + i));
       write(taken, 'length', count);
       splice(from, at, count, args.slice(2));
@@ -225,7 +230,7 @@ export function addLists(machine: Machine) {
       const from = machine.objectOf(self);
       const length = lengthOf(from);
       const [begin, end] = [toPlace(machine, first, length), toPlace(machine, last, length, length)];
-      const made = like(from);
+      const made = like(from, Math.max(0, end - begin));
       for (let i = begin; i < end; i++) if (from.has(machine, i)) give(made, i - begin, from.get(machine, i));
       write(made, 'length', Math.max(0, end - begin));
       return made;
@@ -312,8 +317,8 @@ export function addLists(machine: Machine) {
     }],
     map: [1, (_, self, args) => {
       const from = machine.objectOf(self);
-      const made = like(from);
       const length = lengthOf(from);
+      const made = like(from, length);
       through(from, args, (answer, __, i) => give(made, i, answer));
       if (lengthOf(made) < length) write(made, 'length', length);
       return made;

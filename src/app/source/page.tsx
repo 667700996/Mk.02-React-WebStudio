@@ -11,7 +11,7 @@ import '@/styles/source.scss';
 
 export const metadata: Metadata = {
   title: 'Source',
-  description: 'All the code behind this site as a map: every file a page, and the names in it lead to where they are defined.',
+  description: 'All the code behind this site as a map: every file a page that can be read, followed from name to name, and run with a value beside every line.',
   alternates: canonical('/source'),
 };
 
@@ -30,7 +30,8 @@ export default function SourceIndex() {
           </h1>
           <p>
             Every TypeScript file that makes this site has a page, set from the file itself when the site is built. Its comments are the
-            essay, and the names in its code lead to where they are defined.
+            essay, the names in its code lead to where they are defined, and most of them can be run where they stand, with a value beside every
+            line. <Link href="/source/decide-solver">Try it on the solver</Link>.
           </p>
         </header>
         <SourceMap map={sourceMap()} />

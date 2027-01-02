@@ -105,10 +105,19 @@ export function createTrials(site: ReadonlyMap<string, { needs: Needs }>, beside
     /** What each of the names of other modules in a file means. */
     meaningsIn: (path: string): Record<string, string> =>
       Object.fromEntries([...needsOf(path)].flatMap(([name, to]) => (meant(name, to) === null ? [] : [[name, meant(name, to)!]]))),
-    /** The tests that show a file at work, and the one that shows most of it at the beginning. */
+    /** The tests that show a file at work, the nearest first. */
     choicesFor(path: string): Choice[] {
       const fitting = cases.filter(({ away }) => away.has(path));
-      fitting.sort((a, b) => a.away.get(path)! - b.away.get(path)! || a.size - b.size || (b.spoken.get(path) ?? 0) - (a.spoken.get(path) ?? 0));
+      const isAbout = ({ test }: Case) => Number(path.split('/').includes(test.slice(test.lastIndexOf('/') + 1, -'.test.ts'.length)));
+      fitting.sort((a, b) => a.away.get(path)! - b.away.get(path)! || isAbout(b) - isAbout(a) || a.size - b.size || (b.spoken.get(path) ?? 0) - (a.spoken.get(path) ?? 0));
+      // Of those that are equally far away, each file of tests gives two at first. They all show much the same of something deep below.
+      const given = new Map<string, number>();
+      const turns = new Map(fitting.map((each) => {
+        const key = `${each.away.get(path)} ${each.test}`;
+        given.set(key, (given.get(key) ?? 0) + 1);
+        return [each, given.get(key)! > 2 ? 1 : 0];
+      }));
+      fitting.sort((a, b) => a.away.get(path)! - b.away.get(path)! || turns.get(a)! - turns.get(b)!);
       return fitting.slice(0, OFFERED).map(({ test, name }) => ({ test, name }));
     },
   };

@@ -9,8 +9,12 @@
  * which words it was made for.
  */
 
-/** From one character of the text up to another. */
-export type Span = { at: number; end: number };
+import { createCutter, type Span } from '../../ground/text/reading.ts';
+
+export const tokensOf = createCutter(
+  new Set(['chip', 'let', 'wire', 'reg', 'memory', 'of', 'if', 'else', 'match', 'for', 'in', 'always', 'never', 'assume', 'and', 'or', 'not', 'implies']),
+  ['>>>', '<<', '>>', '<=', '>=', '==', '!=', '=>', '->', '<-', '..', ...'-+*/%&|^~<>=(){}[],;:._'],
+);
 
 export type Expression = Span & (
   | { kind: 'number'; value: bigint }
@@ -59,23 +63,3 @@ export type Chip = Span & {
 };
 
 export type Program = { constants: Extract<Statement, { kind: 'let' }>[]; chips: Chip[] };
-
-export class CircuitError extends Error {
-  readonly at: number;
-  readonly end: number;
-  constructor(message: string, { at, end }: Span) {
-    super(message);
-    this.at = at;
-    this.end = end;
-  }
-}
-
-/** The only way to find out how deep one can go here is to go too far. `place` says where that was. */
-export function orTooDeep<T>(work: () => T, place: () => Span): T {
-  try {
-    return work();
-  } catch (error) {
-    if (error instanceof RangeError) throw new CircuitError('This is nested too deep to be read.', place());
-    throw error;
-  }
-}

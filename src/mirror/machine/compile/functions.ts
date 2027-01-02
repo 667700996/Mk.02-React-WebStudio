@@ -15,12 +15,12 @@ export function createFunctions(compiler: Compiler, parts: Parts): Partial<Parts
   function receive(params: readonly Parameter[]) {
     params.forEach((each, i) => {
       const target = each.type === 'TSParameterProperty' ? compiler.fail('A parameter that is a property as well is not run here', each) : each;
-      compiler.standingFor(target, () => emit(target.type === 'RestElement' ? 'REST' : 'PARAMETER', i));
+      compiler.standingFor(target.type === 'AssignmentPattern' ? target.left : target, () => emit(target.type === 'RestElement' ? 'REST' : 'PARAMETER', i));
       parts.bind(target.type === 'RestElement' ? target.argument : target, true);
     });
   }
   function openAll(home: Home) {
-    for (const variable of variables.in(home)) if (variable.kind === 'var' || variable.kind === 'parameter' || variable.kind === 'function') compiler.open(variable, false);
+    for (const variable of variables.in(home)) if (variable.kind === 'var' || variable.kind === 'parameter' || variable.kind === 'function') compiler.open(variable, variable.kind === 'parameter' && variable.isEarly);
   }
 
   function body(node: BlockStatement | Expression) {
@@ -48,6 +48,10 @@ export function createFunctions(compiler: Compiler, parts: Parts): Partial<Parts
         compiler.set(own);
       }
       receive(node.params);
+      for (const [parameter, twin] of variables.twinsIn(node)) {
+        compiler.get(parameter);
+        compiler.set(twin);
+      }
       if (isGenerator) {
         emit('START');
         emit('WOKEN');
@@ -140,7 +144,7 @@ export function createFunctions(compiler: Compiler, parts: Parts): Partial<Parts
         emit('DROP');
       }));
     }
-    const give = (home: Home, runs: (() => void)[]) => lay(compiler.within(home, { ...PLAIN, name: '<fields>', span: node }, () => {
+    const give = (home: Home, runs: (() => void)[]) => lay(compiler.within(home, { ...PLAIN, name: '', span: node }, () => {
       runs.forEach((run) => run());
       emit('UNDEFINED');
       emit('RETURN');

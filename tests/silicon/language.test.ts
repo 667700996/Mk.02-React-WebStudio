@@ -5,9 +5,10 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { TextError } from '../../src/ground/text/reading.ts';
 import { compile as chip } from '../../src/silicon/language/build.ts';
 import { parse } from '../../src/silicon/language/parse.ts';
-import { CircuitError, type Expression } from '../../src/silicon/language/syntax.ts';
+import type { Expression } from '../../src/silicon/language/syntax.ts';
 import { depthsOf, feedsOf } from '../../src/silicon/logic/circuit.ts';
 import { createSimulator } from '../../src/silicon/logic/simulate.ts';
 import { forAll, gen, type Gen } from '../support/property.ts';
@@ -205,7 +206,7 @@ test('a text that would take for ever to build is refused before long', () => {
   const idle = 'chip it(a) -> (z) { z = a; for i in 0..400 { for j in 0..900 { for k in 0..4096 { } } } }';
   // So does work from which no gate comes.
   const folded = 'chip it(a) -> (z) { z = a; for i in 0..4000 { let x = wide(0, 4096) & wide(a, 4096); let y = wide(0, 4096) * wide(a, 4096); } }';
-  for (const text of [twice, idle, folded]) assert.throws(() => chip(text), (error: unknown) => error instanceof CircuitError && /too long to build/.test(error.message));
+  for (const text of [twice, idle, folded]) assert.throws(() => chip(text), (error: unknown) => error instanceof TextError && /too long to build/.test(error.message));
 });
 
 test('two chips of a kind have two names, and what was a tick ago is remembered once', () => {
@@ -271,7 +272,7 @@ test('what cannot be built is answered with the place and a way out', () => {
   ];
   for (const [text, place, message] of wrong) {
     assert.throws(() => chip(text), (error: unknown) => {
-      assert.ok(error instanceof CircuitError, String(error));
+      assert.ok(error instanceof TextError, String(error));
       assert.match(error.message, message);
       assert.equal(text.slice(error.at, error.end), place ?? text.slice(error.at, error.end), error.message);
       return true;

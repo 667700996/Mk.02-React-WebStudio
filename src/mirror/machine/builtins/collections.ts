@@ -8,6 +8,7 @@
 import { nameOf, toLength, toNumber } from '../convert.ts';
 import type { Machine, Method } from '../frame.ts';
 import { ACCESSOR, CONFIGURABLE, HIDDEN, isCallable, Obj, type Value } from '../values.ts';
+import { isUnique } from './objects.ts';
 import { offerWalk } from './waiting.ts';
 
 type Held = Map<Value, Value>;
@@ -22,7 +23,7 @@ export function addCollections(machine: Machine) {
     const maker = machine.offer(title, 0, behind, (_, __, [entries], target) => {
       if (!target) return machine.fail('TypeError', `Constructor ${title} requires 'new'`);
       const made = new Obj(machine.lineOf(target, behind), title);
-      made.inner = title.startsWith('Weak') ? new WeakMap<Obj, Value>() : (new Map() as Held);
+      made.inner = new Map() as Held;
       if (entries !== undefined && entries !== null) machine.each(entries, (entry) => fill(made, entry));
       return made;
     });
@@ -99,7 +100,7 @@ export function addCollections(machine: Machine) {
 
   for (const title of ['WeakMap', 'WeakSet'] as const) {
     const { behind, held } = offer(title, title === 'WeakMap' ? put : put1);
-    const key = (value: Value) => (value instanceof Obj ? value : machine.fail('TypeError', `Invalid value used ${title === 'WeakMap' ? 'as weak map key' : 'in weak set'}`));
+    const key = (value: Value) => (isUnique(value) ? value : machine.fail('TypeError', `Invalid value used ${title === 'WeakMap' ? 'as weak map key' : 'in weak set'}`));
     machine.equip(behind, {
       has: [1, (_, self, [value]) => held(self).has(value)],
       delete: [1, (_, self, [value]) => held(self).delete(value)],
@@ -118,15 +119,37 @@ export function addCollections(machine: Machine) {
     });
   }
 
-  // Nobody can find out whether something was given back, so a reference that never lets go is as good as any.
+  // Nobody can find out whether something was given back. So what is held weakly is held like anything else, until the whole machine goes.
   const reference = new Obj(realm.object);
   machine.offer('WeakRef', 1, reference, (_, __, [value], target) => {
-    if (!target || !(value instanceof Obj)) return machine.fail('TypeError', 'WeakRef: target must be an object');
+    if (!target || !isUnique(value)) return machine.fail('TypeError', 'WeakRef: invalid target');
     const made = new Obj(machine.lineOf(target, reference), 'WeakRef');
     made.inner = value;
     return made;
   });
   machine.equip(reference, { deref: [0, (_, self) => (self instanceof Obj ? (self.inner as Value) : undefined)] });
+  reference.put(Symbol.toStringTag, 'WeakRef', CONFIGURABLE);
+
+  // For the same reason there is never anything to tell to those who want to know what was given back.
+  const registry = new Obj(realm.object);
+  machine.offer('FinalizationRegistry', 1, registry, (_, __, [turn], target) => {
+    if (!target || !isCallable(turn)) return machine.fail('TypeError', 'FinalizationRegistry: cleanup must be callable');
+    const made = new Obj(machine.lineOf(target, registry), 'FinalizationRegistry');
+    made.inner = new Set<Value>();
+    return made;
+  });
+  const marks = (self: Value) => (self instanceof Obj && self.kind === 'FinalizationRegistry' ? (self.inner as Set<Value>)
+    : machine.fail('TypeError', `${nameOf(self)} is not a FinalizationRegistry`));
+  machine.equip(registry, {
+    register: [2, (_, self, [value, kept, mark]) => {
+      const known = marks(self);
+      if (!isUnique(value) || value === kept) return machine.fail('TypeError', 'FinalizationRegistry.prototype.register: invalid target');
+      if (isUnique(mark)) known.add(mark);
+      return undefined;
+    }],
+    unregister: [1, (_, self, [mark]) => (isUnique(mark) ? marks(self).delete(mark) : machine.fail('TypeError', `Invalid unregisterToken ${nameOf(mark)}`))],
+  });
+  registry.put(Symbol.toStringTag, 'FinalizationRegistry', CONFIGURABLE);
 }
 
 /** What two sets have together, and the other questions about two of them. The other may be anything that can be asked as a set is. */

@@ -1,7 +1,7 @@
 /** Variables, and moving things about on the stack. */
 
-import { Cell, type Value } from '../values.ts';
-import type { StepBody } from '../frame.ts';
+import { ACCESSOR, Cell, HIDDEN, Obj, type Value } from '../values.ts';
+import type { Machine, StepBody } from '../frame.ts';
 
 /** In a variable that is known already but has no value yet. */
 export const UNSET = Symbol('unset') as unknown as undefined;
@@ -11,6 +11,17 @@ const early = (frame: Parameters<StepBody>[0], n: number): never => {
   const name = frame.code.constants[n] as string;
   return frame.machine.fail('ReferenceError', `Cannot access '${name}' before initialization`);
 };
+
+/** What `arguments` stands for: what a function was given and how much that is, but no list. */
+function argumentsOf(machine: Machine, args: readonly Value[]): Obj {
+  const made = new Obj(machine.realm.object, 'Arguments');
+  args.forEach((each, i) => made.put(i, each));
+  made.put('length', args.length, HIDDEN);
+  made.put(Symbol.iterator, machine.realm.listWalk, HIDDEN);
+  const barred = machine.native('', 0, () => machine.fail('TypeError', "'callee' may not be accessed on the arguments of a strict function"));
+  made.put('callee', machine.accessor(barred, barred), ACCESSOR);
+  return made;
+}
 
 export const VARIABLES = {
   CONSTANT: (frame, n) => frame.push(frame.code.constants[n]),
@@ -75,7 +86,7 @@ export const VARIABLES = {
     const { machine } = frame;
     const { key } = frame.code.sites[n];
     if (!machine.globals.has(machine, key)) machine.fail('ReferenceError', `${String(key)} is not defined`);
-    machine.globals.set(machine, key, frame.pop());
+    if (!machine.globals.set(machine, key, frame.pop())) machine.fail('TypeError', `Cannot assign to read only property '${String(key)}' of object '#<Object>'`);
   },
 
   SELF(frame) {
@@ -85,7 +96,7 @@ export const VARIABLES = {
   },
   TARGET: (frame) => frame.push(frame.context.target),
   CALLEE: (frame) => frame.push(frame.context.callee),
-  ARGUMENTS: (frame) => frame.push((frame.context.list ??= frame.machine.list([...frame.context.args]))),
+  ARGUMENTS: (frame) => frame.push((frame.context.list ??= argumentsOf(frame.machine, frame.context.args))),
   /** The arguments from the nth on, as a list. */
   REST: (frame, n) => frame.push(frame.machine.list(frame.args.slice(n))),
   PARAMETER: (frame, n) => frame.push(frame.args[n]),
@@ -96,5 +107,9 @@ export const VARIABLES = {
   /** Tells whoever watches what the last expression came to. */
   NOTE(frame, n) {
     frame.machine.watcher?.(frame, n, frame.stack[frame.stack.length - 1]);
+  },
+  /** Before steps that would put something else in the place of the value on top. */
+  UNLESS_CHANGED(frame, n) {
+    if (!frame.machine.changer?.(frame)) frame.pc = n;
   },
 } satisfies Record<string, StepBody>;

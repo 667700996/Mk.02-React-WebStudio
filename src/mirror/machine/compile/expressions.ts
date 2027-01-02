@@ -1,5 +1,6 @@
 /** Expressions. Each leaves exactly one value on the stack. */
 
+import { SourceError } from '../../language/lexer.ts';
 import type { Argument, Expression, Key, Node, PrivateIdentifier, Property, SpreadElement, Super } from '../../language/syntax.ts';
 import type { Label } from './writer.ts';
 import type { Step } from '../steps.ts';
@@ -45,22 +46,26 @@ export function createExpressions(compiler: Compiler, parts: Parts): Partial<Par
   function effect(node: Expression) {
     const inner = bare(node);
     if (inner.type === 'UpdateExpression' && !compiler.isWatched) return compiler.standingFor(inner, () => {
-      step(inner.argument, inner.operator, true);
+      step(inner, true);
       emit('DROP');
     });
     expression(inner);
     emit('DROP');
   }
 
-  function step(argument: Expression, operator: string, isPrefix: boolean) {
+  function step(node: Extract<Expression, { type: 'UpdateExpression' }>, isPrefix = node.prefix) {
+    const { argument, operator } = node;
     const place = parts.place(argument as never);
     place.load();
     if (!isPrefix) {
       emit('TO_NUMERIC');
+      // What is told is what it was before, so that is what can be another.
+      compiler.beforeGiving(node, () => emit('TO_NUMERIC'));
       emit('COPY', 0);
       emit('SINK', place.size + 1);
     }
     emit(operator === '++' ? 'UP' : 'DOWN');
+    if (isPrefix) compiler.beforeGiving(node);
     place.store();
     if (!isPrefix) emit('DROP');
   }
@@ -78,7 +83,11 @@ export function createExpressions(compiler: Compiler, parts: Parts): Partial<Par
     if (name !== null) write().constant(name);
     else expression(node as Expression);
   }
-  const secret = (node: PrivateIdentifier) => compiler.get(variables.of(node.at)!, false);
+  const secret = (node: PrivateIdentifier) => {
+    const variable = variables.of(node.at);
+    if (!variable) throw new SourceError(`#${node.name} is not known here`, '', node.at);
+    compiler.get(variable, false);
+  };
 
   function member(node: Extract<Expression, { type: 'MemberExpression' }>, isCalled = false) {
     const { object, property, computed } = node;
@@ -105,14 +114,25 @@ export function createExpressions(compiler: Compiler, parts: Parts): Partial<Par
   /** Leaves what is called, and below it the one it is called on. */
   function callee(node: Expression | Super) {
     const inner = node.type === 'Super' ? node : bare(node);
-    if (inner.type !== 'MemberExpression') {
+    const isChain = inner.type === 'ChainExpression';
+    const asked = isChain ? inner.expression : inner;
+    if (asked.type !== 'MemberExpression') {
       emit('UNDEFINED');
       return expression(inner as Expression);
     }
-    compiler.standingFor(inner, () => {
-      member(inner, true);
-      compiler.note(inner);
+    const ask = () => compiler.standingFor(asked, () => {
+      member(asked, true);
+      compiler.note(asked);
     });
+    if (!isChain) return ask();
+    // In brackets a chain ends before the call, which goes on even if there is nothing to be called.
+    const end = write().label();
+    chain(() => {
+      ask();
+      write().jump('JUMP', end);
+    });
+    emit('UNDEFINED');
+    write().put(end);
   }
 
   /** Lays down the arguments one by one, or as a list if nobody can say how many there are. */
@@ -167,21 +187,25 @@ export function createExpressions(compiler: Compiler, parts: Parts): Partial<Par
       return parts.bind(left, false);
     }
     const place = parts.place(left);
+    const store = () => {
+      compiler.beforeGiving(node);
+      place.store();
+    };
     if (operator === '=') {
       expression(right, name);
-      return place.store();
+      return store();
     }
     place.load();
     const short = SHORT[operator.slice(0, -1)];
     if (!short) {
       expression(right);
       emit(BINARY[operator.slice(0, -1)]);
-      return place.store();
+      return store();
     }
     const [kept, end] = [write().label(), write().label()];
     write().jump(short, kept);
     expression(right, name);
-    place.store();
+    store();
     write().jump('JUMP', end);
     write().put(kept);
     if (place.size) emit('SINK', place.size);
@@ -284,7 +308,7 @@ export function createExpressions(compiler: Compiler, parts: Parts): Partial<Par
         return emit(UNARY[operator]);
       }
       case 'UpdateExpression':
-        return step(node.argument, node.operator, node.prefix);
+        return step(node);
       case 'BinaryExpression':
         if (node.left.type === 'PrivateIdentifier') secret(node.left);
         else expression(node.left);

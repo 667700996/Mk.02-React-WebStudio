@@ -5,11 +5,12 @@
  * meet, such as one number out of thousands, the numbers are searched for.
  */
 
+import { createAsker } from '../../decide/sat/asker.ts';
 import { createGates } from '../../decide/sat/gates.ts';
 import type { Circuit } from '../logic/circuit.ts';
 import { anyFilm } from '../logic/feed.ts';
 import type { Film } from '../logic/simulate.ts';
-import { createAsker, createUnrolling } from './unroll.ts';
+import { createUnrolling } from './unroll.ts';
 
 /** Contradictions and clauses that this may take: it is only what is seen first. */
 const PATIENCE = 2_000;

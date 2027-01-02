@@ -26,13 +26,19 @@ export function createLists(count: number, room = 4) {
 
   function reserve(more: number) {
     if (used + more <= lists.pool.length) return;
+    if (left * 3 <= used) {
+      const wider = new Int32Array(Math.max(used + more, lists.pool.length * 2));
+      wider.set(lists.pool);
+      lists.pool = wider;
+      return;
+    }
     // What moved lists left behind is taken back first, and only then is there a larger array.
     const needed = used - left + more;
-    const pool = new Int32Array(left * 3 > used && needed <= lists.pool.length ? lists.pool.length : Math.max(needed, lists.pool.length * 2));
+    const pool = new Int32Array(needed <= lists.pool.length ? lists.pool.length : Math.max(needed, lists.pool.length * 2));
     const { start, size, room } = lists;
     let at = 0;
     for (let list = 0; list < start.length; list++) {
-      pool.set(lists.pool.subarray(start[list], start[list] + size[list]), at);
+      for (let i = 0, from = start[list]; i < size[list]; i++) pool[at + i] = lists.pool[from + i];
       start[list] = at;
       at += room[list];
     }

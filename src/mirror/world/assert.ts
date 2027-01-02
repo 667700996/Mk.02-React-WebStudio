@@ -5,7 +5,7 @@
  * the tests of this repository ask for, and is held against the original.
  */
 
-export class AssertionError extends Error {
+class AssertionError extends Error {
   readonly actual: unknown;
   readonly expected: unknown;
   constructor(message: string, actual?: unknown, expected?: unknown) {

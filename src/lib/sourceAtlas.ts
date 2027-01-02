@@ -4,6 +4,7 @@ import { mapOf } from '../atlas/map.ts';
 import { createTrials } from '../atlas/trials.ts';
 import { describeSource, parseLiterate, type Block } from './literate.ts';
 import { cutSections } from './margin.ts';
+import type { Piece } from '../mirror/trial/trial.ts';
 import { codeFiles, linesIn, readSource, testFiles } from './sourceFiles.ts';
 import { sourceModules, sourceSystems, type SourceModule } from './sourceIndex.ts';
 
@@ -70,6 +71,18 @@ const linkTo = (path: string): ModuleLink => {
 let tried: ReturnType<typeof createTrials> | null = null;
 /** The tests that show each file at work, and all that they need to run. */
 export const trials = () => (tried ??= createTrials(atlas().guide.files, new Map(testFiles().map((path) => [path, readSource(path)]))));
+
+/** A file as it was written, with what the names of other modules in it mean, and its page if it has one. */
+export const pieceOf = (path: string): Piece => ({ text: readSource(path), needs: trials().meaningsIn(path), slug: atlas().byPath.get(path)?.slug });
+
+let first: Record<string, [test: string, name: string] | null> | null = null;
+/** The tests that the page of a module offers. The one that showed most of it when they were tried is in front, and if none showed anything there are none. */
+export function testsFor(path: string) {
+  first ??= JSON.parse(readSource('src/atlas/firstTests.json')) as NonNullable<typeof first>;
+  if (first[path] === null) return [];
+  const [test, name] = first[path] ?? [];
+  return trials().choicesFor(path).sort((a, b) => Number(b.test === test && b.name === name) - Number(a.test === test && a.name === name));
+}
 
 export type CodePiece = { prose: Block[]; line: number; end: number; html: string };
 

@@ -5,14 +5,15 @@
  * it says, so `a.delete` is no mistake. Everywhere else a word that the language needs cannot be given to anything.
  */
 
+import { compilePattern } from '../pattern/pattern.ts';
 import type { Cursor, Grammar } from './cursor.ts';
 import { cooked } from './lexer.ts';
 import type { Expression, Identifier, Literal, TemplateElement } from './syntax.ts';
 
-/** Patterns are a language of their own, and every engine brings a reader for it. */
+/** Patterns are a language of their own, with a reader of their own. */
 function isPattern({ pattern, flags }: { pattern: string; flags: string }): boolean {
   try {
-    return !!new RegExp(pattern, flags);
+    return !!compilePattern(pattern, flags);
   } catch {
     return false;
   }

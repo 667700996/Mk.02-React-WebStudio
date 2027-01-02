@@ -95,7 +95,7 @@ export const CALLS = {
   TEMPLATE(frame, n) {
     const { constants } = frame.code;
     const cooked = constants[n] as unknown as Value[];
-    if (Array.isArray(cooked)) constants[n] = templateOf(frame, cooked, constants[n + 1] as unknown as Value[]);
+    if (Array.isArray(cooked)) constants[n] = templateOf(frame, [...cooked], [...(constants[n + 1] as unknown as Value[])]);
     frame.push(constants[n]);
   },
 

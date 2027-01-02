@@ -7,9 +7,10 @@
 
 import { add, constantWord, equalWords, less, multiply, type Word } from '../../decide/sat/words.ts';
 import { many } from '../../ground/plural.ts';
+import { TextError, type Span } from '../../ground/text/reading.ts';
 import { HIGH, LOW, type Wire } from '../logic/circuit.ts';
 import { find, inner, known, widthOf, type Scope } from './names.ts';
-import { CircuitError, type Chip, type Expression, type Span } from './syntax.ts';
+import { type Chip, type Expression } from './syntax.ts';
 import { alike, bitsOf, calculate, complete, fits, flag, joined, log2, number, oneBit, part, spelled, wide, WIDEST, wiresOf, type Bits, type Value } from './values.ts';
 import type { Workshop } from './workshop.ts';
 
@@ -49,13 +50,13 @@ export function createReader({ logic, chips, top, within, before, first }: Works
         const found = find(expression.name, scope, expression);
         if ('value' in found) return found.value;
         const { holder } = found;
-        if (holder.kind === 'memory') throw new CircuitError(`Which place of ${expression.name}? Say ${expression.name}[…].`, expression);
+        if (holder.kind === 'memory') throw new TextError(`Which place of ${expression.name}? Say ${expression.name}[…].`, expression);
         return wide(holder.kind === 'reg' ? holder.bits : complete(holder.bits, expression.name, expression));
       }
       case 'not': {
         const value = evaluate(expression.of, scope);
         if (expression.asked) return value.kind === 'number' ? number(value.value ? 0n : 1n) : flag(oneBit(value, expression.of) ^ 1);
-        if (value.kind === 'number') throw new CircuitError('It is not known how wide this number is, so its bits cannot be turned round.', expression);
+        if (value.kind === 'number') throw new TextError('It is not known how wide this number is, so its bits cannot be turned round.', expression);
         return wide(wiresOf(value, expression.of).map((bit) => bit ^ 1));
       }
       case 'minus': {
@@ -81,9 +82,9 @@ export function createReader({ logic, chips, top, within, before, first }: Works
       case 'call': return call(expression, scope);
       case 'output': {
         const value = evaluate(expression.of, scope);
-        if (value.kind !== 'outputs') throw new CircuitError(`Only a chip with several outputs has one called ${expression.name}.`, expression);
+        if (value.kind !== 'outputs') throw new TextError(`Only a chip with several outputs has one called ${expression.name}.`, expression);
         const bits = value.named.get(expression.name);
-        if (!bits) throw new CircuitError(`${value.of} has no output ${expression.name}. It has ${[...value.named.keys()].join(', ')}.`, expression);
+        if (!bits) throw new TextError(`${value.of} has no output ${expression.name}. It has ${[...value.named.keys()].join(', ')}.`, expression);
         return wide(bits);
       }
     }
@@ -93,18 +94,18 @@ export function createReader({ logic, chips, top, within, before, first }: Works
     const holder = of.kind === 'name' ? find(of.name, scope, of) : null;
     const place = evaluate(high, scope);
     if (holder && 'holder' in holder && holder.holder.kind === 'memory') {
-      if (low) throw new CircuitError('A memory is read one place at a time.', span);
+      if (low) throw new TextError('A memory is read one place at a time.', span);
       return wide(pick(holder.holder.cells.map(({ bits }) => bits), place, high));
     }
     // Of a wire that is being given its value bit by bit, those that have one can be read.
     const bits: Bits = holder && 'holder' in holder && holder.holder.kind === 'wire' ? holder.holder.bits : [...wiresOf(evaluate(of, scope), of)];
     if (place.kind !== 'number') {
-      if (low) throw new CircuitError('Where a row of bits begins and ends has to be known while the chip is built.', high);
+      if (low) throw new TextError('Where a row of bits begins and ends has to be known while the chip is built.', high);
       return wide(pick(complete(bits, spelled(of), of).map((bit) => [bit]), place, high));
     }
     const [from, width] = part(low ? known(low, scope) : place.value, place.value, bits.length, span);
     return wide(bits.slice(from, from + width).map((bit, i) => {
-      if (bit === undefined) throw new CircuitError(`${spelled(of)}[${from + i}] is read before it is given a value.`, span);
+      if (bit === undefined) throw new TextError(`${spelled(of)}[${from + i}] is read before it is given a value.`, span);
       return bit;
     }));
   }
@@ -116,7 +117,7 @@ export function createReader({ logic, chips, top, within, before, first }: Works
     if (operator === 'or') return flag(logic.or(oneBit(a, left), oneBit(b, right)));
     if (operator === 'implies') return flag(logic.or(oneBit(a, left) ^ 1, oneBit(b, right)));
     if (operator === '<<' || operator === '>>' || operator === '>>>') return shift(operator, wiresOf(a, left), b, right);
-    if (operator === '/' || operator === '%') throw new CircuitError('There is no gate that divides. Numbers known while the chip is built can be divided, and wires by a chip that does it step by step.', span);
+    if (operator === '/' || operator === '%') throw new TextError('There is no gate that divides. Numbers known while the chip is built can be divided, and wires by a chip that does it step by step.', span);
     const [x, y] = alike(a, b, span);
     switch (operator) {
       case '&': return wide(x.map((bit, i) => logic.and(bit, y[i])));
@@ -139,7 +140,7 @@ export function createReader({ logic, chips, top, within, before, first }: Works
     const fill = operator === '>>>' ? bits[bits.length - 1] : LOW;
     const moved = (from: Word, places: number) => from.map((_, i) => from[operator === '<<' ? i - places : i + places] ?? (operator === '<<' ? LOW : fill));
     if (by.kind === 'number') {
-      if (by.value < 0n) throw new CircuitError('Bits cannot be moved by less than nothing.', span);
+      if (by.value < 0n) throw new TextError('Bits cannot be moved by less than nothing.', span);
       return wide(moved(bits, Number(by.value < BigInt(bits.length) ? by.value : bits.length)));
     }
     let row = bits;
@@ -155,7 +156,7 @@ export function createReader({ logic, chips, top, within, before, first }: Works
     const patterns = cases.map(({ patterns }) => patterns.map((one) => known(one, scope)));
     if (value.kind === 'number') {
       const found = cases[patterns.findIndex((some) => some.includes(value.value))]?.value ?? otherwise;
-      if (!found) throw new CircuitError(`Nothing is said for ${value.value}.`, span);
+      if (!found) throw new TextError(`Nothing is said for ${value.value}.`, span);
       return evaluate(found, scope, wanted);
     }
     const bits = wiresOf(value, on);
@@ -166,14 +167,14 @@ export function createReader({ logic, chips, top, within, before, first }: Works
       return BigInt.asUintN(bits.length, one);
     });
     all.forEach((one, i) => {
-      if (all.indexOf(one) !== i) throw new CircuitError(`${one} was dealt with before.`, written[i]);
+      if (all.indexOf(one) !== i) throw new TextError(`${one} was dealt with before.`, written[i]);
     });
     const every = bits.length < 16 && all.length === 2 ** bits.length;
-    if (!otherwise && !every) throw new CircuitError(`Not every value of ${many(bits.length, 'bit')} is dealt with. “_” stands for all others.`, span);
-    if (otherwise && every) throw new CircuitError('Every value is dealt with already, so nothing is left for “_”.', otherwise);
+    if (!otherwise && !every) throw new TextError(`Not every value of ${many(bits.length, 'bit')} is dealt with. “_” stands for all others.`, span);
+    if (otherwise && every) throw new TextError('Every value is dealt with already, so nothing is left for “_”.', otherwise);
     const values = [...cases.map((one) => one.value), ...(otherwise ? [otherwise] : [])].map((one) => evaluate(one, scope, wanted));
     const width = values.find((one) => one.kind === 'wires')?.bits.length ?? wanted;
-    if (width === undefined) throw new CircuitError('It is not known how wide these numbers are. Say wide(…, …) for one of them.', span);
+    if (width === undefined) throw new TextError('It is not known how wide these numbers are. Say wide(…, …) for one of them.', span);
     const rows = values.map((one, i) => bitsOf(one, width, cases[i]?.value ?? otherwise!));
     // The last case needs no question: it is what is left.
     return wide(rows.slice(0, -1).reduceRight<Word>((rest, row, i) => {
@@ -185,8 +186,8 @@ export function createReader({ logic, chips, top, within, before, first }: Works
   function call({ name, sizes, inputs, ...span }: Extract<Expression, { kind: 'call' }>, scope: Scope): Value {
     const it = chips.get(name);
     if (!it) return builtIn(name, sizes, inputs, scope, span);
-    if (sizes.length > it.sizes.length) throw new CircuitError(`${name} has ${many(it.sizes.length, 'size')} to choose.`, span);
-    if (inputs.length !== it.inputs.length) throw new CircuitError(`${name} takes ${it.inputs.map((port) => port.name).join(', ') || 'nothing'}.`, span);
+    if (sizes.length > it.sizes.length) throw new TextError(`${name} has ${many(it.sizes.length, 'size')} to choose.`, span);
+    if (inputs.length !== it.inputs.length) throw new TextError(`${name} takes ${it.inputs.map((port) => port.name).join(', ') || 'nothing'}.`, span);
     const chosen = sizes.map((size) => known(size, scope));
     // Numbers take the width of the input they go to, which can depend on the sizes.
     const own = inner(top);
@@ -205,7 +206,7 @@ export function createReader({ logic, chips, top, within, before, first }: Works
 
   function builtIn(name: string, sizes: Expression[], inputs: Expression[], scope: Scope, span: Span): Value {
     const takes = (...what: string[]) => {
-      if (inputs.length !== what.length || sizes.length) throw new CircuitError(`Write ${name}(${what.join(', ')}).`, span);
+      if (inputs.length !== what.length || sizes.length) throw new TextError(`Write ${name}(${what.join(', ')}).`, span);
       return inputs.map((input) => evaluate(input, scope));
     };
     const bits = (values: Value[], i: number) => wiresOf(values[i], inputs[i]);
@@ -216,7 +217,7 @@ export function createReader({ logic, chips, top, within, before, first }: Works
         const width = widthOf(inputs[1], scope);
         if (value.kind === 'number') return wide(bitsOf(value, width, inputs[0]));
         const from = wiresOf(value, inputs[0]);
-        if (from.length > width) throw new CircuitError(`This has ${many(from.length, 'bit')} already. Take a part of it, as in x[${width - 1}:0].`, span);
+        if (from.length > width) throw new TextError(`This has ${many(from.length, 'bit')} already. Take a part of it, as in x[${width - 1}:0].`, span);
         return wide(Array.from({ length: width }, (_, i) => from[i] ?? (name === 'signed' ? from[from.length - 1] : LOW)));
       }
       case 'repeat': {
@@ -252,7 +253,7 @@ export function createReader({ logic, chips, top, within, before, first }: Works
         takes();
         return flag(first());
       }
-      default: throw new CircuitError(`There is no chip called ${name}.`, span);
+      default: throw new TextError(`There is no chip called ${name}.`, span);
     }
   }
 

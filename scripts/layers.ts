@@ -14,6 +14,7 @@ export const LAYERS: readonly Layer[] = [
   engine('ground', 0),
   engine('decide', 1),
   engine('silicon', 2),
+  engine('compile', 2),
   engine('exact', 1),
   engine('mirror', 1),
   engine('atlas', 2),

@@ -8,7 +8,6 @@
 
 import type { Literal } from '../../decide/sat/formula.ts';
 import { NO, YES, type Gates } from '../../decide/sat/gates.ts';
-import { createSolver } from '../../decide/sat/solver.ts';
 import { AND, CHOOSE, CONSTANT, DIFFERS, INPUT, latchesOf, type Circuit, type Wire } from '../logic/circuit.ts';
 import type { Film } from '../logic/simulate.ts';
 
@@ -47,22 +46,4 @@ export function createUnrolling(circuit: Circuit, gates: Gates, anywhere: boolea
     circuit.inputs.map(({ bits }) => bits.reduce((sum, bit, i) => sum | (holds(of(bit)) ? 1n << BigInt(i) : 0n), 0n)));
 
   return { frames, add, differ, film };
-}
-
-/** A question that grows: the solver is told only what is new. */
-export function createAsker(gates: Gates, conflicts: number) {
-  const solver = createSolver();
-  let told = 0;
-  return {
-    gates,
-    /** Values that were followed so far, as a measure of effort that is the same on every computer. */
-    followed: () => solver.stats.propagations,
-    ask(assumptions: readonly Literal[]) {
-      const { variables, clauses } = gates.formula();
-      solver.reserve(variables);
-      for (; told < clauses.length; told++) solver.add(clauses[told]);
-      return solver.solve(assumptions, conflicts);
-    },
-    holds: (l: Literal) => solver.model()![l >> 1] !== (l & 1),
-  };
 }

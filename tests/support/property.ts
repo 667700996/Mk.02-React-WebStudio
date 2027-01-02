@@ -4,6 +4,7 @@
  *
  *     PROPERTY_SEED=1234 npm test     # replay a reported failure
  *     PROPERTY_RUNS=5000 npm test     # search harder
+ *     PROPERTY_SHRINK=0 npm test      # tell of the first failure, and look for no simpler one
  */
 import { failureOf, mulberry32, recorded, shrink, type Gen } from '../../src/lib/property.ts';
 
@@ -28,11 +29,11 @@ export function forAll<T>(generator: Gen<T>, property: (value: T) => boolean | v
     const value = generator(random);
     const failure = failureOf(property, value);
     if (!failure) continue;
-    const { value: simplest, tried } = shrink(generator, (candidate) => failureOf(property, candidate) !== null, draws, 500);
+    const { value: simplest, tried } = shrink(generator, (candidate) => failureOf(property, candidate) !== null, draws, process.env.PROPERTY_SHRINK === '0' ? 0 : 500);
     throw new Error(
       `Property failed on run ${run + 1}/${count} (PROPERTY_SEED=${baseSeed}).\n` +
         `Input: ${JSON.stringify(value)}\n${failure.message}\n` +
-        `Simplest that fails, of ${tried} tried: ${JSON.stringify(simplest)}\n${failureOf(property, simplest)?.message ?? 'It passed this time: the property depends on more than its input.'}`,
+        (tried ? `Simplest that fails, of ${tried} tried: ${JSON.stringify(simplest)}\n${failureOf(property, simplest)?.message ?? 'It passed this time: the property depends on more than its input.'}` : ''),
     );
   }
 }

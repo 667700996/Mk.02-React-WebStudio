@@ -78,7 +78,7 @@ const thousandths = (digits: string) => Number(digits.slice(0, 3).padEnd(3, '0')
 const ISO = /^(\d{4}|[+-]\d{6})(?:-(\d\d)(?:-(\d\d))?)?(?:T(\d\d):(\d\d)(?::(\d\d)(?:\.(\d+))?)?(?:(Z)|([+-])(\d\d):(\d\d))?)?$/;
 
 /** A date as a text. First in the form of the standard, then in the forms that people write, as far as browsers agree on them. */
-export function parseDate(text: string): number {
+function parseDate(text: string): number {
   const found = ISO.exec(text.trim());
   if (!found) return parseLoosely(text);
   const [, year, month = '1', date = '1', hour = '0', minute = '0', second = '0', rest = '', , sign, hours, minutes] = found;
